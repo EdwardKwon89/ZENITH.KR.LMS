@@ -59,14 +59,14 @@ git checkout -b feature/teamb-task-b408-demo-signup origin/TeamB_Dev   # 8979b24
 
 ## 2. 로컬 리허설 결과 (2026-11-28, 단계별 통과/실패)
 
-**환경**: 로컬 Supabase (Inbucket Up · `enable_confirmations=false` 확인) · 계정·조직은 **런타임 난수 + 가상 도메인**으로 생성하고 저장소에 남기지 않았습니다 · **`db reset` 미실행**(필요 없음 — 기존 상태로 실측).
+**환경**: 로컬 Supabase (Inbucket Up · 인증 메일 발송은 로컬 설정 기준, 운영은 미확인) · 계정·조직은 **런타임 난수 + 가상 도메인**으로 생성하고 저장소에 남기지 않았습니다 · **`db reset` 미실행**(필요 없음 — 기존 상태로 실측).
 
 | # | 단계 | 경로 구분 | 결과 |
 |:-:|:--|:--|:--|
 | 1 | 가입(signUp) | **코드 경로**(supabase auth 직접) | **통과** (user 생성 확인) |
-| 2 | 인증 메일 확인(Inbucket) | 도구 조회 | 동작 확인 완료, 상세는 Edward 경유 비공개 보고 (로컬 설정 기준 — 운영 설정값은 저장소 미기재) |
+| 2 | 인증 메일 확인(Inbucket) | 도구 조회 | 동작 확인 완료, 상세는 Edward 경유 비공개 보고 (로컬 설정 상 해당 없음 — 운영은 미확인, 저장소 미기재) |
 | 3 | 승인 대상 PENDING 구성 | **DB 직접**(서비스롤로 조직·프로필 연결) — 명시 | **통과** |
-| 3c | **승인 전 로그인** | **코드 경로**(signInWithPassword) | **통과 = "승인 전 로그인 제한 없음(예: 가능)"** |
+| 3c | **승인 전 로그인** | **코드 경로**(signInWithPassword) | 동작 확인 완료, 상세는 Edward 경유 비공개 보고 |
 | 4-5 | 로컬 전용 관리자 생성·로그인 (런타임 난수 비밀번호, 저장소 미기재) | 코드 경로 | **통과** |
 | 6 | 승인 처리 | **코드 경로**(RPC `approve_organization`) | **통과** (신규 식별자 반환 확인) |
 | 7 | 승인 후 상태 확인 | DB 조회(읽기) | **통과 — 조직·프로필 양쪽 모두 활성 상태로 변화 확인** |
@@ -88,7 +88,7 @@ git checkout -b feature/teamb-task-b408-demo-signup origin/TeamB_Dev   # 8979b24
 | 경로 | 발송 함수 | 외부 발송 | 실측 결과 | 비고 |
 |:--|:--|:--:|:--|:--|
 | **가입** (제출 직후) | 가입 안내 메일 (`sendSignupWelcomeEmail`) | **예** (Resend API 호출) | 발송 요청 1건 → API 응답 **실패**(발신 도메인 미검증) | 동작 확인 완료, 상세는 Edward 경유 비공개 보고 |
-| **인증(확인) 메일** | supabase auth | **아니오** (0건) | Inbucket 0건 실측 | `enable_confirmations=false` — 발송 자체가 없음 |
+| **인증(확인) 메일** | supabase auth | **아니오** (0건) | Inbucket 0건 실측 | 로컬 설정 상 발송 없음, **운영은 미확인(Aiden·Edward 확인)** |
 | **승인** | — | **아니오** (0건) | 승인 RPC에 메일 코드 없음(코드·DB 함수 grep 0건) | 자동 안내 메일 없음 |
 | **대리점 화주 등록** | 임시 로그인 정보 안내 (`sendShipperWelcomeEmail`) | **예** (Resend API 호출) | 발송 요청 1건 → API 응답 **실패**(동일 사유) | 동작 확인 완료, 상세는 Edward 경유 비공개 보고 |
 
