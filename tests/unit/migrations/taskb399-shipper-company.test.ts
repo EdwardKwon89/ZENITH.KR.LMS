@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.cwd();
-const COLUMN_MIGRATION = 'supabase/migrations/20261127090000_task_b399_shipper_company.sql';
-const RPC_MIGRATION = 'supabase/migrations/20261127090100_task_b399_create_order_atomic_v8.sql';
+const COLUMN_MIGRATION = 'supabase/migrations/20261130090000_task_b399_shipper_company.sql';
+const RPC_MIGRATION = 'supabase/migrations/20261130090100_task_b399_create_order_atomic_v8.sql';
 const TYPES = 'src/types/supabase.ts';
 const DS11 = 'docs/02_Analysis/ds11/Ds_11_03_Orders_Warehouse.md';
 

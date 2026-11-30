@@ -4,7 +4,7 @@
 |:--|:--|
 | **Task / Issue** | TASK-B-399 PR1 / [#1566](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566) |
 | **팀 / 작성일** | Team B / 2026-11-27 (검토 반영) |
-| **대상 모듈** | `supabase/migrations/20261127090000_task_b399_shipper_company.sql`, `supabase/migrations/20261127090100_task_b399_create_order_atomic_v8.sql`, `src/types/supabase.ts`, `docs/02_Analysis/ds11/Ds_11_03_Orders_Warehouse.md` |
+| **대상 모듈** | `supabase/migrations/20261130090000_task_b399_shipper_company.sql`, `supabase/migrations/20261130090100_task_b399_create_order_atomic_v8.sql`, `src/types/supabase.ts`, `docs/02_Analysis/ds11/Ds_11_03_Orders_Warehouse.md` |
 | **검증 차원 (231 D1~D9)** | D1, D5 |
 
 **2026-11-27, Baker** — 발송인 회사명을 `zen_orders.shipper_company`(nullable)에 저장하고 `create_order_atomic` v8이 값을 기록하도록 했습니다. 내 정보 사용은 NULL(화주명 결정값 전송), 수기 입력은 앞뒤 공백 제거된 입력 원문 저장이며 모드 구분은 값 유무로 추론합니다. **UI·Zod·payload·환경변수 제거는 PR2, SHXK 외부 실호출은 PR3 범위**입니다. RPC 자체의 실DB 검증은 본 PR의 실DB 테스트가 담당합니다(Jaison·Aiden 검토 반영).

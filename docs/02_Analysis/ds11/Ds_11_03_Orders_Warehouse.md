@@ -6,7 +6,7 @@
 - **설명**: 신규 하우스 오더 등록 (Header + Packages + Items 동시 처리)
 - **Input**: `OrderRegistrationInput` (Zod Schema 검증)
 - **Output**: `Promise<Order>`
-- **저장 경로**: `create_order_atomic` v8 (`20261127090100_task_b399_create_order_atomic_v8.sql`, TASK-B-399 PR1; v7 전문 재정의·시그니처 불변)
+- **저장 경로**: `create_order_atomic` v8 (`20261130090100_task_b399_create_order_atomic_v8.sql`, TASK-B-399 PR1; v7 전문 재정의·시그니처 불변) — 실행 권한은 TASK-B-403(#1579)에서 `authenticated`·`service_role`로 정렬
 - **주요 Input 필드 — 수하인(Consignee)**: `buildCreateOrderPayload()`가 SHXK createorder `consignee.*`로 매핑하는 필드. 제약은 SHXK 명세(`docs/80_RawData/Phase8_UPS_API_리서치_결과.md` 130~147행) 기준이며, 앱이 명세보다 엄격한 필드는 별도 표기한다.
 
   | 필드 | 타입 | 필수 | 제약 | SHXK 매핑 | 비고 |
@@ -37,7 +37,7 @@
   - 200자 출처(수취인 기준 유추) 확인과 `SHXK_SHIPPER_COMPANY` 환경변수 제거(사용·warn·정의·테스트·본 명세 서술 포함)는 **PR2 범위**다(PR1은 DB·RPC·타입·본 명세 갱신만 수행). 사전검증(`validateShxkPayload`)은 **구조 방어(공백·길이)만** 담당하며, **구조 방어(공백·길이) 이관**도 PR2에서 처리한다(수기 누락 차단은 모드를 아는 ① 클라이언트 Zod·② 서버 액션 담당). 실제 회사명은 코드·문서·로그에 기재하지 않는다(R-21).
 
 - **DB 컬럼**: `zen_orders.recipient_company` (text, nullable) — 마이그레이션 `20261113090000_task_b346_recipient_company.sql`로 추가. `create_order_atomic` v7이 `p_payload->>'recipient_company'`를 저장.
-- **신규 DB 컬럼**: `zen_orders.shipper_company` (text, nullable) — 마이그레이션 `20261127090000_task_b399_shipper_company.sql`로 추가(백필·DEFAULT 없음, 값 유무로 모드 추론). `create_order_atomic` v8이 `NULLIF(BTRIM(p_payload->>'shipper_company', E' \t\n\r\u00A0\u3000'), '')`를 저장한다 — 앞뒤 ASCII 공백·탭·개행·NBSP·전각 공백을 제거하고 비면 NULL.
+- **신규 DB 컬럼**: `zen_orders.shipper_company` (text, nullable) — 마이그레이션 `20261130090000_task_b399_shipper_company.sql`로 추가(백필·DEFAULT 없음, 값 유무로 모드 추론). `create_order_atomic` v8이 `NULLIF(BTRIM(p_payload->>'shipper_company', E' \t\n\r\u00A0\u3000'), '')`를 저장한다 — 앞뒤 ASCII 공백·탭·개행·NBSP·전각 공백을 제거하고 비면 NULL.
 - **레거시 참고**: `zen_orders.recipient_contact` 컬럼은 조회 전용 레거시로, 본 명세의 수하인 입력/전송 경로에서는 사용하지 않는다.
 
 ### getOrders(filters)
