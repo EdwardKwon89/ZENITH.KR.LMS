@@ -6,7 +6,7 @@
 //
 // 필수 필드 기준: docs/80_RawData/Phase8_UPS_API_리서치_결과.md (SHXK createorder 공식 필드 스펙)
 
-import { HS_CODE_MAX, ITEM_NAME_MAX, PHONE_MAX_DIGITS, RECIPIENT_COMPANY_MAX, SHIPPER_STREET_MAX, CONSIGNEE_STREET_MAX, CONSIGNEE_NAME_MAX, CONSIGNEE_COUNTRYCODE_MAX, CONSIGNEE_PROVINCE_MAX, CONSIGNEE_CITY_MAX, CONSIGNEE_POSTCODE_MAX, CONSIGNEE_EMAIL_MAX, CONSIGNEE_TARIFF_MAX, stripNonDigits } from '@/lib/validation/shxk-limits';
+import { HS_CODE_MAX, ITEM_NAME_MAX, PHONE_MAX_DIGITS, RECIPIENT_COMPANY_MAX, SHIPPER_COMPANY_MAX, SHIPPER_STREET_MAX, CONSIGNEE_STREET_MAX, CONSIGNEE_NAME_MAX, CONSIGNEE_COUNTRYCODE_MAX, CONSIGNEE_PROVINCE_MAX, CONSIGNEE_CITY_MAX, CONSIGNEE_POSTCODE_MAX, CONSIGNEE_EMAIL_MAX, CONSIGNEE_TARIFF_MAX, stripNonDigits } from '@/lib/validation/shxk-limits';
 import { isShxkDeclareUnit } from '@/lib/shxk/declare-units';
 
 export interface ShxkPayloadShape {
@@ -95,6 +95,13 @@ export function validateShxkPayload(payload: ShxkPayloadShape): string[] {
   const invoice = payload.invoice as Record<string, unknown>[] | undefined;
 
   if (isEmpty(shipper?.shipper_name)) errors.push('발송인 성명 누락');
+  // TASK-B-399 PR2 (Issue #1566 / #1562 이관분): 구조 방어만. 모드를 알 수 없는 이 층은
+  // "수기 모드인데 비었음"을 차단하지 않는다(필수 검사는 클라이언트·서버 액션 담당).
+  if (shipper?.shipper_company !== undefined && shipper?.shipper_company !== null) {
+    const company = String(shipper.shipper_company);
+    if (company.trim() === '') errors.push('shipper_company 공백');
+    else if (company.length > SHIPPER_COMPANY_MAX) errors.push(`shipper_company ${SHIPPER_COMPANY_MAX}자 초과`);
+  }
   if (isEmpty(shipper?.shipper_countrycode)) errors.push('발송인 국가코드 누락');
   if (isEmpty(shipper?.shipper_street)) errors.push('발송인 주소 누락');
   else checkStreetLength('발송인', shipper?.shipper_street, SHIPPER_STREET_MAX, errors); // TASK-B-344 (Issue #1270)

@@ -3,10 +3,10 @@ import { buildCreateOrderPayload } from '@/lib/ups/label-mapping';
 
 // TASK-B-342 (Issue #1263) → TASK-B-345 (Issue #1277) → TASK-B-397 (Issue #1552): shipper_company 사양.
 // ⚠️ TASK-B-345(키 제거)를 2026-11-27 JSJung 결정(TASK-B-397)이 재번복 —
-//    shipper_company는 환경변수 SHXK_SHIPPER_COMPANY 값으로 전 경로에서 다시 전송한다.
+//    shipper_company는 모드별 출처(auto=화주명 결정값, manual=저장 원문)로 전송하며 환경변수 경로를 제거했다.
 //
 // shipper_name    = 화면 "화주명"(zen_orders.shipper_name) → 폴백 shipper_org.name → shipperDefaults.name
-// shipper_company = 환경변수 값 (미설정 시 shipperDefaults.name 대체 — config.ts가 보장)
+// shipper_company = 모드별 결정값 (미설정 시 shipperDefaults.name 대체 — config.ts가 보장)
 //
 // 검증 원칙(DoD): 실제 buildCreateOrderPayload()를 호출해 payload.shipper를 toBe로 단언한다.
 // toContain·문자열 소스 검사(mock)로 대체하지 않는다.
@@ -15,7 +15,7 @@ import { buildCreateOrderPayload } from '@/lib/ups/label-mapping';
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@/lib/shxk/config', () => ({ SHXK_SHIPPER_NAME: 'SNTL', SHXK_SHIPPER_COUNTRY: 'KR', SHXK_SHIPPER_COMPANY: 'TEST SHIPPER CO' }));
+vi.mock('@/lib/shxk/config', () => ({ SHXK_SHIPPER_NAME: 'SNTL', SHXK_SHIPPER_COUNTRY: 'KR' }));
 vi.mock('@/lib/shxk/client', () => ({ callShxk: vi.fn() }));
 
 const mockCreateorder = vi.fn();
@@ -52,9 +52,9 @@ const baseOrder = {
   recipient_pccc: '123456',
 };
 
-describe('TASK-B-397: SHXK createorder shipper_company 환경변수 재전송 (Issue #1552, TASK-B-345 번복)', () => {
+describe('TASK-B-397: SHXK createorder shipper_company 모드별 값 전송 (Issue #1552, TASK-B-345 번복)', () => {
   describe('buildCreateOrderPayload() — 실제 호출 검증', () => {
-    it('TC-342-1: 화주명이 있어도 shipper_company는 환경변수 값으로 전송된다 (TASK-B-397 갱신)', () => {
+    it('TC-342-1: 화주명이 있어도 shipper_company는 모드별 결정값으로 전송된다 (TASK-B-397 갱신)', () => {
       const order = { ...baseOrder, shipper_name: 'ABC Trading', shipper_org: { name: 'MASTER AIR' } };
 
       const result = buildCreateOrderPayload('FXUPS', order as any, 'US', [], defaults);
@@ -64,7 +64,7 @@ describe('TASK-B-397: SHXK createorder shipper_company 환경변수 재전송 (I
       expect(shipper.shipper_name).toBe('ABC Trading');
     });
 
-    it('TC-342-2: 화주명이 비어 조직명으로 폴백해도 shipper_company는 환경변수 값으로 전송된다 (TASK-B-397 갱신)', () => {
+    it('TC-342-2: 화주명이 비어 조직명으로 폴백해도 shipper_company는 모드별 결정값으로 전송된다 (TASK-B-397 갱신)', () => {
       const order = { ...baseOrder, shipper_name: '', shipper_org: { name: 'MASTER AIR' } };
 
       const result = buildCreateOrderPayload('FXUPS', order as any, 'US', [], defaults);
@@ -74,7 +74,7 @@ describe('TASK-B-397: SHXK createorder shipper_company 환경변수 재전송 (I
       expect(shipper.shipper_name).toBe('MASTER AIR');
     });
 
-    it('TC-342-3: 한글 화주명은 shipper_name에 그대로 실리고 shipper_company는 환경변수 값으로 전송된다 (TASK-B-397 갱신)', () => {
+    it('TC-342-3: 한글 화주명은 shipper_name에 그대로 실리고 shipper_company는 모드별 결정값으로 전송된다 (TASK-B-397 갱신)', () => {
       const order = { ...baseOrder, shipper_name: '한국무역', shipper_org: { name: 'MASTER AIR' } };
 
       const result = buildCreateOrderPayload('FXUPS', order as any, 'US', [], defaults);
@@ -84,7 +84,7 @@ describe('TASK-B-397: SHXK createorder shipper_company 환경변수 재전송 (I
       expect(shipper.shipper_name).toBe('한국무역');
     });
 
-    it('TC-342-4: shipperDefaults.name을 다른 값으로 주입해도 shipper_company는 환경변수 값으로 전송된다 (TASK-B-397 갱신)', () => {
+    it('TC-342-4: shipperDefaults.name을 다른 값으로 주입해도 shipper_company는 모드별 결정값으로 전송된다 (TASK-B-397 갱신)', () => {
       const order = { ...baseOrder, shipper_name: 'ABC Trading', shipper_org: { name: 'MASTER AIR' } };
 
       const result = buildCreateOrderPayload(
@@ -97,7 +97,7 @@ describe('TASK-B-397: SHXK createorder shipper_company 환경변수 재전송 (I
       const shipper = result.shipper as Record<string, unknown>;
 
       expect(shipper).toHaveProperty('shipper_company', 'TEST SHIPPER CO');
-      // 환경변수 기본값이 다른 필드로도 새어나가지 않는다
+      // 명시적으로 주입한 회사명이 shipper_name 필드로 새어나가지 않는다
       expect(Object.values(shipper)).not.toContain('X CORP');
       expect(shipper.shipper_name).toBe('ABC Trading');
     });
@@ -250,8 +250,8 @@ beforeEach(() => {
   });
 });
 
-describe('TASK-B-397: 실제 서버 액션 경로 — shipper_company 환경변수 재전송 (mock SHXK HTTP)', () => {
-  it('TC-342-7: registerUpsOrder()가 SHXK createorder로 보내는 payload에 shipper_company는 환경변수 값을 전송한다', async () => {
+describe('TASK-B-397: 실제 서버 액션 경로 — shipper_company 모드별 값 전송 (mock SHXK HTTP)', () => {
+  it('TC-342-7: registerUpsOrder()가 SHXK createorder로 보내는 payload에 shipper_company는 모드별 결정값을 전송한다', async () => {
     const { chain } = createMockSupabase({ shipper_name: 'ABC Trading' });
     mockValidateUserAction.mockResolvedValue({
       supabase: chain,
@@ -265,10 +265,10 @@ describe('TASK-B-397: 실제 서버 액션 경로 — shipper_company 환경변�
     expect(mockCreateorder).toHaveBeenCalledTimes(1);
     const payload = mockCreateorder.mock.calls[0][0];
     expect(payload.shipper.shipper_name).toBe('ABC Trading');
-    expect(payload.shipper).toHaveProperty('shipper_company', 'TEST SHIPPER CO');
+    expect(payload.shipper).toHaveProperty('shipper_company', 'ABC Trading');
   });
 
-  it('TC-342-8: previewShxkPayload(CREATEORDER) 미리보기 payload에 shipper_company는 환경변수 값을 전송한다', async () => {
+  it('TC-342-8: previewShxkPayload(CREATEORDER) 미리보기 payload에 shipper_company는 모드별 결정값을 전송한다', async () => {
     const { chain } = createMockSupabase({ shipper_name: 'ABC Trading' });
     mockValidateUserAction.mockResolvedValue({
       supabase: chain,
@@ -281,10 +281,10 @@ describe('TASK-B-397: 실제 서버 액션 경로 — shipper_company 환경변�
     expect(result.success).toBe(true);
     const shipper = (result.payload!.shipper as Record<string, unknown>);
     expect(shipper.shipper_name).toBe('ABC Trading');
-    expect(shipper).toHaveProperty('shipper_company', 'TEST SHIPPER CO');
+    expect(shipper).toHaveProperty('shipper_company', 'ABC Trading');
   });
 
-  it('TC-342-9: 레거시 오더(shipper_name 없음)도 shipper_company는 환경변수 값을 전송한다', async () => {
+  it('TC-342-9: 레거시 오더(shipper_name 없음)도 shipper_company는 모드별 결정값을 전송한다', async () => {
     const { chain } = createMockSupabase({ shipper_name: null });
     mockValidateUserAction.mockResolvedValue({
       supabase: chain,
@@ -297,6 +297,6 @@ describe('TASK-B-397: 실제 서버 액션 경로 — shipper_company 환경변�
     expect(mockCreateorder).toHaveBeenCalledTimes(1);
     const payload = mockCreateorder.mock.calls[0][0];
     expect(payload.shipper.shipper_name).toBe('MASTER AIR');
-    expect(payload.shipper).toHaveProperty('shipper_company', 'TEST SHIPPER CO');
+    expect(payload.shipper).toHaveProperty('shipper_company', 'MASTER AIR');
   });
 });

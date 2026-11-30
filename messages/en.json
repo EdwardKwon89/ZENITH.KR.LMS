@@ -508,6 +508,8 @@
     "form_state_province": "State/Province",
     "form_city": "City",
     "shipper_label": "Shipper",
+    "shipper_company": "Shipper company",
+    "shipper_company_required": "Shipper company is required.",
     "origin_port": "Origin Port",
     "dest_port": "Dest Port",
     "recipient_name": "Recipient Name",

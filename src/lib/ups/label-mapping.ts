@@ -104,14 +104,13 @@ export function resolveConsigneeStreet(
   return localAddr ? `${road} (${localAddr})` : road;
 }
 
-// TASK-B-341 (Issue #1261) → TASK-B-342 (Issue #1263) → TASK-B-345 (Issue #1277) → TASK-B-397 (Issue #1552): SHXK createorder의 shipper 블록.
+// TASK-B-341 (Issue #1261) → TASK-B-342 → TASK-B-345 → TASK-B-397 → TASK-B-399 PR2 (Issue #1566): SHXK createorder의 shipper 블록.
 // shipper_name    = 화면 "화주명"(zen_orders.shipper_name). 폴백: order.shipper_name → shipper_org.name → shipperDefaults.name
-// shipper_company = 환경변수 SHXK_SHIPPER_COMPANY 값을 전송한다.
-//   (2026-11-27 JSJung 결정 — TASK-B-345의 "키 미전송"을 번복, TASK-B-397 / DEF-B-172)
-//   FXUPS는 이 필드를 실제 서버가 필수 검증한다(DEF-B-054 실측). 명세상 선택 필드라도
-//   경로별 서버 검증이 다를 수 있으므로 전 경로에서 항상 키를 보낸다.
-//   미설정 시 config.ts가 SHXK_SHIPPER_NAME 값으로 대체하므로 빈 값을 전송하지 않는다.
-// TASK-B-397 보완: company·name 모두 trim 후 빈 값을 판정해 공백 문자열을 전송하지 않는다.
+// shipper_company = [설계 확정] 모드별 출처. auto(내 정보 사용) = 화주명 결정값,
+//   manual(수기 입력) = zen_orders.shipper_company에 저장된 입력 원문. 공백만 저장된 경우(DB NULL)는 auto 규칙.
+//   전송 직전에만 sanitizeComma를 적용하고 DB에는 원문을 보존한다(수취인 회사명·발송인 주소 선례).
+//   발송인 회사명 환경변수 경로는 PR2에서 완전히 제거됐다 — 런타임 호출부(ups-labels.ts)는
+//   company 인자를 전달하지 않는다. 남아 있는 optional company 인자는 기존 단위 테스트의 명시적 주입 호환용이다.
 // 담당자명(order.shipper_contact_name)은 SHXK payload 어디에도 전송하지 않는다.
 function buildShipperPayload(
   order: Record<string, unknown>,
@@ -123,8 +122,9 @@ function buildShipperPayload(
     || (shipperOrg?.name as string)
     || shipperDefaults.name;
 
-  // TASK-B-397 보완: 공백만 있는 company는 빈 값으로 보고 name으로 대체한다.
-  const shipperCompany = shipperDefaults.company?.trim() || shipperDefaults.name.trim();
+  // 자동 모드 폴백은 화주명 결정값. 명시적 company 주입(레거시 테스트)만 그 앞에 둔다.
+  const storedCompany = (order.shipper_company as string)?.trim();
+  const shipperCompany = sanitizeComma(storedCompany || shipperDefaults.company?.trim() || shipperDisplayName);
 
   return {
     shipper_name: shipperDisplayName,

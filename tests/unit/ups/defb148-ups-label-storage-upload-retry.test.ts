@@ -11,7 +11,6 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/lib/shxk/config', () => ({
   SHXK_SHIPPER_NAME: 'SNTL',
   SHXK_SHIPPER_COUNTRY: 'KR',
-  SHXK_SHIPPER_COMPANY: 'TEST SHIPPER CO',
 }));
 vi.mock('@/lib/shxk/order', () => ({
   createorder: vi.fn(),

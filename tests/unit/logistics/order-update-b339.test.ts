@@ -24,6 +24,7 @@ const repoMock = vi.hoisted(() => {
     items: [] as any[],
   };
   const calls: Record<string, any[][]> = {
+    createOrderViaRpc: [],
     updateHeader: [],
     insertPackage: [],
     insertItems: [],
@@ -33,6 +34,10 @@ const repoMock = vi.hoisted(() => {
 
   class MockOrderRepository {
     constructor(_supabase: any) {}
+    async createOrderViaRpc(payload: any, userId: string, orgId: string) {
+      calls.createOrderViaRpc.push([payload, userId, orgId]);
+      return { data: { id: 'new-order-id', order_no: 'ZEN-B399-1' }, error: null };
+    }
     async findById() {
       return { data: state.order, error: state.order ? null : { message: 'not found' } };
     }
@@ -380,5 +385,120 @@ describe('TASK-B-339: updateOrder — UPS 등록 전까지 수정 (Issue #1254)'
     );
 
     expect(repoMock.calls.insertPackage[0][0].measured_at).toBe(MEASURED_AT);
+  });
+});
+
+// TASK-B-399 PR2 (Issue #1566): 저장 키 처리 표(모드 없음=보존 / auto=NULL / manual=원문) 값 단언.
+describe('TASK-B-399 PR2 — createOrder/updateOrder shipper_company 저장 규칙', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    repoMock.reset();
+    const { validateUserAction } = await import('@/lib/auth/guards');
+    (validateUserAction as any).mockResolvedValue({
+      user: { id: 'user-1' },
+      profile: { id: 'user-1', org_id: 'org-1', role: 'ADMIN' },
+      supabase: {
+        rpc: vi.fn(),
+        from: (table: string) => {
+          if (table === 'zen_agency_shippers') {
+            return {
+              select: vi.fn().mockReturnThis(),
+              eq: vi.fn().mockReturnThis(),
+              maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+            };
+          }
+          return {
+            insert: (...args: any[]) => {
+              if (table === 'zen_order_edit_log') return editLogInsertMock(...args);
+              return Promise.resolve({ data: null, error: null });
+            },
+            select: vi.fn().mockReturnThis(),
+            update: vi.fn().mockReturnThis(),
+            eq: vi.fn().mockResolvedValue({ data: null, error: null }),
+            maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+          };
+        },
+      },
+    });
+    hasActiveUpsLabelMock.mockResolvedValue(false);
+    refreshUpsRateSnapshotMock.mockResolvedValue(undefined);
+    assertActiveUpsProductMock.mockResolvedValue(undefined);
+    syncInventoryFromOrderMock.mockResolvedValue(undefined);
+  });
+
+  it('TC-PR2-24: updateOrder 모드 미전달 → shipper_company 키 제외, 저장된 수기 값 보존', async () => {
+    repoMock.state.order = makeOrder({ shipper_company: 'Stored Manual Co' });
+    repoMock.state.packages = [];
+
+    const updateOrder = await loadUpdateOrder();
+    await updateOrder(ORDER_ID, makePayload({ shipper_name: 'Changed Name' }) as any);
+
+    expect(repoMock.calls.updateHeader).toHaveLength(1);
+    const header = repoMock.calls.updateHeader[0][1];
+    expect(Object.prototype.hasOwnProperty.call(header, 'shipper_company')).toBe(false);
+    const merged = { ...repoMock.state.order, ...header };
+    expect(merged.shipper_company).toBe('Stored Manual Co');
+  });
+
+  it('TC-PR2-25: updateOrder auto → shipper_company NULL 저장(모드 추론 auto)', async () => {
+    repoMock.state.order = makeOrder({ shipper_company: 'Stored Manual Co' });
+
+    const updateOrder = await loadUpdateOrder();
+    await updateOrder(ORDER_ID, makePayload({
+      shipper_company_mode: 'auto',
+      shipper_company: 'Client Stale Value',
+    }) as any);
+
+    const header = repoMock.calls.updateHeader[0][1];
+    expect(header.shipper_company).toBeNull();
+  });
+
+  it('TC-PR2-26: updateOrder manual → trim한 입력 원문 저장', async () => {
+    repoMock.state.order = makeOrder();
+
+    const updateOrder = await loadUpdateOrder();
+    await updateOrder(ORDER_ID, makePayload({
+      shipper_company_mode: 'manual',
+      shipper_company: '  Typed Co  ',
+    }) as any);
+
+    const header = repoMock.calls.updateHeader[0][1];
+    expect(header.shipper_company).toBe('Typed Co');
+  });
+
+  it('TC-PR2-27: updateOrder UPS+manual 빈 값 → 저장 전 차단, updateHeader 0건', async () => {
+    repoMock.state.order = makeOrder();
+
+    const updateOrder = await loadUpdateOrder();
+    await expect(updateOrder(ORDER_ID, makePayload({
+      shipper_company_mode: 'manual',
+      shipper_company: '   ',
+    }) as any)).rejects.toThrow();
+
+    expect(repoMock.calls.updateHeader).toHaveLength(0);
+  });
+
+  it('TC-PR2-28: createOrder 미전달/auto → RPC payload의 shipper_company NULL', async () => {
+    const { createOrder } = await import('@/app/actions/operations/orders');
+    await createOrder(makePayload({
+      transport_mode: 'AIR',
+      ups_product_code: undefined,
+      shipper_company: 'Client Stale Value',
+    }) as any);
+
+    expect(repoMock.calls.createOrderViaRpc).toHaveLength(1);
+    expect(repoMock.calls.createOrderViaRpc[0][0].shipper_company).toBeNull();
+  });
+
+  it('TC-PR2-29: createOrder manual → RPC payload에 trim한 입력 원문 저장', async () => {
+    const { createOrder } = await import('@/app/actions/operations/orders');
+    await createOrder(makePayload({
+      transport_mode: 'AIR',
+      ups_product_code: undefined,
+      shipper_company_mode: 'manual',
+      shipper_company: '  Typed Co  ',
+    }) as any);
+
+    expect(repoMock.calls.createOrderViaRpc[0][0].shipper_company).toBe('Typed Co');
   });
 });

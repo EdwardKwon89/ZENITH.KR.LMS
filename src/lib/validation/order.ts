@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { HS_CODE_MAX, ITEM_NAME_MAX, PHONE_MAX_DIGITS, RECIPIENT_COMPANY_MAX, CONSIGNEE_NAME_MAX, CONSIGNEE_PROVINCE_MAX, CONSIGNEE_CITY_MAX, CONSIGNEE_POSTCODE_MAX, CONSIGNEE_EMAIL_MAX, CONSIGNEE_TARIFF_MAX, stripNonDigits } from './shxk-limits';
+import { HS_CODE_MAX, ITEM_NAME_MAX, PHONE_MAX_DIGITS, RECIPIENT_COMPANY_MAX, SHIPPER_COMPANY_MAX, CONSIGNEE_NAME_MAX, CONSIGNEE_PROVINCE_MAX, CONSIGNEE_CITY_MAX, CONSIGNEE_POSTCODE_MAX, CONSIGNEE_EMAIL_MAX, CONSIGNEE_TARIFF_MAX, stripNonDigits } from './shxk-limits';
 
 /**
  * 오더 상세 항목(Item) 검증 스키마 (패킹 하위)
@@ -71,7 +71,11 @@ export const orderRegistrationSchema = z.object({
   shipper_address_detail_english: z.string().optional(),
   shipper_zipcode: z.string().optional(),
   shipper_biz_no: z.string().optional(),
-  
+  // TASK-B-399 PR2 (Issue #1566): 발송인 회사명·일시적 모드. 모드는 DB에 저장하지 않고
+  // 클라이언트 Zod와 서버 액션의 필수 검사에만 사용한다(대량 등록 생략 시 기본 auto).
+  shipper_company: z.string().max(SHIPPER_COMPANY_MAX, `발송인 회사명은 ${SHIPPER_COMPANY_MAX}자 이하여야 합니다`).optional(),
+  shipper_company_mode: z.enum(['auto', 'manual']).optional().default('auto'),
+
   // 수취인 상세 정보 (v2 핵심 추가)
   // TASK-B-346 PR③ (Issue #1278): SHXK consignee.* 명세 상한을 폼 단계에서도 적용한다
   // (사전검증은 SHXK 호출 직전 방어선 — 폼에서 먼저 막아 UX를 개선). 상수는 shxk-limits.ts.
@@ -220,6 +224,15 @@ export const orderRegistrationSchema = z.object({
         code: z.ZodIssueCode.custom,
         message: 'UPS 배송은 화주 연락처가 필수입니다(SHXK API 요구사항)',
         path: ['shipper_contact_phone'],
+      });
+    }
+    // TASK-B-399 PR2 (Issue #1566 / JSJung 확정 ⓐ): UPS + 수기 모드에서는 발송인 회사명 필수.
+    // 이 필수 검사는 모드를 아는 클라이언트 Zod·서버 액션에만 둔다(SHXK 사전검증은 구조 방어만).
+    if (data.shipper_company_mode === 'manual' && (!data.shipper_company || data.shipper_company.trim() === '')) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Shipper company is required.',
+        path: ['shipper_company'],
       });
     }
     // TASK-B-332 (Issue #1239): 품목 HS 코드 필수·최대 30자 / 품명 최대 35자 — SHXK·UPS 규격 사전검증

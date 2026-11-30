@@ -1324,16 +1324,21 @@ async function seed() {
   const shipperOrg = await getOrCreateOrg(supabase, 'Global Shipper Corp', 'SHIPPER');
   const carrierOrg = await getOrCreateOrg(supabase, 'Fast Carrier Ltd', 'CARRIER');
 
-  // 2-1. 레거시 organizations 테이블에 주소/사업자번호 동기화 (getCurrentUserAffiliation 호환)
-  for (const [org, orgName, address, bizNo] of [
-    [shipperOrg, 'Global Shipper Corp', '1201, 12F, Digital-ro 123, Geumcheon-gu, Seoul, South Korea', '000-00-00001'],
-    [carrierOrg, 'Fast Carrier Ltd', '456 Freight Ave, Incheon, South Korea', '000-00-00003'],
-    [platformOrg, 'Zenith Logistics', '789 Platform St, Gangnam-gu, Seoul', null],
+  // 2-1. 레거시 organizations + zen_organizations 주소/사업자번호 동기화
+  //      (getCurrentUserAffiliation·주문 등록 화주 정보 자동완성 호환)
+  for (const [org, orgName, address, stateProvince, city, bizNo] of [
+    [shipperOrg, 'Global Shipper Corp', '1201, 12F, Digital-ro 123, Geumcheon-gu, Seoul, South Korea', 'Seoul', 'Geumcheon-gu', '000-00-00001'],
+    [carrierOrg, 'Fast Carrier Ltd', '456 Freight Ave, Incheon, South Korea', 'Incheon', 'Incheon', '000-00-00003'],
+    [platformOrg, 'Zenith Logistics', '789 Platform St, Gangnam-gu, Seoul', 'Seoul', 'Gangnam-gu', null],
   ] as const) {
-    // zen_organizations에 address 추가 (컬럼 없으면 zen_organizations의 biz_no만 업데이트)
-    if (bizNo) {
-      await supabase.from('zen_organizations').update({ biz_no: bizNo }).eq('id', org.id);
-    }
+    // 현대 조직 테이블에도 구조화 주소를 채워 주문 등록 화면의 시/도·시/군/구 자동완성이 비지 않게 한다.
+    await supabase.from('zen_organizations').update({
+      address,
+      state_province: stateProvince,
+      city,
+      country_code: 'KR',
+      ...(bizNo ? { biz_no: bizNo } : {}),
+    }).eq('id', org.id);
     // 레거시 organizations 테이블에 주소/사업자번호 저장
     const { data: legacyOrg } = await supabase
       .from('organizations')
