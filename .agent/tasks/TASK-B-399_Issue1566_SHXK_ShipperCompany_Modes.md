@@ -260,3 +260,11 @@
 - **타입 회귀**: `npx tsc --noEmit` 223건 — PR1 worktree 기준 223건과 동일, 변경 파일 언급 0건(신규 오류 0).
 - **R-21·R-14**: branch 추가 줄 `A=0 / B=2`(마이그레이션 파일명·번호 인용), 커밋 메시지 `A=0 / B=0`. 게시 전 text 점검은 완료 보고 초안 작성 후 수행. 운영 DB·`db reset`·실제 SHXK 호출·TeamB_Dev 직접 병합 모두 0.
 - **후속**: PR 생성 → `gh pr checks` 원문 인용 → Aiden R-01 검토 → Jaison 병합(12/1 오전 예정). 2차 배포 계획서는 비공개 경로로 전달(적용 후 카탈로그 재확인 항목 포함). PR3은 승인 후 로컬 `createorder` 1회만 수행.
+
+### [PR2 PR·CI·보고] (2026-11-30 12:1x KST)
+
+- **PR**: [#1611](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1611), base `TeamB_Dev`, head `88edc60e2`, `Refs #1566`(`Closes` 없음), 변경 파일 **47건**. 커밋 2건: 코드·테스트 `805ac8f4e`, 결과 문서 `88edc60e2`.
+- **CI**: `gh pr checks 1611` 최종 head **8/8 pass**(Regression Tests 11m7s, Type Check 1m53s, 나머지 advisory pass). 원문은 이슈 완료 보고에 인용.
+- **보고**: 이슈 완료 [7267645615](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7267645615) — 게시 전 R-21 text `A=0 / B=0`. 라벨은 `status:review` 유지(Jaison 병합 소관).
+- **일정 공유**: Baker 가용 시간(11:00 KST) 이후 CI 대기로 12:1x KST에 완료 보고를 게시했고, 완료 보고에 리스크를 명시했다. 12/1 오전 병합 목표는 PR·CI 준비 완료 상태로 유지(추정).
+- **비공개 전달**: 2차 배포 적용 계획서 갱신안(로컬 `scratch/`)에 Aiden R-01 권고 반영 — V-06 적용 후 카탈로그 재확인(`pg_proc`·`proacl`/`information_schema.routines`·스키마 캐시) 추가. Issue·PR·저장소에 게시하지 않음(R-21).
