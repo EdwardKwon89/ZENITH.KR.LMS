@@ -236,3 +236,15 @@
 - **전체 회귀**: `date` = `2026-11-27 15:49:38 KST`; `npm run test:regression` → `Test Files 314 passed | 1 skipped (315)`, `Tests 2375 passed | 16 skipped (2391)`, `Duration 616.68s`. 직전 head(`9421ea75`)과 건수 동일(신규 `it` 추가 없이 기존 5건 내부에 경계 케이스만 보강), skipped 16건 불변.
 - **R-21·R-14·병합 권한**: 실제 값·계정·오더 식별자·요청/응답 본문·절대경로 미기재. 운영 DB·호출 없음. 병합은 Jaison 소관, Aiden은 증분 diff 확인 후 승인 권고. 마이그레이션 운영 적용은 Edward R-14 승인·211 런북 별개.
 - **후속**: 새 head `gh pr checks 1575` 원문 인용 → Aiden 증분 확인 → Jaison 병합. PR2·PR3은 병합 후 진행.
+
+## [2차 배포 반영 — 충돌 해소·재채번] (2026-11-30, Baker)
+
+- **근거**: Jaison [#1566](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7265231946) 지시, Aiden [#1364](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1364#issuecomment-7264084151) — Edward 승인 B안(11/30 1차 배포 유지, 본 건은 12/1 중 2차 배포·DB 먼저 → 앱).
+- **병합 커밋**: `28560b275010b7c1fb5b841e4a9fd4b7ae8cf5ac` — `origin/TeamB_Dev` `4caaf0a66`을 PR1 브랜치에 병합(force-push 없음, 새 커밋), PR #1575 head 갱신. PR 상태 `MERGEABLE`.
+- **재채번**: `20261127090000` → `20261130090000`, `20261127090100` → `20261130090100`. 근거: 운영 적용 최신 `20261128090000` 이후, `origin/main`·`origin/develop`·`origin/TeamB_Dev` 및 원격 브랜치에 `20261130…` 선점 0건. 단위 테스트 상수·Ds-11·회귀 체크리스트·본 문서 참조를 동일 번호로 동기화.
+- **충돌 해소**: `docs/02_Analysis/ds11/Ds_11_03_Orders_Warehouse.md` 1건 — PR1의 v8 저장 경로와 TeamB_Dev의 B-403 실행 권한 정렬 서술을 한 줄에 함께 보존(내용 손실 0).
+- **검증(로컬)**: 정적 6/6 pass(`09:38:56 KST`), 실DB 값 단언 5/5 pass(`09:39:34 KST` — 로컬 컨테이너에 마이그레이션 2건만 임시 적용 후 실행, 종료 시 v7 재적용 + 컬럼 DROP으로 원복; 컬럼 0건·이력 322행·함수 본문 v7 확인, `db reset` 없음). `check:ds11`·`check:lrtm`·`check:doc-links`·`check:evidence` 모두 exit 0.
+- **CI**: 첫 실행은 `Regression Tests` fail(원인: Docker registry `Data limit exceeded` + `54324` 포트 충돌 — 코드 아님); `gh run rerun 46330318779 --failed` 후 **8/8 pass**(`09:57:04 KST`, Regression Tests 10m45s). 원문은 이슈 완료 보고에 인용.
+- **R-21·범위**: branch 추가 줄 `A=0 / B=14`(모두 마이그레이션 번호·파일명), 커밋 메시지 `A=0 / B=0`; 게시 전 text `A=0 / B=0`. `git diff --name-only origin/TeamB_Dev...HEAD` = **8건**(마이그레이션 2 · 타입 1 · 테스트 2 · 문서 3).
+- **적용 계획서 갱신안**: `scratch/b399_pr1_2nd_deploy_application_plan_20261130.md`(비공개, 2차 배포 DB→앱·BK-B399-0/1/2·V-01~V-05·롤백 v8→v7·컬럼 잔존·검증 항목). 운영 값 미기재, 전달은 Jaison 지시 경로 대기.
+- **제약**: 운영 DB 접속·적용 0, `db reset` 0, TeamB_Dev 직접 병합 0. PR2 코드는 `status:ready` 확인 전까지 미착수. PR2 담당 지정은 Jaison/JSJung 소관(Aiden 요청 사항).
