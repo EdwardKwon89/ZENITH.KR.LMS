@@ -27,6 +27,7 @@ export interface OrderEditDefaultsInput {
   dest_port_id?: string | null;
   description?: string | null;
   shipper_name?: string | null;
+  shipper_company?: string | null;
   shipper_contact_name?: string | null;
   shipper_contact_phone?: string | null;
   shipper_contact_email?: string | null;
@@ -80,6 +81,8 @@ export function buildOrderEditDefaults(order: OrderEditDefaultsInput): Record<st
     dest_port_id: order.dest_port_id,
     description: order.description ?? '',
     shipper_name: order.shipper_name ?? '',
+    // TASK-B-399 PR2 (Issue #1566): 저장된 수기 회사명을 폼 입력값으로 복원(NULL이면 빈 값).
+    shipper_company: order.shipper_company ?? '',
     shipper_contact_name: order.shipper_contact_name ?? '',
     shipper_contact_phone: stripNonDigits(order.shipper_contact_phone ?? ''),
     shipper_contact_email: order.shipper_contact_email ?? '',

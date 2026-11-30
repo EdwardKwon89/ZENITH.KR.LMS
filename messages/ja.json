@@ -386,6 +386,8 @@
     "shipper_statements_nav": "請求書（月次）"
   },
   "Orders": {
+    "shipper_company": "発送者会社名",
+    "shipper_company_required": "発送者会社名は必須入力です。",
     "ups_invoice": {
       "download_button": "インボイスPDFを出力",
       "title": "簡易インボイス",
