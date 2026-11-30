@@ -24,7 +24,7 @@ import { UpsFreightEstimate } from '@/app/actions/ups/freight';
 import { UpsServiceSelector } from './UpsServiceSelector';
 import { USER_ROLES } from '@/lib/auth/rbac';
 import { orderRegistrationSchema, OrderRegistrationInput } from '@/lib/validation/order';
-import { HS_CODE_MAX, ITEM_NAME_MAX, stripNonDigits } from '@/lib/validation/shxk-limits';
+import { HS_CODE_MAX, ITEM_NAME_MAX, SHIPPER_COMPANY_MAX, stripNonDigits } from '@/lib/validation/shxk-limits';
 import { resolveShipperAddressDefaults } from '@/lib/orders/edit-defaults';
 import type { OrderEditScope } from '@/lib/logistics/status-machine';
 import { estimateFreightCost, TransportMode } from '@/utils/logistics/freight-calculator';
@@ -263,7 +263,8 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   const { 
     register, 
     control, 
-    handleSubmit, 
+    handleSubmit,
+    setFocus,
     watch, 
     setValue,
     trigger,
@@ -291,6 +292,8 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
     'shipper_name', 'shipper_contact_name', 'shipper_contact_phone', 'shipper_contact_email',
     'shipper_address', 'shipper_address_english', 'shipper_address_detail', 'shipper_address_detail_english',
     'shipper_country_code', 'shipper_state_province', 'shipper_city', 'shipper_zipcode', 'shipper_biz_no',
+    // TASK-B-399 PR2 (Issue #1566): 수기 전환 시 회사명도 초기화
+    'shipper_company',
   ] as const;
 
   const clearShipperInfoFields = useCallback(() => {
@@ -319,6 +322,8 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
     }
     setValue('shipper_address_english', '');
     setValue('shipper_address_detail_english', '');
+    // TASK-B-399 PR2: auto 전환 시 회사명 클리어 → 서버가 NULL 저장(모드 추론 auto).
+    setValue('shipper_company', '');
   }, [affiliation, shippers, autoShipperName, setValue]);
 
   // "수기입력" 클릭 — 화주 정보 전체 필드 초기화 + 활성화 (TASK-B-296 ②)
@@ -493,7 +498,11 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   useEffect(() => {
     if (orderId) {
       const saved = (externalDefaults as any)?.shipper_name;
-      if (saved && saved !== autoShipperName) {
+      // TASK-B-399 PR2 (Issue #1566): 저장된 회사명이 있으면 화주명이 자동 계산값과 같아도
+      // 수기 모드로 열어 값을 보존한다. 회사명이 NULL인 기존 오더는 ⓐ 확정에 따라
+      // 화주명이 다르면 수기 모드로 열리고 필수 컨트롤이 비어 저장이 차단된다.
+      const savedCompany = (externalDefaults as any)?.shipper_company;
+      if ((saved && saved !== autoShipperName) || !!savedCompany) {
         setShipperNameMode('manual');
       }
       return;
@@ -834,6 +843,8 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
       if (orderId) {
         const finalData = {
           ...data,
+          // TASK-B-399 PR2: 일시적 모드 전달(DB 미저장). 서버가 auto면 company를 NULL로 정리한다.
+          shipper_company_mode: shipperNameMode,
           estimated_cost: upsEstimate?.shipper?.finalFreight ?? upsEstimate?.platform?.totalSellingPrice ?? totals.freight,
         };
         await updateOrder(orderId, finalData as OrderRegistrationInput);
@@ -852,6 +863,8 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
       if (data.transport_mode === 'UPS') {
         const finalData = {
           ...data,
+          // TASK-B-399 PR2: 일시적 모드 전달(DB 미저장). 서버가 auto면 company를 NULL로 정리한다.
+          shipper_company_mode: shipperNameMode,
           estimated_cost: upsEstimate?.shipper?.finalFreight ?? upsEstimate?.platform?.totalSellingPrice ?? totals.freight,
           ups_product_code: data.ups_product_code,
         };
@@ -875,6 +888,7 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
 
       const finalData = {
         ...data,
+        shipper_company_mode: shipperNameMode,
         estimated_cost: totals.freight
       };
       
@@ -946,6 +960,11 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
       message: err?.message || 'Invalid',
     }));
     logger.error('Validation Errors:', errorSummary);
+    // TASK-B-399 PR2 (Issue #1566): 수기 회사명 오류는 해당 컨트롤로 포커스 이동(ⓐ 후속 안내).
+    if (errors.shipper_company) {
+      setFocus('shipper_company');
+      setInfoTab('shipper');
+    }
     // TASK-B-315: 중첩 필드에서도 실제 에러 메시지 찾기
     const errorMessage = findFirstErrorMessage(errors) || 'Check required fields';
     toast.error('Validation Error', { 
@@ -1142,6 +1161,29 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
                             {...register('shipper_name')}
                             className={`bg-white/80 py-1.5 text-[11px] ${shipperNameMode === 'auto' ? 'opacity-60 bg-slate-100' : ''}`}
                           />
+                          {/* TASK-B-399 PR2 (Issue #1566): 발송인 회사명 — 수기 입력 모드에서만 노출.
+                              auto에서는 컨트롤 자체를 숨기고 서버가 DB 값을 NULL로 정리한다. */}
+                          {shipperNameMode === 'manual' && (
+                            <div className="pt-1">
+                              <label className="text-[10px] font-bold text-slate-500">
+                                {t('shipper_company')} <span className="text-rose-500">*</span>
+                              </label>
+                              <ZenInput
+                                placeholder="발송인 회사명 입력"
+                                maxLength={SHIPPER_COMPANY_MAX}
+                                {...register('shipper_company')}
+                                error={!!errors.shipper_company}
+                                className="bg-white/80 py-1.5 text-[11px]"
+                              />
+                              {errors.shipper_company && (
+                                <p className="mt-1 text-[10px] text-rose-500">
+                                  {errors.shipper_company.message === 'Shipper company is required.'
+                                    ? t('shipper_company_required')
+                                    : String(errors.shipper_company.message)}
+                                </p>
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         <div className="bg-white/60 border border-white rounded-2xl p-4 shadow-sm space-y-3">

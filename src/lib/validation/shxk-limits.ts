@@ -30,6 +30,9 @@ export const SHIPPER_STREET_MAX = 70;
 export const CONSIGNEE_STREET_MAX = 105;
 // TASK-B-346 (Issue #1278): 수하인 회사명(consignee_company) SHXK 명세 상한
 export const RECIPIENT_COMPANY_MAX = 200;
+// TASK-B-399 PR② (Issue #1566): 발송인 회사명 상한 — SHXK 명세의 `consignee_company`
+// 상한(수취인 기준 200자)을 유추한 **추정값**. 실호출로 확인되면 이 한 줄만 갱신한다.
+export const SHIPPER_COMPANY_MAX = 200;
 
 // TASK-B-346 PR③ (Issue #1278): SHXK createorder `consignee.*` 명세 상한
 // (docs/80_RawData/Phase8_UPS_API_리서치_결과.md 130~147행 — 각 주석의 행 번호 참조)

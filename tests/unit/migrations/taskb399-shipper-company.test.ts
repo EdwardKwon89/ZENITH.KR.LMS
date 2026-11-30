@@ -169,14 +169,13 @@ describe('TASK-B-399 PR1 — 정적 보조 검사(실DB 검증은 별도 테스�
     expect((update.match(/^\s+shipper_company\?: string \| null$/gm) ?? []).length).toBe(1);
   });
 
-  it('TC-B399-06: Ds-11에 PR1 현행/PR2 적용 시 구분·구조 방어 이관·v8 경로가 기재', () => {
+  it('TC-B399-06: Ds-11에 PR2 모드별 출처·환경변수 제거·추정·구조 방어 이관·v8 경로가 기재', () => {
     const ds11 = read(DS11);
     expect(ds11.includes('zen_orders.shipper_company')).toBe(true);
     expect(ds11.includes('shipper_company_mode')).toBe(true);
     expect(ds11.includes('create_order_atomic` v8')).toBe(true);
-    expect(ds11.includes('PR1 현행')).toBe(true);
-    expect(ds11.includes('PR2 적용 시')).toBe(true);
+    expect(ds11.includes('발송인 회사명 환경변수 주입 경로는 PR2에서 제거했다')).toBe(true);
+    expect(ds11.includes('추정값')).toBe(true);
     expect(ds11.includes('구조 방어(공백·길이) 이관')).toBe(true);
-    expect(ds11.includes('**PR1 현행**: 환경변수 `SHXK_SHIPPER_COMPANY` 주입')).toBe(true);
   });
 });
