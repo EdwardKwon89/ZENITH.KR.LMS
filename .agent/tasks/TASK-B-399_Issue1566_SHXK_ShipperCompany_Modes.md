@@ -276,3 +276,13 @@
 - **권고 1 (PR3 이관)**: 수기 값 수용, 200자 상한(**추정값**), 한글·특수문자 포함 화주명 결정값 수용을 Jaison 승인 후 PR3 로컬 실호출 1회로 확인한다. 본 PR에서는 외부 호출을 하지 않는다.
 - **권고 2 (배포 계획 반영)**: 외부 호출 없이 `previewShxkPayload`로 auto 1건·manual 1건의 `shipper_company` 비공백을 확인하는 **V-07**을 2차 적용 계획서에 추가(비공개). 실제 값·본문은 기록하지 않는다.
 - **검증**: 변경된 테스트 파일과 PR CI를 재확인하고 `gh pr checks 1611` 원문을 PR 한 줄 보고에 인용. R-21은 신규 head 기준으로 재점검한다.
+
+## [작업 결과 — PR3 mock·단위 회귀 / 거절 분류] (2026-11-30 17:1x KST, Baker)
+
+- **지시**: Jaison `#1566` [7271398255](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7271398255) — ① 거절 사유 분류를 비공개 파일로 작성 후 이슈에는 "작성 완료"만, ② 잔존 여부 한 줄(외부 조회 금지), ③ 발송회사명 외 항목이면 채움 의견을 같은 파일에, ④ 추가 실호출 금지·재호출은 JSJung 새 승인 후, ⑤ PR3는 mock·단위 검증과 R-10 증적 준비.
+- **실호출 상태(기존)**: 승인된 manual `createorder` 1회 실행(HTTP 200, `success=0` 업무 거절), `removeorder` 0회(등록 실패로 정리 대상 없음), auto 0회. 재호출 0건.
+- **거절 분류**: 비공개 파일 `scratch/b399_pr3_manual_rejection_classification_20261130.md`(b399-pr2 워크트리)에 기재. 결론 **기타(외부 거절, 원인 미확정)** — `validateShxkPayload` 0건, 전송 길이 198(<추정 상한 200), 쉼표 제거 적용, 메시지 길이 61이 기존 실측 서명 49/51/92/132와 불일치. 발송회사명 귀속도 배제 불가하나 긍정 근거 없음. 더미 `reference_no` 29자·가상 이메일 등 발송회사명 외 후보의 채움 의견도 동일 파일에 포함. 이슈에는 원문·값·식별자 없이 [7271472240](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7271472240)로 "작성 완료" + 잔존 한 줄만 게시(사전 점검 `A=0 / B=0`).
+- **PR3 코드**: 브랜치 `feature/teamb-task-b399-pr3-shipper-company-regression`, base `origin/TeamB_Dev` `0b4e1ab38`. 신규 테스트 `tests/unit/ups/task-b399-pr3-preview-payload-regression.test.ts` 10건(TC-PR3-01~10: 쉼표·trim·한글/특수문자·200 경계·201 초과·auto 폴백·외부 호출 0·미리보기↔등록 일치) + 회귀 항목 문서 1건. 구현 코드 변경 0건.
+- **검증**: 신규 파일 **1 file / 10 tests passed**(2.67s). 전체 회귀 `Test Files 31 failed | 294 passed | 1 skipped (326)`, `Tests 49 failed | 2274 passed | 131 skipped (2454)`, `Duration 1162.14s` — PR2 baseline 대비 passed +1 파일·+10 테스트, 실패 49건 동일(실DB 의존 통합 테스트), 신규 실패 0. `npx tsc --noEmit` 223건(baseline 동일, 신규 파일 언급 0). `check:ds11`·`check:lrtm`·`check:doc-links`·`check:evidence` 4종 OK.
+- **R-10**: 저장소 밖 비공개 증적에 서버 액션 경로 값 단언 10건·회귀 수치 보관. UI 변경 없어 화면 캡처 항목 없음(PR2 단위 증적 유지). 운영 DB·운영 SHXK 호출·`db reset`·TeamB_Dev 직접 병합 0.
+- **후속**: PR 생성 → CI → Jaison/Aiden 검토. 재실호출은 JSJung 새 승인 전까지 하지 않음.
