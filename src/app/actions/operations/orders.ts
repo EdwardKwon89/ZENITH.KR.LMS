@@ -125,13 +125,23 @@ export async function createOrder(payload: OrderRegistrationInput) {
     delete (validated as any).pickup_contact_tel;
   }
 
+  // TASK-B-399 PR2 (Issue #1566): create는 기본 auto → company NULL. manual은 trim한 입력 원문 저장.
+  // 일시적 모드 키는 RPC payload에서 제외한다(DB 미저장 계약).
+  const rpcPayload: Record<string, unknown> = {
+    ...validated,
+    shipper_company: validated.shipper_company_mode === 'manual'
+      ? (validated.shipper_company?.trim() || null)
+      : null,
+  };
+  delete rpcPayload.shipper_company_mode;
+
   // TASK-B-336 (Issue #1247 / DEF-B-151): 미존재·비활성 ups_product_code는 오더 생성 전에 거부
   if (validated.transport_mode === 'UPS' && validated.ups_product_code) {
     await assertActiveUpsProduct(supabase, validated.ups_product_code);
   }
 
   const orderRepo = new OrderRepository(supabase);
-  const { data: order, error: rpcError } = await orderRepo.createOrderViaRpc(validated, user.id, profile.org_id as string);
+  const { data: order, error: rpcError } = await orderRepo.createOrderViaRpc(rpcPayload as OrderRegistrationInput, user.id, profile.org_id as string);
 
   if (rpcError) {
     logger.error('createOrder: RPC create_order_atomic failed', rpcError);
@@ -289,6 +299,13 @@ export async function updateOrder(orderId: string, payload: OrderRegistrationInp
 
   const validated = orderRegistrationSchema.parse(payload);
 
+  // TASK-B-399 PR2 (Issue #1566): 모드 미전달 호출은 shipper_company 키를 headerData에서
+  // 제외해 기존 저장값을 보존한다. auto 명시 시 NULL, manual은 trim한 입력 원문을 저장한다.
+  // Zod 기본값('auto')은 전달 여부를 지우므로 원본 payload의 키 존재 여부로 판단한다.
+  const shipperCompanyModeProvided = Object.prototype.hasOwnProperty.call(
+    payload as object, 'shipper_company_mode',
+  );
+
   // TASK-B-336 (Issue #1247 / DEF-B-151): UPS 상품코드가 기존 저장값과 다르게 지정될 때만 검증
   //   (레거시 오더 수정 차단 방지 — 기존 코드가 비활성/미존재여도 그대로 두면 통과)
   const effectiveTransportMode = editScope.lockTransportMode ? order.transport_mode : validated.transport_mode;
@@ -348,6 +365,13 @@ export async function updateOrder(orderId: string, payload: OrderRegistrationInp
     incoterms: validated.incoterms,
     ups_service_family: validated.ups_service_family,
   };
+
+  // TASK-B-399 PR2 (Issue #1566): §3 키 처리 표 — 미전달=키 제외(보존) / auto=NULL / manual=원문.
+  if (shipperCompanyModeProvided) {
+    headerData.shipper_company = validated.shipper_company_mode === 'manual'
+      ? (validated.shipper_company?.trim() || null)
+      : null;
+  }
 
   // TASK-B-303 (Issue #1125): 수정(UPDATE) 이력 기록 — 화이트리스트 핵심 필드만 old/new 스냅샷.
   //   order(수정 전 원본, findById select('*')) vs headerData(신규 값) 비교.

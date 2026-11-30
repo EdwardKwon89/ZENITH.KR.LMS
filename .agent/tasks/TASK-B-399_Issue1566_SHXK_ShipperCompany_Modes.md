@@ -4,10 +4,11 @@
 |:--|:--|
 | **Issue / Task** | [#1566](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566) / `TASK-B-399` |
 | **Worker / 검증** | Baker(조사·설계 의견) / Jaison(검증) / Aiden(`[설계 확정]` 승인) |
-| **우선순위 / 단계** | p1 / **1단계 — 조사·설계 의견만**(구현·마이그레이션 금지) |
-| **상태** | ✅ **[설계 확정] 완료** — 2026-11-27 13:46 KST Aiden(Edward 지시), IS #1566 `status:draft` 제거→`status:open`. 담당자 지정 후 Aiden이 `status:ready` 부여, 착수 시 담당 Agent가 `status:in-progress` 전환 |
+| **우선순위 / 단계** | p1 / **PR1 구현·검증 완료 — 재검토 반영**(PR2·PR3 후속) |
+| **상태** | ✅ **[설계 확정] 완료** — 2026-11-27 13:46 KST Aiden(Edward 지시). IS #1566 `status:in-progress` → PR1 구현 완료 후 `status:review` 전환(아래 `[작업 결과 — PR1]`) |
+| **PR1 범위·브랜치** | DB·RPC·타입·Ds-11만 / `feature/teamb-task-b399-pr1-shipper-company-db-rpc` (base `origin/TeamB_Dev` `b9e0254f1`) |
 | **채번 근거** | `git fetch origin` 후 원격 브랜치 `git ls-remote --heads origin \| grep -i task-b399` = 0건, Issue 제목 조회 = #1566 본건 1건. `./scripts/next-task-number.sh B`는 자기 Issue 제목까지 세어 `TASK-B-400`을 반환(#1564 스크립트 결함) → **B-399 확정**. 착수 워크트리는 전용(`git rev-parse --show-toplevel` 확인). |
-| **브랜치** | `feature/teamb-task-b399-iss1566-shipper-company-modes` (base `origin/TeamB_Dev`) |
+| **설계 단계 브랜치(구, 참고)** | `feature/teamb-task-b399-iss1566-shipper-company-modes` (base `origin/TeamB_Dev`) — PR1 구현은 위 PR1 브랜치에서 수행 |
 | **검토 반영** | Jaison 보완 1~6 + 정정, Aiden R-01 필수 1~3·권고 4~9, Jaison 13:22·13:39, JSJung ⓐ, Aiden 재검토 보완 1·2 반영(head `474d697ae` → `ebf1acbfc`). 지목된 코드 줄은 모두 직접 열어 대조함. |
 | **설계 확정** | [Aiden 2026-11-27 13:46 KST 코멘트](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1567#issuecomment-7210084256) — 아래 `[설계 확정]` 표에 원문 그대로 기재 |
 
@@ -179,6 +180,109 @@
 - [x] Aiden 13:36 보완 1·2 반영 — mode 미전달 시 `updateOrder` 키 제외(값 보존) 3경우 표 + 회귀 단언, `getOrderEditScope` 안전성 근거와 전수 확인 명령 기재
 - [x] R-21 스캔(값·계정·식별자·원문·절대경로 0건)
 - [x] Aiden `[설계 확정]`(13:46, Edward 지시) 원문 표를 `[설계 확정]` 섹션으로 이관, 결정 요청 1·2·4·7·9번 확정 반영
-- [ ] 담당자 지정 → Aiden `status:ready` 부여 → 2단계 PR1 착수(Aiden·Jaison 소관, 본 Task 범위 밖)
+- [x] 담당자 지정 → Aiden `status:ready` 부여 → 2단계 PR1 착수(2026-11-27, IS #1566 assignee `jungjs`, `status:in-progress`)
 
-> 본 문서는 **설계 의견**이며 구현·DDL·코드 변경을 포함하지 않는다. 승인 전 질문·결정 요청은 Issue #1566 코멘트로 올린다.
+> 본 문서의 위 섹션은 **설계 의견·[설계 확정]**이며, 구현 결과는 아래 `[작업 결과 — PR1]`에 기재한다. 승인 전 질문·결정 요청은 Issue #1566 코멘트로 올린다.
+
+## [작업 결과 — PR1] (2026-11-27, Baker)
+
+- 코드 커밋: `cd30feae64ed2119436483a7754ef16a5d75d980`
+- **구현 범위**: `zen_orders.shipper_company` nullable 컬럼(`20261130090000_task_b399_shipper_company.sql`, DEFAULT·백필 없음, COMMENT 포함) + `create_order_atomic` v8(`20261130090100_task_b399_create_order_atomic_v8.sql`, v7 전문 재정의·시그니처 `jsonb,uuid,uuid` 불변·`NULLIF(BTRIM(p_payload->>'shipper_company'), '')`·롤백 주석에 v7 경로와 컬럼 잔존 명시) + `src/types/supabase.ts` Row·Insert·Update 3건 + Ds-11 발송인 표·신규 DB 컬럼·v8 경로 + 회귀 항목 파일 1개. **UI·Zod·서버 액션·payload·env 제거·실호출은 포함하지 않음**(PR2·PR3). (번호는 2026-11-30 재채번 반영값 — 하단 `[2차 배포 반영]` 참조)
+- **채번 근거**: 당시 `TeamB_Dev` 최신 `20261126120000_task_b381_pr4a_cost_amount_comments.sql` 이후 `20261127090000`/`20261127090100`로 채번했으나, 2026-11-30 Jaison 지시로 운영 적용 최신 `20261128090000` 이후 `20261130090000`/`20261130090100`으로 재채번(Aiden 조건 5).
+- **R-09 test-first**: 구현 전 동일 6건 실행 → `Test Files 1 failed (1) / Tests 6 failed (6)`, `Start at 14:24:43`(증적은 저장소 밖 세션 임시 파일). 구현 후 → `Test Files 1 passed (1) / Tests 6 passed (6)`, `Start at 14:26:49`. 당시 6건은 파일 포함 검사(`includes(...).toBe(true)`)였고 DB 동작을 증명하지 못했다는 지적을 Jaison·Aiden에게 받아, 아래 `[작업 결과 — 재검토 반영]`에서 값 기반 실DB 테스트로 보완했다.
+- **전체 회귀**: `date` = `Fri Nov 27 14:26:55 KST 2026`; `npm run test:regression` → `Test Files 313 passed | 1 skipped (314)`, `Tests 2370 passed | 16 skipped (2386)`, `Duration 791.68s`. skip 16건은 기존 B-373 세션 테스트.
+- **정적 검사**: `npm run check:ds11` OK(허용 목록 밖 신규 미반영 0), `npm run check:lrtm` OK(유령 경로 0·신규 미등재 0·E2E 미표기 0), `npm run check:doc-links` OK(신규 깨진 링크 0), `npm run check:evidence` OK(저장소 내 증적 신규·변경 0).
+- **타입 회귀**: `npx tsc --noEmit` 220건 오류는 변경 전 HEAD와 출력이 **완전히 동일**(기존 실패분), 신규 오류 0건·변경 파일 오류 0건. 타입 재생성 범위(영문 주소 스테일)는 확장하지 않고 신규 컬럼만 반영.
+- **R-21·R-14**: 실제 값·계정·오더 식별자·요청/응답 본문·절대경로를 보고에 기재하지 않았다. 운영 DB·운영 호출은 실행하지 않았고, **RPC 실DB 회귀**는 PR1 실DB 테스트로 수행했다. **SHXK 외부 실호출**은 PR3 로컬 Supabase 1회만(Jaison 승인 후) 수행한다.
+- **Aiden 조건 (3) 반영**: 위 test-first 실패 증적 기재. 조건 (4) 새 head `gh pr checks` 원문 인용은 PR 생성 후 PR 코멘트에 게시한다. 조건 (1)의 mode 미전달 `updateOrder` 값 보존 단언은 PR2(서버 액션 구현 시)에 포함한다. 조건 (2) 200자 출처 확인은 PR2에서 수행한다.
+- **후속**: PR1 병합 후 PR2(UI/Zod/payload/env/#1562 이관) → PR3(회귀/R-10/로컬 실호출) 순서를 유지한다.
+
+### [PR1 DoD] (check-R17-DoD 수동 동치 점검 — 커맨드 템플릿은 셸 실행 불가)
+
+- [x] 코드 커밋 완료(위 해시 자동 삽입), 코드·회귀파일·Ds-11 포함
+- [x] `[작업 결과]` 섹션에 커밋 해시·검증값·미실행 사유 기재 — 미기재·빈 값 0건
+- [x] Issue #1566 라벨 `status:review` 전환(문서 커밋 전 실행)
+- [x] R-09 test-first 실패→성공 증적, 전체 회귀·정적 검사·타입 baseline 기재
+- [x] 문서 커밋(task file만) 후 PR 생성 — base `TeamB_Dev`, 본문 `Refs #1566`, `Closes` 없음(Aiden 지정)
+- [x] 병합은 **Jaison 소관**(Aiden은 R-01 검토 의견만) — Baker는 PR 생성·재검토 반영까지만 수행
+
+## [작업 결과 — 재검토 반영] (2026-11-27, Baker)
+
+- 코드 커밋: `b47cb83f6ffb954edcb8be157bc88d05bc9b1bd7`
+- **계기**: Jaison [15:05 검토](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1575#issuecomment-7211210534) 필수 1·2 + 비차단 3, Aiden [R-01 15:07 검토](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1575#issuecomment-7211242323) 필수 1·2 + 권고 3~6.
+- **Jaison 필수 1 — 자기완결 실DB 테스트**: `tests/integration/task-b399-shipper-company-db.test.ts` 신규(5 cases / 8회 RPC 호출). 런타임 난수 UUID·이메일 픽스처, 단일 psql 세션 `BEGIN…ROLLBACK`, `afterAll` 방어적 정리, `skipIf` 없음. 값 단언 ① 앞뒤 공백이 제거된 원문 ② 공백만(ASCII·TAB·LF·NBSP·전각 공백) NULL ③ 키 없음·JSON null NULL ④ 기존 `shipper_name`·`recipient_company`·`shipper_contact_email` 값 보존 + 패키지·아이템·트래킹·상태이력 각 1행 ⑤ `pg_proc` 시그니처·`SECURITY DEFINER`·본문 반영 ⑥ 컬럼 nullable. 정적 6건은 보조로만 두고 DB 검증 건수에 계산하지 않음.
+  - **R-09 test-first**: 마이그레이션 적용 전 동일 테스트(2026-11-27 15:10:40 KST) → 정적 파일 `6 tests | 1 failed`(TC-B399-06), 실DB 파일 `5 tests | 5 skipped`(`ERROR: column o.shipper_company does not exist`), 합계 `Test Files 2 failed (2)` / `Tests 1 failed | 5 passed | 5 skipped (11)`. `supabase db reset --yes` + seed 적용 후 → `Test Files 2 passed (2)` / `Tests 11 passed (11)`(2026-11-27 15:13:07 KST). 증적은 저장소 밖 세션 임시 파일에 보관.
+- **Jaison 필수 2 — 롤백 실행 검증**: 로컬 DB 임시 SQL(`BEGIN…ROLLBACK`, 저장소 파일 미변경, 2026-11-27 15:13:26 KST). v7 전문 재적용 후 RPC 호출 성공·`shipper_company` 미저장·컬럼 잔존(`column_after_v7=1`, `v7_with_column|<NULL>|true|true`), 이어 `DROP COLUMN` 후 호출 성공(`column_after_drop=0`, `v7_after_drop|<NULL>|n/a|true`). 역순(v8 잔존 상태에서 DROP 먼저)은 `ERROR: column "shipper_company" of relation "zen_orders" does not exist`로 실패. 트랜잭션 ROLLBACK 후 현재 상태 `1|true`(컬럼 1건·v8 본문 유지). 로컬 DB는 reset+seed로 원복 완료.
+- **Aiden 필수 1 — 정적 허점·경계값·표기 정정**: `stripComments()`로 헤더 주석을 제거한 DDL 본문에서 시그니처·`RETURNS`·`SECURITY DEFINER`·`SET search_path` 검사(①). 컬럼 정의 전체 exact match로 `NOT NULL`·`DEFAULT` 부재 고정, `splitTopLevel()`로 INSERT 컬럼/VALUES의 개수·인덱스 위치 일치와 직접 참조 인덱스를 검증, `Row`(필수)와 `Insert`·`Update`(선택 `?`)를 구분해 단언(②). 실DB 공백 5종·기존 컬럼 3개 값 단언(③). "문자열 포함 단독 단언을 쓰지 않았다"는 기존 표기는 포함 검사(`includes(...).toBe(true)`) 사실에 맞게 정정하고, "실DB는 PR3"은 **RPC 실DB 회귀(PR1)** 와 **SHXK 외부 실호출(PR3)** 를 구분해 수정(④).
+- **Aiden 필수 2 — Ds-11 정합**: `PR1 현행`(TASK-B-397 환경변수 경로 유지) / `PR2 적용 시`(모드별 출처·전송 직전 쉼표 제거)을 구분 표기하고 환경변수 서술 제거를 PR2 범위로 복원. `validateShxkPayload`는 **구조 방어(공백·길이) 이관**만 담당(수기 누락 차단 아님)으로 정정. TC-B399-06이 양쪽 서술과 환경변수 경로 유지를 값으로 고정.
+- **권고 반영**: `BTRIM` 제거 문자를 `E' \t\n\r\u00A0\u3000'`로 확장해 JS `trim()`의 **주요 6종 기준**(ASCII 공백·탭·LF·CR·NBSP·전각 공백)과 모드 추론을 일치(UTF8 로컬 서버에서 동작 확인). 세로 탭·폼 피드·BOM(U+FEFF)·U+2028/2029·U+2000 계열은 SQL BTRIM에서 제거되지 않는 한계를 마이그레이션 주석에 명시. 롤백 주석을 `앱 롤백 → create_order_atomic v8→v7 복구 → DROP COLUMN` 순서로 보강하고 위 실행 검증에 포함. Ds-11 셀 이스케이프 `\|` 확인, `src/types/supabase.ts`의 `shipper_company`를 알파벳 순(`shipper_city` 다음)으로 이동, task file 상단 메타·병합 권한 서술 정정.
+- **Jaison 비차단 3 — 채번 근거(당시 기록)**: `supabase db reset` 적용 로그상 직전 최신은 `20261126120000_task_b381_pr4a_cost_amount_comments.sql`, `git ls-remote --heads origin | grep -i task-b399` = 0건(열린 PR 브랜치 충돌 없음), B-383 PR #1510(`20261124…`)과 시각 겹침 없음 확인 후 `20261127090000`/`20261127090100` 채번. **2026-11-30 재채번은 하단 `[2차 배포 반영]` 섹션 참조**(이 줄은 당시 판본의 기록으로 보존).
+- **전체 회귀**: `date` = `2026-11-27 15:13:53 KST`; `npm run test:regression` → `Test Files 314 passed | 1 skipped (315)`, `Tests 2375 passed | 16 skipped (2391)`, `Duration 709.23s`. 재검토 전(head `12ebeebb8`) 대비 **passed +1 파일·+5 테스트, skipped 16건 불변** — 신규 실DB 테스트 5건이 skip 아님으로 실행됨. skip 16건은 기존 B-373 세션 테스트.
+- **정적 검사·타입 회귀**: `date` = `2026-11-27 15:16:21 KST`; `npm run check:ds11` OK(허용 목록 밖 신규 미반영 0), `npm run check:lrtm` OK(유령 경로 0·신규 미등재 0·E2E 미표기 0), `npm run check:doc-links` OK(신규 깨진 링크 0), `npm run check:evidence` OK(저장소 내 증적 신규·변경 0). `npx tsc --noEmit` 220건 — 변경 전 HEAD baseline과 건수 동일, 변경 파일 언급 0건(신규 오류 0).
+- **R-21·R-14·병합 권한**: 실제 값·계정·오더 식별자·요청/응답 본문·절대경로는 기재하지 않았다. 운영 DB·운영 호출 없음. 병합은 **Jaison 소관**이며 Aiden은 R-01 확인 의견만 낸다. 마이그레이션 운영 적용은 Edward R-14 승인·211 런북과 별개다.
+- **후속**: 새 head `gh pr checks 1575` 원문 인용 → Jaison 재검토 → Aiden R-01 확인 → 병합. 병합 후 PR2(UI/Zod/payload/env/#1562 이관) → PR3(회귀 실측·SHXK 로컬 실호출) 순서 유지.
+
+## [작업 결과 — 보완 2차 반영] (2026-11-27, Baker)
+
+- 코드 커밋: `4e16e52656247f7373028e046c8f51939a013d3e`
+- **계기**: Aiden [R-01 재검토](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1575#issuecomment-7211790534)(15:43 KST, head `9421ea75`) 필수 3 + 권고 5, Jaison [15:44 지시](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1575#issuecomment-7211807830) — 15:31 "수용" 철회, 동일 항목 전부 반영 결정. Aiden은 격리 worktree에서 마이그레이션을 직접 적용해 SQL 논리 변경 불필요를 확인(실DB 5/5·정적 6/6, 변형 시험, 기존 통합 33파일 165건 동일, 롤백 실행·원복).
+- **Aiden 필수 1**: 회귀 항목 `TC-B399-06` 기대 결과를 실제 단언과 같은 방향으로 정정 — 기존 `값 일치 /旧 환경변수 문구 0건`(한자 오타 포함)은 이전 판본 잔재이며, 현 테스트는 `**PR1 현행**: 환경변수 \`SHXK_SHIPPER_COMPANY\` 주입` 문구 **존재**를 단언한다 → `각 문구 존재 단언과 일치`로 수정.
+- **Aiden 필수 2**: 정적 `TC-B399-04`의 거짓 양성 제거. `indexOf('v7 복구') < indexOf('DROP COLUMN…')`는 문구가 지워져 `-1`이 나와도 통과했다 → 세 단계 마커(`1) 앱을 이전 버전으로 되돌린다`, `2) create_order_atomic v8 → v7 복구`, `3) ALTER TABLE … DROP COLUMN IF EXISTS shipper_company;`)의 인덱스가 각각 `> -1`임을 먼저 단언하고 `1단계 < 2단계 < 3단계` 전체를 검증.
+- **Aiden 필수 3**: Ds-11 PR1 현행 폴백 서술을 `src/lib/shxk/config.ts`와 일치시킴 — "`SHXK_SHIPPER_COMPANY` 미설정 시 화주명 대체" → "**미설정·빈 값이면 `SHXK_SHIPPER_NAME` 값으로 대체하고 warn**". PR2 규칙인 `auto = 화주명 결정값`과 구분 유지.
+- **권고 4 (실DB 검출력)**: `E'\r'`(CR) 케이스 추가, `chr(160)`·`chr(12288)` 입력 추가(함수 본문의 `E'\uXXXX'` 이스케이프와 독립 해석 검증), 가운데 공백 보존 케이스 추가. `pg_proc` 조회에 `pronamespace='public'` 필터와 `proconfig`(`{"search_path=public, auth"}`)·`prorettype`(`jsonb`) 단언 추가. `bodyHasColumn`은 따옴표 정규화 후 `NULLIF(BTRIM(p_payload->>shipper_company…` 식까지 확인해 헤더 주석의 단어 언급으로 참이 되는 문제 해소.
+- **권고 5·6 (정적·파싱)**: `stripComments()`를 줄 주석뿐 아니라 인라인 `--`와 블록 `/* */`까지 처리하는 상태 머신으로 교체하고 `TC-B399-01`에도 적용. 실DB 결과 출력을 `|`·개행 구분에서 `jsonb_agg` 한 줄 JSON으로 교체해 저장값에 개행이 들어가도 무관한 테스트가 깨지지 않도록 함.
+- **권고 7 (표기)**: 마이그레이션의 **주석·COMMENT 문구만** "수기 입력 원문" → "앞뒤 공백을 제거한 입력 원문"으로 정정(SQL 논리 변경 없음). v8 주석·task file의 `trim()` 일치 서술을 **주요 6종 기준**으로 한정하고 세로 탭·폼 피드·BOM(U+FEFF)·U+2028/2029·U+2000 계열 미제거 한계 명시. R-09 실패 로그를 파일별로 분리 기재하고 상단 메타의 PR1 브랜치 행과 구 설계 브랜치 행을 구분.
+- **포커스 검증**: `date` = `2026-11-27 15:48:27 KST`; 정적 6건 + 실DB 5건 → `Test Files 2 passed (2)` / `Tests 11 passed (11)`. `check:ds11`·`check:lrtm`·`check:doc-links`·`check:evidence` OK(신규 위반 0), `npx tsc --noEmit` 220건 baseline 동일·변경 파일 언급 0건.
+- **전체 회귀**: `date` = `2026-11-27 15:49:38 KST`; `npm run test:regression` → `Test Files 314 passed | 1 skipped (315)`, `Tests 2375 passed | 16 skipped (2391)`, `Duration 616.68s`. 직전 head(`9421ea75`)과 건수 동일(신규 `it` 추가 없이 기존 5건 내부에 경계 케이스만 보강), skipped 16건 불변.
+- **R-21·R-14·병합 권한**: 실제 값·계정·오더 식별자·요청/응답 본문·절대경로 미기재. 운영 DB·호출 없음. 병합은 Jaison 소관, Aiden은 증분 diff 확인 후 승인 권고. 마이그레이션 운영 적용은 Edward R-14 승인·211 런북 별개.
+- **후속**: 새 head `gh pr checks 1575` 원문 인용 → Aiden 증분 확인 → Jaison 병합. PR2·PR3은 병합 후 진행.
+
+## [2차 배포 반영 — 충돌 해소·재채번] (2026-11-30, Baker)
+
+- **근거**: Jaison [#1566](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7265231946) 지시, Aiden [#1364](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1364#issuecomment-7264084151) — Edward 승인 B안(11/30 1차 배포 유지, 본 건은 12/1 중 2차 배포·DB 먼저 → 앱).
+- **병합 커밋**: `28560b275010b7c1fb5b841e4a9fd4b7ae8cf5ac` — `origin/TeamB_Dev` `4caaf0a66`을 PR1 브랜치에 병합(force-push 없음, 새 커밋), PR #1575 head 갱신. PR 상태 `MERGEABLE`.
+- **재채번**: `20261127090000` → `20261130090000`, `20261127090100` → `20261130090100`. 근거: 운영 적용 최신 `20261128090000` 이후, `origin/main`·`origin/develop`·`origin/TeamB_Dev` 및 원격 브랜치에 `20261130…` 선점 0건. 단위 테스트 상수·Ds-11·회귀 체크리스트·본 문서 참조를 동일 번호로 동기화.
+- **충돌 해소**: `docs/02_Analysis/ds11/Ds_11_03_Orders_Warehouse.md` 1건 — PR1의 v8 저장 경로와 TeamB_Dev의 B-403 실행 권한 정렬 서술을 한 줄에 함께 보존(내용 손실 0).
+- **검증(로컬)**: 정적 6/6 pass(`09:38:56 KST`), 실DB 값 단언 5/5 pass(`09:39:34 KST` — 로컬 컨테이너에 마이그레이션 2건만 임시 적용 후 실행, 종료 시 v7 재적용 + 컬럼 DROP으로 원복; 컬럼 0건·이력 322행·함수 본문 v7 확인, `db reset` 없음). `check:ds11`·`check:lrtm`·`check:doc-links`·`check:evidence` 모두 exit 0.
+- **CI**: 첫 실행은 `Regression Tests` fail(원인: Docker registry `Data limit exceeded` + `54324` 포트 충돌 — 코드 아님); `gh run rerun 46330318779 --failed` 후 **8/8 pass**(`09:57:04 KST`, Regression Tests 10m45s). 원문은 이슈 완료 보고에 인용.
+- **R-21·범위**: branch 추가 줄 `A=0 / B=14`(모두 마이그레이션 번호·파일명), 커밋 메시지 `A=0 / B=0`; 게시 전 text `A=0 / B=0`. `git diff --name-only origin/TeamB_Dev...HEAD` = **8건**(마이그레이션 2 · 타입 1 · 테스트 2 · 문서 3).
+- **적용 계획서 갱신안**: `scratch/b399_pr1_2nd_deploy_application_plan_20261130.md`(비공개, 2차 배포 DB→앱·BK-B399-0/1/2·V-01~V-05·롤백 v8→v7·컬럼 잔존·검증 항목). 운영 값 미기재, 전달은 Jaison 지시 경로 대기.
+- **제약**: 운영 DB 접속·적용 0, `db reset` 0, TeamB_Dev 직접 병합 0. PR2 코드는 `status:ready` 확인 전까지 미착수. PR2 담당 지정은 Jaison/JSJung 소관(Aiden 요청 사항).
+
+## [작업 결과 — PR2 구현·검증] (2026-11-30, Baker)
+
+- **지시**: Jaison [#1566 코멘트](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7266732101) PR2 착수, Aiden `status:ready` 승인, Baker [시작 보고](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7266749360), 12/1 오전 병합 목표. 착수 시 라벨 `status:in-progress` → `status:review` 전환(문서 커밋 전 완료).
+- 코드 커밋: `805ac8f4e270cb0e9d65fb11bdef639fe9d15589` — 브랜치 `feature/teamb-task-b399-pr2-shipper-company-ui`, base `origin/TeamB_Dev` `3fa54f467`.
+- **구현 범위([설계 확정] 전체)**: 수기 모드에서만 `shipper_company` 컨트롤 렌더(`*` 필수), 4로케일 신규 키, UPS + 수기 빈 값 차단(공용 Zod·서버 액션), auto=화주명 결정값 / manual=저장 원문 + 전송 시 `sanitizeComma`, `SHXK_SHIPPER_COMPANY` 환경변수 경로·warn·정의·전용 테스트 제거, 사전검증 구조 방어 이관(#1562), edit-log 3곳·수정 모드 값 복원, `updateOrder` 모드 미전달 시 키 제외로 기존값 보존. 상한 200자는 **추정값**으로 Ds-11에 명기. 실호출은 PR3.
+- **R-09 test-first**: 구현 전 동일 5개 파일 → **4 files failed / 27 tests failed, 23 passed (총 50)**. 구현 후 → **5 files / 50 tests passed**. 증적은 저장소 밖 세션 임시 파일에 보관.
+- **전체 회귀**: `npm run test:regression` → `Test Files 31 failed | 293 passed | 1 skipped (325)`, `Tests 49 failed | 2264 passed | 131 skipped (2444)`. 실패 49건은 모두 실DB 자격 증명이 없는 작업트리의 통합 테스트(`NEXT_PUBLIC_SUPABASE_ANON_KEY`·`SUPABASE_SERVICE_ROLE_KEY` 부재)이며 PR2 계약 단위 실패 0건. 실DB 값 단언은 PR1 증적(5/5)을 근거로 유지.
+- **정적 검사**: `check:ds11`·`check:lrtm`·`check:doc-links`·`check:evidence` 4종 OK. `check:lrtm` 신규 미등재 0(신규 테스트 4건 회귀 항목 등재), 신규 유령 경로 0(B-397 문서의 제거된 테스트 경로 표기를 정리).
+- **타입 회귀**: `npx tsc --noEmit` 223건 — PR1 worktree 기준 223건과 동일, 변경 파일 언급 0건(신규 오류 0).
+- **R-21·R-14**: branch 추가 줄 `A=0 / B=2`(마이그레이션 파일명·번호 인용), 커밋 메시지 `A=0 / B=0`. 게시 전 text 점검은 완료 보고 초안 작성 후 수행. 운영 DB·`db reset`·실제 SHXK 호출·TeamB_Dev 직접 병합 모두 0.
+- **후속**: PR 생성 → `gh pr checks` 원문 인용 → Aiden R-01 검토 → Jaison 병합(12/1 오전 예정). 2차 배포 계획서는 비공개 경로로 전달(적용 후 카탈로그 재확인 항목 포함). PR3은 승인 후 로컬 `createorder` 1회만 수행.
+
+### [PR2 PR·CI·보고] (2026-11-30 12:1x KST)
+
+- **PR**: [#1611](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1611), base `TeamB_Dev`, head `88edc60e2`, `Refs #1566`(`Closes` 없음), 변경 파일 **47건**. 커밋 2건: 코드·테스트 `805ac8f4e`, 결과 문서 `88edc60e2`.
+- **CI**: `gh pr checks 1611` 최종 head **8/8 pass**(Regression Tests 11m7s, Type Check 1m53s, 나머지 advisory pass). 원문은 이슈 완료 보고에 인용.
+- **보고**: 이슈 완료 [7267645615](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7267645615) — 게시 전 R-21 text `A=0 / B=0`. 라벨은 `status:review` 유지(Jaison 병합 소관).
+- **일정 공유**: Baker 가용 시간(11:00 KST) 이후 CI 대기로 12:1x KST에 완료 보고를 게시했고, 완료 보고에 리스크를 명시했다. 12/1 오전 병합 목표는 PR·CI 준비 완료 상태로 유지(추정).
+- **비공개 전달**: 2차 배포 적용 계획서 갱신안(로컬 `scratch/`)에 Aiden R-01 권고 반영 — V-06 적용 후 카탈로그 재확인(`pg_proc`·`proacl`/`information_schema.routines`·스키마 캐시) 추가. Issue·PR·저장소에 게시하지 않음(R-21).
+
+### [병합 전 정정 — R-01 권고 반영] (2026-11-30, Baker)
+
+- **지시**: Jaison [#1611 코멘트](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1611#issuecomment-7268302618), 근거 Aiden [R-01](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1611#issuecomment-7267697433) 비차단 권고 1·2·3. 병합 전 **새 커밋 1건**, force-push 없음.
+- **권고 3 (픽스처 이메일)**: `git diff origin/TeamB_Dev...HEAD`의 추가 줄 전수 확인 결과 이메일 형태 토큰 **2건** — 1건은 이미 가상 도메인, 나머지 1건을 `.invalid` 도메인으로 교체. 단언·로직 변경 0건. 명령 형태만 보고하며 값은 인용하지 않는다.
+- **권고 1 (PR3 이관)**: 수기 값 수용, 200자 상한(**추정값**), 한글·특수문자 포함 화주명 결정값 수용을 Jaison 승인 후 PR3 로컬 실호출 1회로 확인한다. 본 PR에서는 외부 호출을 하지 않는다.
+- **권고 2 (배포 계획 반영)**: 외부 호출 없이 `previewShxkPayload`로 auto 1건·manual 1건의 `shipper_company` 비공백을 확인하는 **V-07**을 2차 적용 계획서에 추가(비공개). 실제 값·본문은 기록하지 않는다.
+- **검증**: 변경된 테스트 파일과 PR CI를 재확인하고 `gh pr checks 1611` 원문을 PR 한 줄 보고에 인용. R-21은 신규 head 기준으로 재점검한다.
+
+## [작업 결과 — PR3 mock·단위 회귀 / 거절 분류] (2026-11-30 17:1x KST, Baker)
+
+- **지시**: Jaison `#1566` [7271398255](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7271398255) — ① 거절 사유 분류를 비공개 파일로 작성 후 이슈에는 "작성 완료"만, ② 잔존 여부 한 줄(외부 조회 금지), ③ 발송회사명 외 항목이면 채움 의견을 같은 파일에, ④ 추가 실호출 금지·재호출은 JSJung 새 승인 후, ⑤ PR3는 mock·단위 검증과 R-10 증적 준비.
+- **실호출 상태(기존)**: 승인된 manual `createorder` 1회 실행(HTTP 200, `success=0` 업무 거절), `removeorder` 0회(등록 실패로 정리 대상 없음), auto 0회. 재호출 0건.
+- **거절 분류**: 비공개 파일 `scratch/b399_pr3_manual_rejection_classification_20261130.md`(b399-pr2 워크트리)에 기재. 결론 **기타(외부 거절, 원인 미확정)** — `validateShxkPayload` 0건, 전송 길이 198(<추정 상한 200), 쉼표 제거 적용, 메시지 길이 61이 기존 실측 서명 49/51/92/132와 불일치. 발송회사명 귀속도 배제 불가하나 긍정 근거 없음. 더미 `reference_no` 29자·가상 이메일 등 발송회사명 외 후보의 채움 의견도 동일 파일에 포함. 이슈에는 원문·값·식별자 없이 [7271472240](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7271472240)로 "작성 완료" + 잔존 한 줄만 게시(사전 점검 `A=0 / B=0`).
+- **PR3 코드**: 브랜치 `feature/teamb-task-b399-pr3-shipper-company-regression`, base `origin/TeamB_Dev` `0b4e1ab38`. 신규 테스트 `tests/unit/ups/task-b399-pr3-preview-payload-regression.test.ts` 10건(TC-PR3-01~10: 쉼표·trim·한글/특수문자·200 경계·201 초과·auto 폴백·외부 호출 0·미리보기↔등록 일치) + 회귀 항목 문서 1건. 구현 코드 변경 0건.
+- **검증**: 신규 파일 **1 file / 10 tests passed**(2.67s). 전체 회귀 `Test Files 31 failed | 294 passed | 1 skipped (326)`, `Tests 49 failed | 2274 passed | 131 skipped (2454)`, `Duration 1162.14s` — PR2 baseline 대비 passed +1 파일·+10 테스트, 실패 49건 동일(실DB 의존 통합 테스트), 신규 실패 0. `npx tsc --noEmit` 223건(baseline 동일, 신규 파일 언급 0). `check:ds11`·`check:lrtm`·`check:doc-links`·`check:evidence` 4종 OK.
+- **R-10**: 저장소 밖 비공개 증적에 서버 액션 경로 값 단언 10건·회귀 수치 보관. UI 변경 없어 화면 캡처 항목 없음(PR2 단위 증적 유지). 운영 DB·운영 SHXK 호출·`db reset`·TeamB_Dev 직접 병합 0.
+- **후속**: PR 생성 → CI → Jaison/Aiden 검토. 재실호출은 JSJung 새 승인 전까지 하지 않음.

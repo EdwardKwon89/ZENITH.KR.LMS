@@ -515,6 +515,8 @@
     "section_recipient": "수하인 정보",
     "section_items": "아이템 목록",
     "shipper_label": "화주(Shipper)",
+    "shipper_company": "발송인 회사명",
+    "shipper_company_required": "발송인 회사명은 필수 입력 항목입니다.",
     "origin_port": "출발항",
     "dest_port": "도착항",
     "recipient_name": "수하인 성명",

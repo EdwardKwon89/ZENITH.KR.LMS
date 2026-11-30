@@ -12,7 +12,7 @@
 
 export const ORDER_EDIT_LOG_CORE_FIELDS = [
   // 화주
-  'shipper_id', 'shipper_name', 'shipper_contact_name', 'shipper_contact_phone', 'shipper_contact_email',
+  'shipper_id', 'shipper_name', 'shipper_company', 'shipper_contact_name', 'shipper_contact_phone', 'shipper_contact_email',
   'shipper_address', 'shipper_address_detail', 'shipper_country_code', 'shipper_state_province', 'shipper_city', 'shipper_zipcode', 'shipper_biz_no',
   // 수하인
   'recipient_name', 'recipient_company', 'recipient_phone', 'recipient_email', 'recipient_address', 'recipient_address_detail',
@@ -38,6 +38,7 @@ export const ORDER_EDIT_LOG_FIELD_LABELS: Record<string, string> = {
   // 화주
   shipper_id: '화주',
   shipper_name: '화주명',
+  shipper_company: '발송인 회사명', // TASK-B-399 PR2 (Issue #1566) — 수하인 회사명 선례
   shipper_contact_name: '화주 담당자',
   shipper_contact_phone: '화주 연락처',
   shipper_contact_email: '화주 이메일',
@@ -87,7 +88,7 @@ export const ORDER_EDIT_LOG_FIELD_GROUPS: FieldGroup[] = [
     key: 'shipper',
     label: '화주정보',
     fields: [
-      'shipper_id', 'shipper_name', 'shipper_contact_name', 'shipper_contact_phone', 'shipper_contact_email',
+      'shipper_id', 'shipper_name', 'shipper_company', 'shipper_contact_name', 'shipper_contact_phone', 'shipper_contact_email',
       'shipper_address', 'shipper_address_detail', 'shipper_country_code', 'shipper_state_province', 'shipper_city', 'shipper_zipcode', 'shipper_biz_no',
     ],
   },
