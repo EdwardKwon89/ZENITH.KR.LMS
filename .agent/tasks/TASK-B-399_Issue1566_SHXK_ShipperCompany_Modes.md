@@ -248,3 +248,15 @@
 - **R-21·범위**: branch 추가 줄 `A=0 / B=14`(모두 마이그레이션 번호·파일명), 커밋 메시지 `A=0 / B=0`; 게시 전 text `A=0 / B=0`. `git diff --name-only origin/TeamB_Dev...HEAD` = **8건**(마이그레이션 2 · 타입 1 · 테스트 2 · 문서 3).
 - **적용 계획서 갱신안**: `scratch/b399_pr1_2nd_deploy_application_plan_20261130.md`(비공개, 2차 배포 DB→앱·BK-B399-0/1/2·V-01~V-05·롤백 v8→v7·컬럼 잔존·검증 항목). 운영 값 미기재, 전달은 Jaison 지시 경로 대기.
 - **제약**: 운영 DB 접속·적용 0, `db reset` 0, TeamB_Dev 직접 병합 0. PR2 코드는 `status:ready` 확인 전까지 미착수. PR2 담당 지정은 Jaison/JSJung 소관(Aiden 요청 사항).
+
+## [작업 결과 — PR2 구현·검증] (2026-11-30, Baker)
+
+- **지시**: Jaison [#1566 코멘트](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7266732101) PR2 착수, Aiden `status:ready` 승인, Baker [시작 보고](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7266749360), 12/1 오전 병합 목표. 착수 시 라벨 `status:in-progress` → `status:review` 전환(문서 커밋 전 완료).
+- 코드 커밋: `805ac8f4e270cb0e9d65fb11bdef639fe9d15589` — 브랜치 `feature/teamb-task-b399-pr2-shipper-company-ui`, base `origin/TeamB_Dev` `3fa54f467`.
+- **구현 범위([설계 확정] 전체)**: 수기 모드에서만 `shipper_company` 컨트롤 렌더(`*` 필수), 4로케일 신규 키, UPS + 수기 빈 값 차단(공용 Zod·서버 액션), auto=화주명 결정값 / manual=저장 원문 + 전송 시 `sanitizeComma`, `SHXK_SHIPPER_COMPANY` 환경변수 경로·warn·정의·전용 테스트 제거, 사전검증 구조 방어 이관(#1562), edit-log 3곳·수정 모드 값 복원, `updateOrder` 모드 미전달 시 키 제외로 기존값 보존. 상한 200자는 **추정값**으로 Ds-11에 명기. 실호출은 PR3.
+- **R-09 test-first**: 구현 전 동일 5개 파일 → **4 files failed / 27 tests failed, 23 passed (총 50)**. 구현 후 → **5 files / 50 tests passed**. 증적은 저장소 밖 세션 임시 파일에 보관.
+- **전체 회귀**: `npm run test:regression` → `Test Files 31 failed | 293 passed | 1 skipped (325)`, `Tests 49 failed | 2264 passed | 131 skipped (2444)`. 실패 49건은 모두 실DB 자격 증명이 없는 작업트리의 통합 테스트(`NEXT_PUBLIC_SUPABASE_ANON_KEY`·`SUPABASE_SERVICE_ROLE_KEY` 부재)이며 PR2 계약 단위 실패 0건. 실DB 값 단언은 PR1 증적(5/5)을 근거로 유지.
+- **정적 검사**: `check:ds11`·`check:lrtm`·`check:doc-links`·`check:evidence` 4종 OK. `check:lrtm` 신규 미등재 0(신규 테스트 4건 회귀 항목 등재), 신규 유령 경로 0(B-397 문서의 제거된 테스트 경로 표기를 정리).
+- **타입 회귀**: `npx tsc --noEmit` 223건 — PR1 worktree 기준 223건과 동일, 변경 파일 언급 0건(신규 오류 0).
+- **R-21·R-14**: branch 추가 줄 `A=0 / B=2`(마이그레이션 파일명·번호 인용), 커밋 메시지 `A=0 / B=0`. 게시 전 text 점검은 완료 보고 초안 작성 후 수행. 운영 DB·`db reset`·실제 SHXK 호출·TeamB_Dev 직접 병합 모두 0.
+- **후속**: PR 생성 → `gh pr checks` 원문 인용 → Aiden R-01 검토 → Jaison 병합(12/1 오전 예정). 2차 배포 계획서는 비공개 경로로 전달(적용 후 카탈로그 재확인 항목 포함). PR3은 승인 후 로컬 `createorder` 1회만 수행.
