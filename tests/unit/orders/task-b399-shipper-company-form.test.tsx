@@ -93,7 +93,7 @@ afterEach(() => cleanup());
 describe('TASK-B-399 PR2 — shipper_company 컨트롤 모드 전환', () => {
   beforeEach(() => {
     h.mockGetCurrentUserAffiliation.mockResolvedValue({
-      userId: 'u', userName: 'User Kim', userEmail: 'kim@test.kr', userPhone: '010-9999-9999', role: 'SHIPPER',
+      userId: 'u', userName: 'User Kim', userEmail: 'kim@fixture.invalid', userPhone: '010-9999-9999', role: 'SHIPPER',
       orgId: SHIPPER_ORG, orgName: 'MASTER AIR', orgAddress: 'Seoul HQ',
       orgBizNo: '111-11-22222', orgCountryCode: 'KR', orgStateProvince: '41', orgCity: 'Seongnam-si',
       orgAddressStreet: 'Street 1', orgAddressDetail: 'Bldg 2', orgZipcode: '04515',

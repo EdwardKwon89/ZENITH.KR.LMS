@@ -268,3 +268,11 @@
 - **보고**: 이슈 완료 [7267645615](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566#issuecomment-7267645615) — 게시 전 R-21 text `A=0 / B=0`. 라벨은 `status:review` 유지(Jaison 병합 소관).
 - **일정 공유**: Baker 가용 시간(11:00 KST) 이후 CI 대기로 12:1x KST에 완료 보고를 게시했고, 완료 보고에 리스크를 명시했다. 12/1 오전 병합 목표는 PR·CI 준비 완료 상태로 유지(추정).
 - **비공개 전달**: 2차 배포 적용 계획서 갱신안(로컬 `scratch/`)에 Aiden R-01 권고 반영 — V-06 적용 후 카탈로그 재확인(`pg_proc`·`proacl`/`information_schema.routines`·스키마 캐시) 추가. Issue·PR·저장소에 게시하지 않음(R-21).
+
+### [병합 전 정정 — R-01 권고 반영] (2026-11-30, Baker)
+
+- **지시**: Jaison [#1611 코멘트](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1611#issuecomment-7268302618), 근거 Aiden [R-01](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1611#issuecomment-7267697433) 비차단 권고 1·2·3. 병합 전 **새 커밋 1건**, force-push 없음.
+- **권고 3 (픽스처 이메일)**: `git diff origin/TeamB_Dev...HEAD`의 추가 줄 전수 확인 결과 이메일 형태 토큰 **2건** — 1건은 이미 가상 도메인, 나머지 1건을 `.invalid` 도메인으로 교체. 단언·로직 변경 0건. 명령 형태만 보고하며 값은 인용하지 않는다.
+- **권고 1 (PR3 이관)**: 수기 값 수용, 200자 상한(**추정값**), 한글·특수문자 포함 화주명 결정값 수용을 Jaison 승인 후 PR3 로컬 실호출 1회로 확인한다. 본 PR에서는 외부 호출을 하지 않는다.
+- **권고 2 (배포 계획 반영)**: 외부 호출 없이 `previewShxkPayload`로 auto 1건·manual 1건의 `shipper_company` 비공백을 확인하는 **V-07**을 2차 적용 계획서에 추가(비공개). 실제 값·본문은 기록하지 않는다.
+- **검증**: 변경된 테스트 파일과 PR CI를 재확인하고 `gh pr checks 1611` 원문을 PR 한 줄 보고에 인용. R-21은 신규 head 기준으로 재점검한다.
