@@ -240,7 +240,7 @@ describe('TASK-B-381 PR-4a — 신규 정산마감 화면', () => {
       />,
     );
 
-    expect(screen.getByText('주소정정 30')).toBeTruthy();
+    expect(screen.getByText('주소정정 30 KRW')).toBeTruthy();
     expect(screen.getByText('20×30×40')).toBeTruthy();
   });
 

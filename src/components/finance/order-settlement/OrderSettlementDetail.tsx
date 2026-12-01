@@ -261,7 +261,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
           <span>{t('labelDestination')}: {detail.recipientCountryCode ?? '—'}</span>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-stone-600">
-          <span>{t('labelExchangeRate')}: {preview ? Object.entries(preview.cost.exchangeRates).map(([c, r]) => `${c} ${formatDecimal(r)}`).join(' · ') : (Object.keys(systemRates).length > 0 ? Object.entries(systemRates).map(([c, r]) => `${c} ${formatDecimal(r)}`).join(' · ') : '—')}</span>
+          <span>{t('labelExchangeRate')}: {preview ? Object.entries(preview.cost.exchangeRates).map(([c, r]) => `${c} ${formatDecimal(r)}`).join(' · ') : (Object.keys(systemRates).length > 0 ? Object.entries(systemRates).filter(([c]) => c !== 'KRW').map(([c, r]) => `${c} ${formatDecimal(r)}`).join(' · ') : '—')}</span>
           {settled && detail.costSettledAt && <span>{t('labelSettledAt')}: {formatKstDate(detail.costSettledAt)}</span>}
         </div>
         {settled && (
@@ -338,7 +338,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
                 <td className="py-2 px-1 text-stone-600">
                   {detail.system && detail.system.otherChargeItems.length > 0
                     ? detail.system.otherChargeItems
-                      .map((item) => `${item.name} ${formatDecimal(item.amountKrw)}`)
+                      .map((item) => `${item.name} ${formatDecimal(item.amountKrw)} KRW`)
                       .join(' · ')
                     : '—'}
                 </td>
