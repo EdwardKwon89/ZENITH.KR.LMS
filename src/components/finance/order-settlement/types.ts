@@ -25,12 +25,34 @@ export interface OrderSettlementFilter {
   q?: string;
 }
 
+export interface SystemOtherChargeItem {
+  name: string;
+  /** 등록 시 저장된 원가(항목 원가 + 해당 항목 유류 원가). 7% 가산 없음. */
+  amountKrw: number;
+}
+
+export interface SystemPackageDimension {
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+}
+
 export interface SystemValues {
   actualWeightKg: number | null;
   volumetricWeightKg: number | null;
   chargeableWeightKg: number | null;
   billingWeightKg: number | null;
   totalSellingPrice: number | null;
+  /**
+   * TASK-B-410 (Issue #1625): 「시스템 등록값」 열에 표시할 admin 원가.
+   * 모두 오더 등록 시 저장된 스냅샷 값(KRW)이며, 화면에서 출고확정일 환율로 입력 통화 환산만 한다.
+   * 7% 가산은 기본운임(baseCostPrice)에 이미 반영된 저장값을 그대로 쓴다(재계산 금지).
+   */
+  baseCostPriceKrw: number | null;
+  fuelSurchargeCostKrw: number | null;
+  surgeFeeCostKrw: number | null;
+  otherChargeItems: SystemOtherChargeItem[];
+  packageDimensions: SystemPackageDimension[];
 }
 
 export interface SavedActualCost {
@@ -67,6 +89,8 @@ export interface OrderSettlementDetailData {
   upsProductCode: string | null;
   recipientCountryCode: string | null;
   exchangeRate: number | null;
+  /** 통화별 KRW 환산 환율(1 KRW = rate × 통화). KRW는 1. 조회 실패 통화는 키 없음. */
+  exchangeRates: Record<string, number>;
   legacyInvoiced: boolean;
   system: SystemValues | null;
   revenueBaseline: { agencyTotal: number; shipperTotal: number };
@@ -85,6 +109,24 @@ export function formatKrw(value: number | null | undefined): string {
 export function formatDecimal(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(Number(value))) return '—';
   return decimalFormatter.format(Number(value));
+}
+
+/**
+ * TASK-B-410 (Issue #1625): 저장된 KRW 원가를 행 입력 통화로 환산한다.
+ * - 환율은 서버가 출고확정일 기준으로 전달한 값만 쓴다(클라이언트 임의 fallback 없음).
+ * - KRW는 환산하지 않는다. 해당 통화 환율이 없으면 null → 화면은 '—'.
+ */
+export function convertKrwToCurrency(
+  amountKrw: number | null | undefined,
+  currency: string,
+  rates: Record<string, number> | null | undefined,
+): number | null {
+  if (amountKrw == null || !Number.isFinite(Number(amountKrw))) return null;
+  const code = String(currency || 'KRW').toUpperCase();
+  if (code === 'KRW') return Number(amountKrw);
+  const rate = rates?.[code];
+  if (rate == null || !Number.isFinite(Number(rate)) || Number(rate) <= 0) return null;
+  return Number(amountKrw) / Number(rate);
 }
 
 /** ISO 타임스탬프 → KST 날짜(YYYY-MM-DD). 목록/상세의 배송완료·정산일 표시용. */
