@@ -50,6 +50,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 <!-- GH_ISSUES_SYNC:START -->
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
+| [#1640](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1640) | [IMP 제안] 비관리자 스냅샷 조회 경로의 원본 테이블 의존 후속 정리 (PR-E 비차단 권고) | - | - | - | 미배정 | 2026-12-02 |
 | [#1633](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1633) | [Team B] TASK-B-412: 유류할증 계산 기준 변경(표시+계산)·대리점 직접 오더 대리점 청구액 저장 (12/3 시연 긴급) | b | p1 | in-progress | jungjs | 2026-12-02 |
 | [#1629](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1629) | TASK-B-411: 로컬 시드 할인율 조정 (대리점 50% · Global Shipper 25% · Shipper B 20%) | b | p1 | in-progress | jungjs | 2026-12-02 |
 | [#1625](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1625) | [Team B] TASK-B-410: 오더정산 상세 시스템 등록값 — admin 원가·치수 표시 (12/2 시연 필수) | b | p1 | - | jungjs | 2026-12-02 |
