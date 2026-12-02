@@ -196,7 +196,9 @@ export async function createOrder(payload: OrderRegistrationInput) {
     // agency-settlement.ts의 기존 profile.role === 'AGENCY' 판정 패턴과 동일한 기준을 쓴다.
     // Aiden R-01 (PR #1635) 병합 전 필수: 이 저장 분기는 적용일 게이트와 묶인다 —
     // 게이트 OFF에서는 현행(링크 조회만)과 완전히 같아야 한다(청구 후보·집계가 바뀌지 않도록).
-    if (profile.role === USER_ROLES.AGENCY && isFuelRuleV2Applied(new Date().toISOString())) {
+    // Jaison (21:37·22:1x): 판정일을 **KST**로 통일 — 스냅샷 견적(saveOrderRateSnapshot)은 이미
+    // toKstDateString을 쓰므로, UTC로 두면 KST 00:00~09시 등록에서 "견적은 v2인데 대리점 블록은 미저장"으로 어긋난다.
+    if (profile.role === USER_ROLES.AGENCY && isFuelRuleV2Applied(toKstDateString(new Date()))) {
       resolvedAgencyOrgId = profile.org_id;
     } else {
       const { data: agencyLink } = await supabase

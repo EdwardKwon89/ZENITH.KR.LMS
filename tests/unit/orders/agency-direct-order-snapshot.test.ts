@@ -74,7 +74,8 @@ function buildSupabaseMock() {
   const orderOwner = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
-    maybeSingle: vi.fn().mockResolvedValue({ data: { shipper_id: null, agency_org_id: null }, error: null }),
+    // canWriteOrderRateSnapshot 소유 검증 통과용 — AGENCY 프로필이 자기 오더를 등록한 상황
+    maybeSingle: vi.fn().mockResolvedValue({ data: { shipper_id: null, agency_org_id: 'org-agency-100' }, error: null }),
   };
   const orders = {
     select: vi.fn().mockReturnValue(orderOwner),
@@ -210,5 +211,44 @@ describe('TC-412-S7: 대리점 직접 오더 — agency 블록 저장 (등록 �
     expect(agencyLinkMaybeSingle).toHaveBeenCalled();
     // 링크가 비어 있으므로 agency_org_id는 실리지 않는다 (기존과 동일)
     expect((mockAdminUpdate.lastPayload as any)?.agency_org_id).toBeUndefined();
+  });
+
+  it('KST 00:30 등록 + 게이트 ON이면 agency_org_id 저장과 스냅샷 규칙이 함께 켜진다 (Jaison 21:37 필수)', async () => {
+    // UTC 2026-12-03T15:30Z = KST 2026-12-04 00:30 (적용일 당일 자정 직후)
+    // Date만 fake로 해 비동기(Promise) 흐름을 깨뜨리지 않는다.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T15:30:00.000Z'));
+    try {
+      process.env.FUEL_RULE_V2_EFFICIENT_FROM = '2026-12-04'; // KST 날짜 기준 적용일
+      const { supabase } = buildSupabaseMock();
+      (validateUserAction as any).mockResolvedValue({
+        supabase,
+        user: mockUser,
+        profile: { id: 'user-agency-1', role: 'AGENCY', org_id: AGENCY_ORG_ID },
+      });
+      (estimateUpsFreightCore as any).mockResolvedValue({
+        platform: {
+          totalSellingPrice: 100,
+          currency: 'USD',
+          breakdown: { fuelRuleVersion: 2, surgeFeePureSellingAmount: 0 },
+        },
+        agency: null,
+        shipper: null,
+      });
+
+      await createOrder(makeUpsPayload() as any);
+
+      // ① 판정일이 KST라 게이트에 걸린다 → agency_org_id 저장
+      expect(mockAdminUpdate.lastPayload).toBeTruthy();
+      expect((mockAdminUpdate.lastPayload as any).agency_org_id).toBe(AGENCY_ORG_ID);
+
+      // ② 스냅샷 규칙도 함께 켜진다 — insert payload의 metadata.platform.breakdown.fuelRuleVersion = 2
+      const insertPayload = (mockAdminInsert.mock.calls[0]?.[0] ?? null) as any;
+      expect(insertPayload).toBeTruthy();
+      expect(insertPayload?.metadata?.platform?.breakdown?.fuelRuleVersion).toBe(2);
+    } finally {
+      vi.useRealTimers();
+      delete process.env.FUEL_RULE_V2_EFFICIENT_FROM;
+    }
   });
 });
