@@ -31,7 +31,8 @@ export const UPS_COST_SURCHARGE_RATE = 0.07;
 const FUEL_RULE_V2_ENV_KEY = 'FUEL_RULE_V2_EFFICIENT_FROM';
 
 /** 규칙 v2 적용 여부 판정. 게이트 미설정·판정일 미지정이면 false(v1 = 현행) — 단독 배포돼도 금액 변동 없음.
- *  환경변수를 매번 읽으므로 설정 해제 즉시(재시작 없이) 현행 규칙으로 복귀한다(롤백 수단). */
+ *  환경변수를 매번 읽지만, **운영(Vercel) 환경변수 변경은 배포 단위라 재배포가 필요**하다
+ *  (Aiden R-01 정정 — 로컬에서는 재시작 없이 즉시 반영). 재배포 여부·시점은 Edward 승인 사항. */
 export function isFuelRuleV2Applied(orderDate?: string | null): boolean {
   const from = process.env[FUEL_RULE_V2_ENV_KEY] ?? '';
   if (!from) return false;

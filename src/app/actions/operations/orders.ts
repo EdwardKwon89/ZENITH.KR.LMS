@@ -17,6 +17,7 @@ import { generateTrackingHistory } from "@/lib/logistics/tracking";
 import { createAdminClient } from '@/utils/supabase/server';
 import { syncInventoryFromOrder } from "./inventory";
 import { estimateUpsFreightCore } from "@/lib/ups/estimate-core";
+import { isFuelRuleV2Applied } from "@/lib/ups/pricing-engine";
 import type { EstimateUpsFreightInput, UpsFreightEstimate } from "@/lib/ups/estimate-core";
 import { ORDER_EDIT_LOG_CORE_FIELDS, extractOrderEditLogSnapshot, extractCargoSummarySnapshot, cargoSummaryEquals } from "@/lib/orders/edit-log-fields";
 import { assertActiveUpsProduct } from "@/lib/orders/ups-product-guard";
@@ -191,7 +192,9 @@ export async function createOrder(payload: OrderRegistrationInput) {
     // 대리점이 직접 등록하면 zen_agency_shippers 조회가 비어 agency_org_id가 null로 떨어졌고,
     // 수정·입고·정산 확정 3경로가 그 null을 그대로 읽었다 — 저장 지점은 등록 1곳이므로 이 분기로 해소.)
     // agency-settlement.ts의 기존 profile.role === 'AGENCY' 판정 패턴과 동일한 기준을 쓴다.
-    if (profile.role === USER_ROLES.AGENCY) {
+    // Aiden R-01 (PR #1635) 병합 전 필수: 이 저장 분기는 적용일 게이트와 묶인다 —
+    // 게이트 OFF에서는 현행(링크 조회만)과 완전히 같아야 한다(청구 후보·집계가 바뀌지 않도록).
+    if (profile.role === USER_ROLES.AGENCY && isFuelRuleV2Applied(new Date().toISOString())) {
       resolvedAgencyOrgId = profile.org_id;
     } else {
       const { data: agencyLink } = await supabase

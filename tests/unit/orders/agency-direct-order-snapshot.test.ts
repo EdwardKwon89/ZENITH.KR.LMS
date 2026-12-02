@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createOrder } from '@/app/actions/operations/orders';
 import { validateUserAction } from '@/lib/auth/guards';
 import { generateOrderNo } from '@/app/actions/master';
@@ -145,6 +145,7 @@ describe('TC-412-S7: 대리점 직접 오더 — agency 블록 저장 (등록 �
 
   beforeEach(() => {
     vi.clearAllMocks();
+    delete process.env.FUEL_RULE_V2_EFFICIENT_FROM; // 기본: 게이트 OFF(현행)
     (estimateUpsFreightCore as any).mockResolvedValue({
       platform: { totalSellingPrice: 100, currency: 'USD' },
       agency: null,
@@ -154,7 +155,12 @@ describe('TC-412-S7: 대리점 직접 오더 — agency 블록 저장 (등록 �
     (revalidatePath as any).mockResolvedValue(undefined);
   });
 
-  it('AGENCY 프로필이 직접 등록하면 agency_org_id = 자기 org로 저장된다 (링크 조회 없이)', async () => {
+  afterEach(() => {
+    delete process.env.FUEL_RULE_V2_EFFICIENT_FROM;
+  });
+
+  it('게이트 ON + AGENCY: agency_org_id = 자기 org로 저장된다 (링크 조회 없이)', async () => {
+    process.env.FUEL_RULE_V2_EFFICIENT_FROM = '2000-01-01'; // 항상 ON
     const { supabase, agencyLinkMaybeSingle } = buildSupabaseMock();
     (validateUserAction as any).mockResolvedValue({
       supabase,
@@ -172,7 +178,25 @@ describe('TC-412-S7: 대리점 직접 오더 — agency 블록 저장 (등록 �
     expect((mockAdminUpdate.lastPayload as any).agency_org_id).toBe(AGENCY_ORG_ID);
   });
 
-  it('비AGENCY(화주) 프로필은 기존 링크 조회 경로를 그대로 쓴다 (현행 무변경)', async () => {
+  it('게이트 OFF + AGENCY: agency_org_id 미저장 — 현행(링크 조회)과 완전히 같다 (Aiden R-01 병합 전 필수)', async () => {
+    delete process.env.FUEL_RULE_V2_EFFICIENT_FROM; // 게이트 OFF
+    const { supabase, agencyLinkMaybeSingle } = buildSupabaseMock();
+    (validateUserAction as any).mockResolvedValue({
+      supabase,
+      user: mockUser,
+      profile: { id: 'user-agency-1', role: 'AGENCY', org_id: AGENCY_ORG_ID },
+    });
+
+    await createOrder(makeUpsPayload() as any);
+
+    // 게이트 OFF라 AGENCY 분기가 막힌다 → 현행과 동일하게 링크 조회를 수행
+    expect(agencyLinkMaybeSingle).toHaveBeenCalled();
+    // 링크가 비어 있으므로(현행 mock) agency_org_id는 실리지 않는다 — 청구 후보·집계가 바뀌지 않는다
+    expect((mockAdminUpdate.lastPayload as any)?.agency_org_id).toBeUndefined();
+  });
+
+  it('비AGENCY(화주) 프로필은 게이트와 무관하게 기존 링크 조회 경로를 그대로 쓴다 (현행 무변경)', async () => {
+    process.env.FUEL_RULE_V2_EFFICIENT_FROM = '2000-01-01'; // 게이트를 켜도 화주 경로는 불변
     const { supabase, agencyLinkMaybeSingle } = buildSupabaseMock();
     (validateUserAction as any).mockResolvedValue({
       supabase,
