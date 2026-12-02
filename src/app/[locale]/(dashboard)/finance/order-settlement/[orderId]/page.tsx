@@ -46,6 +46,7 @@ import type {
   SavedActualCost,
   SystemValues,
 } from '@/components/finance/order-settlement';
+import { extractOtherChargeItems } from '@/components/finance/order-settlement';
 
 const ADMIN_ROLES = ['ZENITH_SUPER_ADMIN', 'ADMIN', 'MANAGER'];
 
@@ -156,15 +157,8 @@ export default async function FinanceOrderSettlementDetailPage({
     heightCm: toNum(row.height),
   }));
 
-  // 기타 부가운임 원가 항목(항목명 + 원가) — 7% 가산 없이 저장값 그대로.
-  const otherChargeItems = Array.isArray(platform?.otherChargeItems)
-    ? (platform!.otherChargeItems as any[])
-      .map((item) => ({
-        name: String(item?.chargeName ?? item?.name ?? '').trim(),
-        amountKrw: (toNum(item?.costBase) ?? 0) + (toNum(item?.fuelSurchargeCost) ?? 0),
-      }))
-      .filter((item) => item.name.length > 0)
-    : [];
+  // TASK-B-410 보완: 스냅샷 breakdown.otherChargeItems(구형은 platform 직하)에서 항목 원가만 읽는다.
+  const otherChargeItems = extractOtherChargeItems(platform as Record<string, any> | undefined);
 
   const system: SystemValues | null = platform
     ? {

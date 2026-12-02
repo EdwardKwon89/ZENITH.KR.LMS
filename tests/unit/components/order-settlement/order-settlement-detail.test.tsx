@@ -28,6 +28,7 @@ vi.mock('next-intl', () => ({
 
 import OrderSettlementDetail from '@/components/finance/order-settlement/OrderSettlementDetail';
 import type { OrderSettlementDetailData, SavedActualCost } from '@/components/finance/order-settlement/types';
+import { extractOtherChargeItems } from '@/components/finance/order-settlement/types';
 
 function saved(overrides: Partial<SavedActualCost> = {}): SavedActualCost {
   return {
@@ -109,6 +110,36 @@ beforeEach(() => {
 });
 
 afterEach(() => cleanup());
+
+describe('TASK-B-410 — 스냅샷 기타 부가운임 항목 파싱', () => {
+  const REAL_SNAPSHOT_PLATFORM = {
+    currency: 'KRW',
+    baseCostPrice: 47727.9171,
+    fuelSurchargeCostAmount: 22312.80124425,
+    surgeFeeCostAmount: 5283,
+    breakdown: {
+      otherChargeItems: [
+        { chargeId: 'c1', chargeCode: 'ADDR', chargeName: '주소정정', unit: 'PCE', sellingBase: 12000, costBase: 10000, fuelSurchargeSelling: 5610, fuelSurchargeCost: 4675 },
+        { chargeId: 'c2', chargeCode: 'RETURN', chargeName: '반송', unit: 'PCE', sellingBase: 6000, costBase: 5000, fuelSurchargeSelling: 2805, fuelSurchargeCost: 2337.5 },
+      ],
+    },
+  };
+
+  it('breakdown.otherChargeItems에서 항목명과 항목 원가만 읽는다(유류 원가 미가산)', () => {
+    const items = extractOtherChargeItems(REAL_SNAPSHOT_PLATFORM);
+    expect(items).toEqual([
+      { name: '주소정정', amountKrw: 10000 },
+      { name: '반송', amountKrw: 5000 },
+    ]);
+  });
+
+  it('구형 스냅샷(platform 직하)도 보조로 읽고, 항목이 없으면 빈 배열이다', () => {
+    expect(extractOtherChargeItems({ otherChargeItems: [{ chargeName: '주소정정', costBase: 30 }] }))
+      .toEqual([{ name: '주소정정', amountKrw: 30 }]);
+    expect(extractOtherChargeItems({})).toEqual([]);
+    expect(extractOtherChargeItems(null)).toEqual([]);
+  });
+});
 
 describe('TASK-B-381 PR-4a — 신규 정산마감 화면', () => {
   it('calc_version 3 초안은 원금액·통화·부가항목을 그대로 복원한다', () => {

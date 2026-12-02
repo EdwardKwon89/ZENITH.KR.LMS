@@ -27,7 +27,7 @@ export interface OrderSettlementFilter {
 
 export interface SystemOtherChargeItem {
   name: string;
-  /** 등록 시 저장된 원가(항목 원가 + 해당 항목 유류 원가). 7% 가산 없음. */
+  /** 등록 시 저장된 항목 원가(costBase). 유류할증 원가는 더하지 않으며 7% 가산도 없음. */
   amountKrw: number;
 }
 
@@ -75,6 +75,28 @@ export interface SavedActualCost {
   totalCostKrw: number;
   /** KRW 기준으로 저장된 기존 행이면 HKD 입력으로 프리필하지 않는다. */
   krwBased: boolean;
+}
+
+/**
+ * TASK-B-410 (Issue #1625) 보완 — 스냅샷에서 기타 부가운임 원가 항목을 읽는다.
+ * - 원본 위치: `metadata.platform.breakdown.otherChargeItems`, 구형 스냅샷은 `platform.otherChargeItems` 보조.
+ * - 금액은 **항목 원가(costBase)만** 사용한다(유류할증 원가 미가산, 7% 가산 없음) — JSJung 확정.
+ */
+export function extractOtherChargeItems(
+  platform: Record<string, any> | null | undefined,
+): SystemOtherChargeItem[] {
+  const breakdown = platform?.breakdown as Record<string, any> | undefined;
+  const source = breakdown?.otherChargeItems ?? platform?.otherChargeItems;
+  if (!Array.isArray(source)) return [];
+  return (source as any[])
+    .map((item) => {
+      const raw = Number(item?.costBase);
+      return {
+        name: String(item?.chargeName ?? item?.name ?? '').trim(),
+        amountKrw: Number.isFinite(raw) ? raw : 0,
+      };
+    })
+    .filter((item) => item.name.length > 0);
 }
 
 export interface OrderSettlementDetailData {
