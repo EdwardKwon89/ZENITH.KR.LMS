@@ -16,14 +16,24 @@ export function computeShipperFreight(
   shipperZoneDiscountRate: number,
   surgeFeeSellingAmount: number = 0,
   currency: string = 'KRW',
+  // ── TASK-B-412 (Ds_07 §3.6 방향 ii·규칙 2) ─────────────────────────────
+  // v2 전용: { rate, surgePure }를 전달하면 (할인 후 기본 + 급증 순수) × 유류율로 자체 계산.
+  // 미전달(v1)이면 기존 passthrough — 현행 무변경.
+  fuelRuleV2?: { rate: number; surgePure: number } | null,
 ): UpsShipperFreightResult {
   const discountedBase = ceilByCurrency(baseSellingPrice * (1 - shipperZoneDiscountRate), currency);
+
+  // TASK-B-412: v2 유류 = (할인 후 기본 + 급증 순수) × 유류할증률 — 화주 단계에서 계산.
+  const fuelSurcharge = fuelRuleV2
+    ? ceilByCurrency((discountedBase + fuelRuleV2.surgePure) * fuelRuleV2.rate, currency)
+    : fuelSurchargeSellingAmount;
+
   return {
     baseSellingPrice: discountedBase,
-    fuelSurchargeSellingAmount,
+    fuelSurchargeSellingAmount: fuelSurcharge,
     otherChargesSellingTotal,
     surgeFeeSellingAmount,
     shipperDiscountRate: shipperZoneDiscountRate,
-    finalFreight: ceilByCurrency(discountedBase + fuelSurchargeSellingAmount + otherChargesSellingTotal + surgeFeeSellingAmount, currency),
+    finalFreight: ceilByCurrency(discountedBase + fuelSurcharge + otherChargesSellingTotal + surgeFeeSellingAmount, currency),
   };
 }

@@ -2,3 +2,4 @@
 export { default as OrderSettlementList } from './OrderSettlementList';
 export { default as OrderSettlementDetail } from './OrderSettlementDetail';
 export type * from './types';
+export { extractOtherChargeItems } from './types';

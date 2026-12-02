@@ -17,6 +17,7 @@ import { generateTrackingHistory } from "@/lib/logistics/tracking";
 import { createAdminClient } from '@/utils/supabase/server';
 import { syncInventoryFromOrder } from "./inventory";
 import { estimateUpsFreightCore } from "@/lib/ups/estimate-core";
+import { isFuelRuleV2Applied, toKstDateString } from "@/lib/ups/pricing-engine";
 import type { EstimateUpsFreightInput, UpsFreightEstimate } from "@/lib/ups/estimate-core";
 import { ORDER_EDIT_LOG_CORE_FIELDS, extractOrderEditLogSnapshot, extractCargoSummarySnapshot, cargoSummaryEquals } from "@/lib/orders/edit-log-fields";
 import { assertActiveUpsProduct } from "@/lib/orders/ups-product-guard";
@@ -80,6 +81,8 @@ export async function saveOrderRateSnapshot({
       incoterms: validated.incoterms,
       agencyOrgId: agencyOrgId ?? undefined,
       shipperOrgId: profile.org_id,
+      // TASK-B-412 (Ds_07 §5 기본안): 판정일 = 오더 등록일 — KST 날짜(Aiden R-01 권고 2).
+      orderDate: toKstDateString(new Date()),
     });
 
     // TASK-B-370 (Issue #1420): 소유 검증 후 service_role로 기록(안전 뷰 전환 대응).
@@ -186,13 +189,26 @@ export async function createOrder(payload: OrderRegistrationInput) {
 
   let resolvedAgencyOrgId: string | null = null;
   if (profile.org_id) {
-    const { data: agencyLink } = await supabase
-      .from('zen_agency_shippers')
-      .select('agency_org_id')
-      .eq('shipper_org_id', profile.org_id)
-      .eq('is_active', true)
-      .maybeSingle();
-    resolvedAgencyOrgId = agencyLink?.agency_org_id ?? null;
+    // TASK-B-412 (지시 8번 설계 보충 — #1595): 대리점 직접 오더 판정.
+    // 등록자 role이 AGENCY면 자기 org를 agency로 지정한다. (현행은 화주 링크 기준 조회라
+    // 대리점이 직접 등록하면 zen_agency_shippers 조회가 비어 agency_org_id가 null로 떨어졌고,
+    // 수정·입고·정산 확정 3경로가 그 null을 그대로 읽었다 — 저장 지점은 등록 1곳이므로 이 분기로 해소.)
+    // agency-settlement.ts의 기존 profile.role === 'AGENCY' 판정 패턴과 동일한 기준을 쓴다.
+    // Aiden R-01 (PR #1635) 병합 전 필수: 이 저장 분기는 적용일 게이트와 묶인다 —
+    // 게이트 OFF에서는 현행(링크 조회만)과 완전히 같아야 한다(청구 후보·집계가 바뀌지 않도록).
+    // Jaison (21:37·22:1x): 판정일을 **KST**로 통일 — 스냅샷 견적(saveOrderRateSnapshot)은 이미
+    // toKstDateString을 쓰므로, UTC로 두면 KST 00:00~09시 등록에서 "견적은 v2인데 대리점 블록은 미저장"으로 어긋난다.
+    if (profile.role === USER_ROLES.AGENCY && isFuelRuleV2Applied(toKstDateString(new Date()))) {
+      resolvedAgencyOrgId = profile.org_id;
+    } else {
+      const { data: agencyLink } = await supabase
+        .from('zen_agency_shippers')
+        .select('agency_org_id')
+        .eq('shipper_org_id', profile.org_id)
+        .eq('is_active', true)
+        .maybeSingle();
+      resolvedAgencyOrgId = agencyLink?.agency_org_id ?? null;
+    }
     if (resolvedAgencyOrgId) {
       updates.agency_org_id = resolvedAgencyOrgId;
     }
@@ -1094,7 +1110,7 @@ export async function applyPackageMeasurements(
 
   const { data: orderMeta } = await supabase
     .from('zen_orders')
-    .select('status, transport_mode, ups_product_code, dest_port_id, recipient_country_code, incoterms, shipper_id, order_no, agency_org_id')
+    .select('status, transport_mode, ups_product_code, dest_port_id, recipient_country_code, incoterms, shipper_id, order_no, agency_org_id, created_at')
     .eq('id', orderId)
     .maybeSingle();
 
@@ -1188,6 +1204,8 @@ export async function applyPackageMeasurements(
             incoterms: orderMeta.incoterms,
             agencyOrgId: orderMeta.agency_org_id,
             shipperOrgId: orderMeta.shipper_id,
+            // TASK-B-412 (Ds_07 §5 기본안): 입고 재계산도 오더 등록일 기준 규칙을 승계한다 — KST 날짜.
+            orderDate: toKstDateString(orderMeta.created_at),
           }, supabase);
 
           if (canWriteOrderRateSnapshot(profile, orderMeta)) {
