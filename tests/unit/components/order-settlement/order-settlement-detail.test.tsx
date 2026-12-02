@@ -299,3 +299,63 @@ describe('TASK-B-381 PR-4a — 신규 정산마감 화면', () => {
     expect(actions.unmark).toHaveBeenCalledWith('order-1');
   });
 });
+
+// ── TASK-B-413 (Issue #1643): 기타 부가운임 행 key 안정성 ─────────────────────
+// 원인: key={`${index}-${charge.name}`} — 항목명이 key에 들어가 글자 입력마다 행이 재마운트되어
+// 포커스가 사라졌다. key를 변하지 않는 행 id(charge.id)로 바꿨다.
+describe('TC-413: 기타 부가운임 행 key 안정성 (TASK-B-413)', () => {
+  it('TC-413-1: 항목명에 여러 글자를 연속 입력해도 같은 입력란이 유지된다 (포커스·값)', () => {
+    render(<OrderSettlementDetail detail={detail(null)} locale="ko" />);
+    fireEvent.click(screen.getByText('addCharge'));
+
+    const input = screen.getByLabelText('colChargeName 1') as HTMLInputElement;
+    input.focus();
+    fireEvent.change(input, { target: { value: '주' } });
+
+    const after1 = screen.getByLabelText('colChargeName 1');
+    expect(after1).toBe(input); // 같은 DOM node — 행 재마운트 없음
+    expect(document.activeElement).toBe(input); // 포커스 유지
+
+    fireEvent.change(after1, { target: { value: '주소' } });
+    const after2 = screen.getByLabelText('colChargeName 1') as HTMLInputElement;
+    expect(after2).toBe(input);
+    expect(after2.value).toBe('주소');
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.change(after2, { target: { value: '주소정정' } });
+    const after3 = screen.getByLabelText('colChargeName 1') as HTMLInputElement;
+    expect(after3).toBe(input);
+    expect(after3.value).toBe('주소정정');
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('TC-413-2: 행 추가·삭제 후에도 입력값이 올바른 행에 남는다', () => {
+    render(<OrderSettlementDetail detail={detail(null)} locale="ko" />);
+    fireEvent.click(screen.getByText('addCharge'));
+    fireEvent.click(screen.getByText('addCharge'));
+
+    fireEvent.change(screen.getByLabelText('colChargeName 1'), { target: { value: 'A' } });
+    fireEvent.change(screen.getByLabelText('colChargeAmount 1'), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText('colChargeName 2'), { target: { value: 'B' } });
+    fireEvent.change(screen.getByLabelText('colChargeAmount 2'), { target: { value: '200' } });
+
+    // 첫 행 삭제 → 남은 행의 값이 B/200으로 올바르게 유지된다
+    fireEvent.click(screen.getByLabelText('removeCharge 1'));
+    expect((screen.getByLabelText('colChargeName 1') as HTMLInputElement).value).toBe('B');
+    expect((screen.getByLabelText('colChargeAmount 1') as HTMLInputElement).value).toBe('200');
+    expect(screen.queryByLabelText('colChargeName 2')).toBeNull();
+  });
+
+  it('TC-413-3: 임시저장 payload의 otherCharges에 id가 들어가지 않는다 (저장 로직 불변)', async () => {
+    render(<OrderSettlementDetail detail={detail(null)} locale="ko" />);
+    fireEvent.click(screen.getByText('addCharge'));
+    fireEvent.change(screen.getByLabelText('colChargeName 1'), { target: { value: 'A' } });
+    fireEvent.change(screen.getByLabelText('colChargeAmount 1'), { target: { value: '100' } });
+
+    fireEvent.click(screen.getByText('saveDraft'));
+    await waitFor(() => expect(actions.save).toHaveBeenCalledTimes(1));
+    const charges = actions.save.mock.calls[0][0].otherCharges;
+    expect(charges).toEqual([{ name: 'A', amount: 100, currency: 'KRW' }]);
+    expect(charges[0]).not.toHaveProperty('id');
+  });
+});
