@@ -21,6 +21,24 @@ import type {
 // An-14 §0-1 A1: UPS 원가표 원본값 대비 실 납부운임 할증율. UPS와의 계약 조건 변경 시 이 상수만 수정한다.
 export const UPS_COST_SURCHARGE_RATE = 0.07;
 
+// ─────────────────────────────────────────────────────────────────────────────
+// TASK-B-412 (Ds_07 §5·§6 안 3): 유류할증 규칙 v2 적용일 게이트
+// v1 = 현행 규칙(기본): 급증 sellingAmount 내 유류 내장 · 기타 부가 유류 가산 가능 · 유류는 할인 전 기본 기산
+// v2 = JSJung 확정 규칙: 급증 순수값 분리 · 기타 부가 유류 미부과(판매가) · 유류는 (기본+급증 순수) 기산
+// 판정일은 오더 등록일(input.orderDate, 기본안). 환경변수 미설정 = 항상 v1(현행) — 설정 해제만으로 즉시 롤백.
+// UPS 원가는 v1·v2 동일(규칙 6·Edward 최소 조건 1) — cost 계열은 어느 쪽에서도 바뀌지 않는다.
+// ─────────────────────────────────────────────────────────────────────────────
+const FUEL_RULE_V2_ENV_KEY = 'FUEL_RULE_V2_EFFICIENT_FROM';
+
+/** 규칙 v2 적용 여부 판정. 게이트 미설정·판정일 미지정이면 false(v1 = 현행) — 단독 배포돼도 금액 변동 없음.
+ *  환경변수를 매번 읽으므로 설정 해제 즉시(재시작 없이) 현행 규칙으로 복귀한다(롤백 수단). */
+export function isFuelRuleV2Applied(orderDate?: string | null): boolean {
+  const from = process.env[FUEL_RULE_V2_ENV_KEY] ?? '';
+  if (!from) return false;
+  if (!orderDate) return false;
+  return orderDate.slice(0, 10) >= from.slice(0, 10);
+}
+
 // An-14 §0-1 C: 대형포장물 판정 기준 (길이 + 둘레(폭×2+높이×2) cm)
 const OVERSIZE_MIN_GIRTH_LENGTH_CM = 300;
 const OVERSIZE_MAX_GIRTH_LENGTH_CM = 400;
@@ -186,7 +204,10 @@ export function applyOversizeRule(
 function applyOtherCharges(
   charges: UpsOtherCharge[],
   fuelRate: number,
-  currency: string
+  currency: string,
+  // TASK-B-412 (Ds_07 §2 규칙 2·§10 DEF-168 흡수): v2에서는 기타 부가의 유류 가산을 붙이지 않는다.
+  // 원가(fuel_c)는 UPS 원가 불변(규칙 6)에 따라 v1과 동일하게 유지한다.
+  ruleV2 = false
 ): { sellingTotal: number; costTotal: number; items: UpsOtherChargeItem[] } {
   let sellingTotal = 0;
   let costTotal = 0;
@@ -194,7 +215,7 @@ function applyOtherCharges(
   for (const c of charges) {
     const base_s = Number(c.selling_price ?? 0);
     const base_c = Number(c.cost_price ?? 0);
-    const fuel_s = c.fuel_surcharge_applicable ? base_s * fuelRate : 0;
+    const fuel_s = !ruleV2 && c.fuel_surcharge_applicable ? base_s * fuelRate : 0;
     const fuel_c = c.fuel_surcharge_applicable ? base_c * fuelRate : 0;
     const itemSelling = ceilByCurrency(base_s + fuel_s, currency);
     sellingTotal += itemSelling;
@@ -224,6 +245,7 @@ function buildBreakdown(
   baseCostPrice: number,
   surge: ReturnType<typeof applySurgeFee>,
   fuelSellAmt: number,
+  ruleV2: boolean,
 ): UpsBreakdown {
   const fuelRate = Number(data.fuelSurcharge?.selling_rate ?? 0);
   const fuelCostRate = Number(data.fuelSurcharge?.cost_rate ?? 0);
@@ -248,7 +270,9 @@ function buildBreakdown(
     surgeFeeId: surge.id,
     surgeFeeSellingRatePerKg: surge.sellingRatePerKg,
     surgeFeeSellingAmount: surge.sellingAmount,
+    surgeFeePureSellingAmount: surge.pureSellingAmount,
     surgeFeeCostAmount: surge.costAmount,
+    fuelRuleVersion: ruleV2 ? 2 : 1,
     oversizeApplied,
     fallbackApplied: data.fallbackApplied ?? false,
     nonDocRateApplied: data.nonDocRateApplied ?? false,
@@ -265,16 +289,22 @@ function applySurgeFee(
   fuelRate: number,
   fuelCostRate: number,
   currency: string,
-): { id: string | null; sellingRatePerKg: number; sellingAmount: number; costAmount: number } {
+  // TASK-B-412 (Ds_07 §2 규칙 3): v2에서는 sellingAmount를 순수값(kg당 단가 × 청구중량)만 남긴다.
+  // 급증분의 유류는 fuelSurchargeSellingAmount로 합산된다(엔진 상단의 v2 유류 계산).
+  // costAmount는 원가 계열 — UPS 원가 불변(규칙 6)에 따라 어느 쪽에서도 동일하다.
+  ruleV2 = false
+): { id: string | null; sellingRatePerKg: number; sellingAmount: number; pureSellingAmount: number; costAmount: number } {
   if (!surgeFee) {
-    return { id: null, sellingRatePerKg: 0, sellingAmount: 0, costAmount: 0 };
+    return { id: null, sellingRatePerKg: 0, sellingAmount: 0, pureSellingAmount: 0, costAmount: 0 };
   }
   const baseSelling = Number(surgeFee.selling_rate_per_kg) * billingKg;
   const baseCost = Number(surgeFee.cost_rate_per_kg) * billingKg;
+  const pureSelling = ceilByCurrency(baseSelling, currency);
   return {
     id: surgeFee.id,
     sellingRatePerKg: Number(surgeFee.selling_rate_per_kg),
-    sellingAmount: ceilByCurrency(baseSelling + baseSelling * fuelRate, currency),
+    sellingAmount: ruleV2 ? pureSelling : ceilByCurrency(baseSelling + baseSelling * fuelRate, currency),
+    pureSellingAmount: pureSelling,
     costAmount: baseCost + baseCost * fuelCostRate,
   };
 }
@@ -372,16 +402,27 @@ export function computeUpsFreight(
   const fuelRate = Number(data.fuelSurcharge?.selling_rate ?? 0);
   const fuelCostRate = Number(data.fuelSurcharge?.cost_rate ?? 0);
 
+  // TASK-B-412 (Ds_07 §6 안 3): 규칙 v2 판정 — 게이트 미설정이면 항상 false(현행). orderDate 미지정도 v1.
+  const ruleV2 = isFuelRuleV2Applied(input.orderDate);
+
+  // 급증을 유류보다 먼저 계산한다 — v2의 유류 기산 기준(기본+급증 순수)에 급증 순수값이 필요하기 때문.
+  // v1은 유류가 급증에 의존하지 않으므로 순서 변경이 결과에 영향을 주지 않는다.
+  const surge = applySurgeFee(data.surgeFee, actualWeight, fuelRate, fuelCostRate, currency, ruleV2);
+
   // TASK-B-302: 유류할증 판매가는 이미 올림된 baseSellingPrice 기준으로 계산 후 올림
-  const fuelSellAmt = ceilByCurrency(baseSellingPrice * fuelRate, currency);
+  // TASK-B-412 (Ds_07 규칙 2): v2는 (할인 전 기본 + 급증 순수)를 기산 기준으로 한다 —
+  // 할인 후 기산 유류는 할인율을 아는 대리점·화주 단계에서 계산한다(Ds_07 §3.6 방향 ii, PR-B).
+  // 원가(fuelCostAmt)는 어느 규칙에서도 동일(UPS 원가 불변 — 규칙 6).
+  const fuelSellAmt = ruleV2
+    ? ceilByCurrency((baseSellingPrice + surge.pureSellingAmount) * fuelRate, currency)
+    : ceilByCurrency(baseSellingPrice * fuelRate, currency);
   const fuelCostAmt = baseCostPrice * fuelCostRate;
 
   const effectiveOtherCharges = [...data.otherCharges];
   if (oversizeApplied && data.oversizeCharge && !effectiveOtherCharges.some((c) => c.id === data.oversizeCharge!.id)) {
     effectiveOtherCharges.push(data.oversizeCharge);
   }
-  const oc = applyOtherCharges(effectiveOtherCharges, fuelRate, currency);
-  const surge = applySurgeFee(data.surgeFee, actualWeight, fuelRate, fuelCostRate, currency);
+  const oc = applyOtherCharges(effectiveOtherCharges, fuelRate, currency, ruleV2);
 
   return {
     chargeableWeightKg: chargeableKg,
@@ -401,7 +442,7 @@ export function computeUpsFreight(
     totalCostPrice: baseCostPrice + fuelCostAmt + oc.costTotal + surge.costAmount,
     currency,
     breakdown: buildBreakdown(
-      input, data, chargeableKg, volumetricKg, actualWeight, oc, oversizeApplied, baseRateId, baseSellingPrice, baseCostPrice, surge, fuelSellAmt
+      input, data, chargeableKg, volumetricKg, actualWeight, oc, oversizeApplied, baseRateId, baseSellingPrice, baseCostPrice, surge, fuelSellAmt, ruleV2
     ),
   };
 }
