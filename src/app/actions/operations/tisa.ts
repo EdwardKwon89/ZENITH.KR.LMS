@@ -1,10 +1,9 @@
 "use server";
 
-import { filterSnapshotMetaForRole } from "@/lib/ups/snapshot-role-filter";
-
 import { logger } from "@/lib/logger";
 import { validateUserAction, checkPermission } from "@/lib/auth/guards";
 import { createAdminClient } from "@/utils/supabase/server";
+import { filterSnapshotMetaForRole } from "@/lib/ups/snapshot-role-filter";
 
 export interface TisaSnapshotResult {
   id: string;
@@ -90,13 +89,21 @@ export async function getOrderRateSnapshot(orderId: string): Promise<TisaSnapsho
     const totalWeight = await getTotalWeight(supabase, orderId);
 
     // TASK-B-412 PR-E: 역할별 블록 필터 (JSJung 확정 표) — non-admin은 여기서블록이 걸러진다.
-    const isAgencyRole = profile.role === "AGENCY";
-    const isShipperRole = !!order?.shipper_id && order.shipper_id === profile.org_id;
+    // Aiden R-01 (필수 1) 소유 검증: order가 조회되고(접근 가능)
+    //   대리점은 order.agency_org_id === profile.org_id, 화주는 order.shipper_id === profile.org_id
+    //   일 때만블록을 내려준다. 그 외에는 metadata를 비운다(null).
+    const agencyOwner = !!order?.agency_org_id && order.agency_org_id === profile.org_id;
+    const shipperOwner = !!order?.shipper_id && order.shipper_id === profile.org_id;
+    const isAgencyRole = profile.role === "AGENCY" && agencyOwner;
+    const isShipperRole = shipperOwner;
     const agencyDirect = !!order?.agency_org_id && order.shipper_id === order.agency_org_id;
-    const filteredMeta = filterSnapshotMetaForRole(
-      (snapshot.metadata as Record<string, any> | null) ?? undefined,
-      { isAdmin, isAgency: isAgencyRole, isShipper: isShipperRole, agencyDirect }
-    );
+    const canExpose = isAdmin || (!!order && (agencyOwner || shipperOwner));
+    const filteredMeta = canExpose
+      ? filterSnapshotMetaForRole(
+          (snapshot.metadata as Record<string, any> | null) ?? undefined,
+          { isAdmin, isAgency: isAgencyRole, isShipper: isShipperRole, agencyDirect }
+        )
+      : null; // 소유 검증 실패(다른 조직·조회 불가) → 아무것도 반환하지 않음
 
     const result: TisaSnapshotResult = {
       id: snapshot.id || "",

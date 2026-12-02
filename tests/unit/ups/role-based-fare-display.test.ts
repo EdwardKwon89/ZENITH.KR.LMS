@@ -1,5 +1,8 @@
 // TASK-B-412 PR-E (R-09 회귀 테스트) — ups-detail 역할별 표시 (JSJung 확정, DEF-B-173 해소)
-// 3개 역할 × (일반 오더 / 대리점 직접 오더) 탭 구성 · 비관리자 응답에타 계층 블록·원가 키 없음 · 금액 단언
+// Aiden R-01 (PR #1639) 반영:
+//  - 실제 computeAgencyFreight·computeShipperFreight 출력으로 메타 구성(가짜 블록 금지)
+//  - 비관리자 응답 JSON의 **키 전체 목록이 허용 목록과 정확히 같음**을 단언
+//  - 소유 검증 실패 시 metadata가 비어 있음(tisa 통합 테스트에서 별도 단언)
 import { describe, it, expect } from 'vitest';
 import { filterSnapshotMetaForRole } from '@/lib/ups/snapshot-role-filter';
 import { computeShipperFreight } from '@/lib/ups/shipper-pricing';
@@ -10,23 +13,41 @@ const BASE = 100000;
 const FUEL = 18500;
 const OTHER = 5000;
 const SURGE_PURE = 15000;
+const FUEL_RATE = 0.185;
 
-/** metadata 전체 (admin용) — 원가 키 포함 */
-function fullMeta() {
-  return {
-    platform: {
-      totalSellingPrice: BASE + FUEL + SURGE_PURE + OTHER,
-      currency: 'KRW',
-      breakdown: { baseSellingPrice: BASE, fuelSurchargeSellingAmount: FUEL, surgeFeeSellingAmount: SURGE_PURE, otherChargesSellingTotal: OTHER },
-      // 원가 키 (비관리자에게 내려가면 안 됨)
-      baseCostPrice: 80000,
-      totalCostPrice: 110000,
-    },
-    agency: { baseSellingPrice: 90000, fuelSurchargeSellingAmount: 17000, otherChargesSellingTotal: OTHER, surgeFeeSellingAmount: SURGE_PURE, agencySellingPrice: 122000, discountRate: 0.1 },
-    shipper: { baseSellingPrice: 80000, fuelSurchargeSellingAmount: 16500, otherChargesSellingTotal: OTHER, surgeFeeSellingAmount: SURGE_PURE, finalFreight: 111500, shipperDiscountRate: 0.2 },
-    carrierCostAmount: 95000,
-    platformFeeAmount: 5000,
+/** 허용 목록 (snapshot-role-filter.ts와 반드시 일치 — 한쪽을 바꾸면 이 테스트가 깨진다) */
+const AGENCY_KEYS = ['agencyOtherChargesTotal', 'agencySellingPrice', 'baseSellingPrice', 'discountRate', 'fuelSurchargeSellingAmount', 'otherChargesSellingTotal', 'surgeFeeSellingAmount'].sort();
+const SHIPPER_KEYS = ['baseSellingPrice', 'finalFreight', 'fuelSurchargeSellingAmount', 'otherChargesSellingTotal', 'shipperDiscountRate', 'surgeFeeSellingAmount'].sort();
+const PLATFORM_KEYS = ['baseSellingPrice', 'billingWeightKg', 'breakdown', 'chargeableWeightKg', 'currency', 'fuelSurchargeSellingAmount', 'otherChargesSellingTotal', 'surgeFeeSellingAmount', 'totalSellingPrice'].sort();
+
+/** 실제 계산 함수 출력으로 메타를 구성한다 (Aiden R-01 필수 3) */
+function buildRealMeta() {
+  const agency = computeAgencyFreight({
+    baseSellingPrice: BASE,
+    fuelSurchargeSellingAmount: FUEL,
+    otherChargesSellingTotal: OTHER,
+    surgeFeeSellingAmount: SURGE_PURE,
+    discountRate: 0.1,
+    agencyOtherCharges: [{ sellingPrice: 2000, costPrice: 1500 }],
+    currency: 'KRW',
+  });
+  const shipper = computeShipperFreight(BASE, FUEL, OTHER, 0.2, SURGE_PURE, 'KRW');
+  const platform = {
+    totalSellingPrice: BASE + FUEL + SURGE_PURE + OTHER,
+    baseSellingPrice: BASE,
+    fuelSurchargeSellingAmount: FUEL,
+    surgeFeeSellingAmount: SURGE_PURE,
+    otherChargesSellingTotal: OTHER,
+    currency: 'KRW',
+    billingWeightKg: 5,
+    chargeableWeightKg: 5,
+    breakdown: { fuelRuleVersion: 2 },
+    // 원가 키 (관리자용 — 비관리자에게는 절대 내려가면 안 됨)
+    baseCostPrice: 80000,
+    totalCostPrice: 110000,
   };
+  // 최상위 원가·수수료 키 (admin 전용)
+  return { platform, agency, shipper, carrierCostAmount: 95000, platformFeeAmount: 5000 };
 }
 
 const blocksOf = (m: Record<string, any> | null | undefined) =>
@@ -34,94 +55,111 @@ const blocksOf = (m: Record<string, any> | null | undefined) =>
 
 describe('TC-412-E1: 3개 역할 × 2개 오더 유형의 탭 구성 단언', () => {
   it('관리자(일반 오더): platform·agency·shipper 3탭', () => {
-    const m = filterSnapshotMetaForRole(fullMeta(), { isAdmin: true, isAgency: false, isShipper: false, agencyDirect: false });
+    const m = filterSnapshotMetaForRole(buildRealMeta(), { isAdmin: true, isAgency: false, isShipper: false, agencyDirect: false });
     expect(blocksOf(m)).toEqual(['platform', 'agency', 'shipper']);
   });
 
   it('관리자(대리점 직접 오더): shipper 블록 제외 → platform·agency 2탭 (지시: 화주 탭 없음)', () => {
-    const m = filterSnapshotMetaForRole(fullMeta(), { isAdmin: true, isAgency: false, isShipper: false, agencyDirect: true });
+    const m = filterSnapshotMetaForRole(buildRealMeta(), { isAdmin: true, isAgency: false, isShipper: false, agencyDirect: true });
     expect(blocksOf(m)).toEqual(['platform', 'agency']);
   });
 
   it('대리점(일반 오더): agency·shipper 2탭 — platform 없음', () => {
-    const m = filterSnapshotMetaForRole(fullMeta(), { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false });
+    const m = filterSnapshotMetaForRole(buildRealMeta(), { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false });
     expect(blocksOf(m)).toEqual(['agency', 'shipper']);
   });
 
   it('대리점(직접 오더): agency 1탭 — shipper 없음 (지시: 화주 탭 없음)', () => {
-    const m = filterSnapshotMetaForRole(fullMeta(), { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: true });
+    const m = filterSnapshotMetaForRole(buildRealMeta(), { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: true });
     expect(blocksOf(m)).toEqual(['agency']);
   });
 
   it('대리점(직접 오더)에서 isShipper까지 true여도 shipper는 없다 — agencyDirect가 우선 (실제 사례)', () => {
     // agency@의 org_id가 오더 shipper_id와 같으면 isShipperRole이 true로 잡힌다 — 그래도 화주 탭이 없어야 한다
-    const m = filterSnapshotMetaForRole(fullMeta(), { isAdmin: false, isAgency: true, isShipper: true, agencyDirect: true });
+    const m = filterSnapshotMetaForRole(buildRealMeta(), { isAdmin: false, isAgency: true, isShipper: true, agencyDirect: true });
     expect(blocksOf(m)).toEqual(['agency']);
   });
 
   it('화주(일반 오더): shipper 1탭만', () => {
-    const m = filterSnapshotMetaForRole(fullMeta(), { isAdmin: false, isAgency: false, isShipper: true, agencyDirect: false });
+    const m = filterSnapshotMetaForRole(buildRealMeta(), { isAdmin: false, isAgency: false, isShipper: true, agencyDirect: false });
     expect(blocksOf(m)).toEqual(['shipper']);
   });
 
-  it('해당 블록이 없는 기존 오더(v1, shipper 없음): 블록이 있으면 그 탭만 — 깨지지 않는다', () => {
-    const legacy = { platform: fullMeta().platform }; // metadata에 platform만 있는 기존 safe view 결과
+  it('해당 블록이 없는 기존 오더(v1, shipper 없음): null — 깨지지 않는다', () => {
+    const legacy = { platform: buildRealMeta().platform };
     const m = filterSnapshotMetaForRole(legacy, { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false });
-    expect(blocksOf(m)).toEqual([]); // agency 블록이 없으면 null → 카드는 빈 상태 (깨짐 없음)
     expect(m).toBeNull();
   });
 });
 
-describe('TC-412-E2: 비관리자 응답에타 계층 블록·원가 키가 없다 (원가 비노출 필수)', () => {
-  it('대리점 응답: platform·원가 키 전부 제외', () => {
-    const m = filterSnapshotMetaForRole(fullMeta(), { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false })!;
-    expect(m.platform).toBeUndefined();
-    expect(m.carrierCostAmount).toBeUndefined();
-    expect(m.platformFeeAmount).toBeUndefined();
-    expect(JSON.stringify(m)).not.toMatch(/Cost/i); // 원가 키 문자열 자체가 없음
+describe('TC-412-E2: 키 단위 허용 목록 — 응답 JSON의 키 전체 목록이 정확히 같다 (Aiden R-01 필수 2·3)', () => {
+  it('대리점 응답: agency 블록의 키가 AGENCY_KEYS와 정확히 일치 (platformSellingTotal·agencyCostPrice 제외)', () => {
+    const m = filterSnapshotMetaForRole(buildRealMeta(), { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false })!;
+    expect(Object.keys(m.agency).sort()).toEqual(AGENCY_KEYS);
+    // 실제 computeAgencyFreight 출력에는 platformSellingTotal·agencyCostPrice가 있는데, 허용 목록에 없어 걸러진다
+    const real = computeAgencyFreight({
+      baseSellingPrice: BASE, fuelSurchargeSellingAmount: FUEL, otherChargesSellingTotal: OTHER,
+      surgeFeeSellingAmount: SURGE_PURE, discountRate: 0.1, agencyOtherCharges: [], currency: 'KRW',
+    });
+    expect(real).toHaveProperty('platformSellingTotal');
+    expect(real).toHaveProperty('agencyCostPrice');
+    expect(m.agency).not.toHaveProperty('platformSellingTotal');
+    expect(m.agency).not.toHaveProperty('agencyCostPrice');
+    expect(JSON.stringify(m)).not.toMatch(/Cost/i);
+    expect(m).not.toHaveProperty('platform');
+    expect(m).not.toHaveProperty('carrierCostAmount');
+    expect(m).not.toHaveProperty('platformFeeAmount');
   });
 
-  it('화주 응답: shipper 외任何 블록·원가 키 없음', () => {
-    const m = filterSnapshotMetaForRole(fullMeta(), { isAdmin: false, isAgency: false, isShipper: true, agencyDirect: false })!;
+  it('화주 응답: shipper 블록의 키가 SHIPPER_KEYS와 정확히 일치 · 최상위는 shipper뿐', () => {
+    const m = filterSnapshotMetaForRole(buildRealMeta(), { isAdmin: false, isAgency: false, isShipper: true, agencyDirect: false })!;
     expect(Object.keys(m)).toEqual(['shipper']);
+    expect(Object.keys(m.shipper).sort()).toEqual(SHIPPER_KEYS);
     expect(JSON.stringify(m)).not.toMatch(/Cost/i);
   });
 
-  it('관리자는 기존대로 전체(원가 포함) — 기존 동작 무변경', () => {
-    const m = filterSnapshotMetaForRole(fullMeta(), { isAdmin: true, isAgency: false, isShipper: false, agencyDirect: false })!;
-    expect(m.carrierCostAmount).toBe(95000);
-    expect(m.platform.totalCostPrice).toBe(110000);
+  it('관리자 응답: 각 블록의 키가 플랫폼/대리점/화주 허용 목록과 정확히 일치', () => {
+    const m = filterSnapshotMetaForRole(buildRealMeta(), { isAdmin: true, isAgency: false, isShipper: false, agencyDirect: false })!;
+    expect(Object.keys(m.platform).sort()).toEqual(PLATFORM_KEYS);
+    expect(Object.keys(m.agency).sort()).toEqual(AGENCY_KEYS);
+    expect(Object.keys(m.shipper).sort()).toEqual(SHIPPER_KEYS);
+  });
+
+  it('허용 목록에 없는 새 키가 블록에 생겨도 기본적으로 비노출된다 (allowlist 방어)', () => {
+    const meta = buildRealMeta();
+    (meta.agency as any).internalMarginKey = 12345;
+    (meta.shipper as any).secretNewKey = 'x';
+    const m = filterSnapshotMetaForRole(meta, { isAdmin: false, isAgency: true, isShipper: true, agencyDirect: false })!;
+    expect(m.agency).not.toHaveProperty('internalMarginKey');
+    expect(m.shipper).not.toHaveProperty('secretNewKey');
   });
 });
 
 describe('TC-412-E3: 금액 단언 — 탭의블록 값이 자기 계층의합계와 맞는다', () => {
-  it('화주 탭: shipper.finalFreight = 기본 + 유류 + 급증 + 기타 (규칙 4)', () => {
+  it('화주 탭: finalFreight = 기본 + 유류 + 급증 + 기타 (규칙 4)', () => {
     const shipper = computeShipperFreight(BASE, FUEL, OTHER, 0.2, SURGE_PURE, 'KRW');
     expect(shipper.finalFreight).toBe(
       shipper.baseSellingPrice + shipper.fuelSurchargeSellingAmount + shipper.surgeFeeSellingAmount + shipper.otherChargesSellingTotal
     );
   });
 
-  it('대리점 탭: agencySellingPrice = 할인된 기본 + 유류 + 급증 + 기타 + 대리점 부가', () => {
+  it('대리점 탭: agencySellingPrice = 할인된 기본 + 유류 + 급증 + 기타 + 대리점 부가 (규칙 1·4)', () => {
     const agency = computeAgencyFreight({
-      baseSellingPrice: BASE,
-      fuelSurchargeSellingAmount: FUEL,
-      otherChargesSellingTotal: OTHER,
-      surgeFeeSellingAmount: SURGE_PURE,
-      discountRate: 0.1,
-      agencyOtherCharges: [],
-      currency: 'KRW',
+      baseSellingPrice: BASE, fuelSurchargeSellingAmount: FUEL, otherChargesSellingTotal: OTHER,
+      surgeFeeSellingAmount: SURGE_PURE, discountRate: 0.1,
+      agencyOtherCharges: [{ sellingPrice: 2000, costPrice: 1500 }], currency: 'KRW',
     });
     expect(agency.agencySellingPrice).toBe(
-      agency.baseSellingPrice + agency.fuelSurchargeSellingAmount + agency.surgeFeeSellingAmount + agency.otherChargesSellingTotal
+      agency.baseSellingPrice + agency.fuelSurchargeSellingAmount + agency.surgeFeeSellingAmount +
+      agency.otherChargesSellingTotal + 2000
     );
-    // 할인된 기본 (규칙 1)
     expect(agency.baseSellingPrice).toBeLessThan(BASE);
   });
 
-  it('필터가블록을 걸러도 금액 값은 변하지 않는다 (저장값 그대로 표시)', () => {
-    const m = filterSnapshotMetaForRole(fullMeta(), { isAdmin: false, isShipper: true, isAgency: false, agencyDirect: false })!;
-    expect(m.shipper.finalFreight).toBe(111500);
-    expect(m.shipper.baseSellingPrice).toBe(80000);
+  it('필터가블록을 걸러도 금액 값은 실제 출력 그대로다 (저장값 표시)', () => {
+    const m = filterSnapshotMetaForRole(buildRealMeta(), { isAdmin: false, isShipper: true, isAgency: false, agencyDirect: false })!;
+    const real = computeShipperFreight(BASE, FUEL, OTHER, 0.2, SURGE_PURE, 'KRW');
+    expect(m.shipper.finalFreight).toBe(real.finalFreight);
+    expect(m.shipper.baseSellingPrice).toBe(real.baseSellingPrice);
   });
 });
