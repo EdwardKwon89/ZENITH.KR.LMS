@@ -186,13 +186,22 @@ export async function createOrder(payload: OrderRegistrationInput) {
 
   let resolvedAgencyOrgId: string | null = null;
   if (profile.org_id) {
-    const { data: agencyLink } = await supabase
-      .from('zen_agency_shippers')
-      .select('agency_org_id')
-      .eq('shipper_org_id', profile.org_id)
-      .eq('is_active', true)
-      .maybeSingle();
-    resolvedAgencyOrgId = agencyLink?.agency_org_id ?? null;
+    // TASK-B-412 (지시 8번 설계 보충 — #1595): 대리점 직접 오더 판정.
+    // 등록자 role이 AGENCY면 자기 org를 agency로 지정한다. (현행은 화주 링크 기준 조회라
+    // 대리점이 직접 등록하면 zen_agency_shippers 조회가 비어 agency_org_id가 null로 떨어졌고,
+    // 수정·입고·정산 확정 3경로가 그 null을 그대로 읽었다 — 저장 지점은 등록 1곳이므로 이 분기로 해소.)
+    // agency-settlement.ts의 기존 profile.role === 'AGENCY' 판정 패턴과 동일한 기준을 쓴다.
+    if (profile.role === USER_ROLES.AGENCY) {
+      resolvedAgencyOrgId = profile.org_id;
+    } else {
+      const { data: agencyLink } = await supabase
+        .from('zen_agency_shippers')
+        .select('agency_org_id')
+        .eq('shipper_org_id', profile.org_id)
+        .eq('is_active', true)
+        .maybeSingle();
+      resolvedAgencyOrgId = agencyLink?.agency_org_id ?? null;
+    }
     if (resolvedAgencyOrgId) {
       updates.agency_org_id = resolvedAgencyOrgId;
     }

@@ -22,6 +22,18 @@
 | TC-412-D | 게이트 미설정 = 현행 | 게이트 OFF 결과가 게이트 ON→OFF 결과와 완전히 같고, ON은 실제로 값이 바뀐다(테스트 유효성) | 동일 |
 | TC-412-D | v1 의미 불변 | v1에서 급증은 유류 내장(순수값보다 큼), 순수값 키는 별도 유지 | 동일 |
 
+**PR-B 추가 (3단계 대칭성 — Ds_07 §9, 210 가이드 §4.1)** — `tests/unit/ups/fuel-rule-v2-symmetry.test.ts`:
+
+| ID | 검증 내용 | 기대 결과 |
+| :-- | :-- | :-- |
+| TC-412-S1 | 할인율 0% 기준선 | v1·v2 모두 platform·agency·shipper의 판매 합계가 일치 |
+| TC-412-S2 | 단계별 유류(규칙 2) | 각 단계가 **자기 할인 후 기본 + 급증 순수**로 유류를 자체 계산 / 할인율 큰 단계의 유류가 작다 / 단계별 합계는 **서로 다르다**(수렴 없음) |
+| TC-412-S3 | 급증 순수(규칙 3) | v2에서 3단계 전부 순수값, v1에서 전부 유류 내장(기존 의미) |
+| TC-412-S4 | 합계 규칙(규칙 4) | 3단계 각각 합계 = 기본 + 유류 + 급증 + 기타 |
+| TC-412-S5 | 원가 불변(규칙 6) | v1·v2의 platform 원가 계열 5개 동일 + **게이트 OFF면 3단계 전체가 v1과 완전히 같다** |
+| TC-412-S6 | 게이트 공통성 | `isFuelRuleV2Applied`가 단계와 무관한 동일 판정 |
+| TC-412-S7 | 대리점 직접 오더 | 등록자 role이 AGENCY면 `resolvedAgencyOrgId = profile.org_id`(링크 조회 생략) — `tests/unit/orders/agency-direct-order-snapshot.test.ts` |
+
 **가드 비활성 확인**:
 - `isFuelRuleV2Applied`의 게이트 조건을 제거하면 TC-412-A·TC-412-D FAIL(항상 v2로 고정됨).
 - `applySurgeFee`의 `ruleV2` 분기를 제거하면 TC-412-B(급증 분리)·TC-412-D FAIL.
