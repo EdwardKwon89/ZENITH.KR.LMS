@@ -28,6 +28,7 @@ vi.mock('next-intl', () => ({
 
 import OrderSettlementDetail from '@/components/finance/order-settlement/OrderSettlementDetail';
 import type { OrderSettlementDetailData, SavedActualCost } from '@/components/finance/order-settlement/types';
+import { extractOtherChargeItems } from '@/components/finance/order-settlement/types';
 
 function saved(overrides: Partial<SavedActualCost> = {}): SavedActualCost {
   return {
@@ -67,7 +68,19 @@ function detail(savedCost: SavedActualCost | null, overrides: Partial<OrderSettl
     recipientCountryCode: 'US',
     exchangeRate: 1,
     legacyInvoiced: false,
-    system: { actualWeightKg: 5, volumetricWeightKg: 5, chargeableWeightKg: 5, billingWeightKg: 5, totalSellingPrice: 120 },
+    exchangeRates: { KRW: 1 },
+    system: {
+      actualWeightKg: 5,
+      volumetricWeightKg: 5,
+      chargeableWeightKg: 5,
+      billingWeightKg: 5,
+      totalSellingPrice: 120,
+      baseCostPriceKrw: 47727.9171,
+      fuelSurchargeCostKrw: 22312.80124425,
+      surgeFeeCostKrw: 5283,
+      otherChargeItems: [],
+      packageDimensions: [{ lengthCm: 20, widthCm: 20, heightCm: 20 }],
+    },
     revenueBaseline: { agencyTotal: 90, shipperTotal: 130 },
     savedCost,
     ...overrides,
@@ -97,6 +110,36 @@ beforeEach(() => {
 });
 
 afterEach(() => cleanup());
+
+describe('TASK-B-410 — 스냅샷 기타 부가운임 항목 파싱', () => {
+  const REAL_SNAPSHOT_PLATFORM = {
+    currency: 'KRW',
+    baseCostPrice: 47727.9171,
+    fuelSurchargeCostAmount: 22312.80124425,
+    surgeFeeCostAmount: 5283,
+    breakdown: {
+      otherChargeItems: [
+        { chargeId: 'c1', chargeCode: 'ADDR', chargeName: '주소정정', unit: 'PCE', sellingBase: 12000, costBase: 10000, fuelSurchargeSelling: 5610, fuelSurchargeCost: 4675 },
+        { chargeId: 'c2', chargeCode: 'RETURN', chargeName: '반송', unit: 'PCE', sellingBase: 6000, costBase: 5000, fuelSurchargeSelling: 2805, fuelSurchargeCost: 2337.5 },
+      ],
+    },
+  };
+
+  it('breakdown.otherChargeItems에서 항목명과 항목 원가만 읽는다(유류 원가 미가산)', () => {
+    const items = extractOtherChargeItems(REAL_SNAPSHOT_PLATFORM);
+    expect(items).toEqual([
+      { name: '주소정정', amountKrw: 10000 },
+      { name: '반송', amountKrw: 5000 },
+    ]);
+  });
+
+  it('구형 스냅샷(platform 직하)도 보조로 읽고, 항목이 없으면 빈 배열이다', () => {
+    expect(extractOtherChargeItems({ otherChargeItems: [{ chargeName: '주소정정', costBase: 30 }] }))
+      .toEqual([{ name: '주소정정', amountKrw: 30 }]);
+    expect(extractOtherChargeItems({})).toEqual([]);
+    expect(extractOtherChargeItems(null)).toEqual([]);
+  });
+});
 
 describe('TASK-B-381 PR-4a — 신규 정산마감 화면', () => {
   it('calc_version 3 초안은 원금액·통화·부가항목을 그대로 복원한다', () => {
@@ -167,6 +210,82 @@ describe('TASK-B-381 PR-4a — 신규 정산마감 화면', () => {
     expect(actions.finalize.mock.calls[0][0].orderId).toBe('order-1');
     expect(screen.getByText('statusSettled')).toBeTruthy();
     expect(toastMock.success).toHaveBeenCalledWith('markSuccess');
+  });
+
+  it('시스템 등록값은 저장된 원가를 KRW 그대로 표시한다(7% 재계산 없음)', () => {
+    render(<OrderSettlementDetail detail={detail(saved())} locale="ko" />);
+
+    const cells = screen.getAllByText('47,727.92');
+    expect(cells.length).toBeGreaterThan(0);
+    expect(screen.getByText('22,312.8')).toBeTruthy();
+    expect(screen.getAllByText('5,283').length).toBeGreaterThan(0);
+  });
+
+  it('통화를 HKD로 바꾸면 시스템 등록값이 출고확정일 환율로 환산된다', () => {
+    render(
+      <OrderSettlementDetail
+        detail={detail(saved(), { exchangeRates: { KRW: 1, HKD: 5 } })}
+        locale="ko"
+      />,
+    );
+
+    const currencySelects = screen.getAllByLabelText(/colChargeCurrency/);
+    fireEvent.change(currencySelects[0], { target: { value: 'HKD' } });
+
+    // 47,727.9171 / 5 = 9,545.58
+    expect(screen.getByText('9,545.58')).toBeTruthy();
+  });
+
+  it('환율이 없는 통화는 시스템 등록값을 —로 표시한다', () => {
+    render(
+      <OrderSettlementDetail
+        detail={detail(saved(), { exchangeRates: { KRW: 1 } })}
+        locale="ko"
+      />,
+    );
+
+    const currencySelects = screen.getAllByLabelText(/colChargeCurrency/);
+    fireEvent.change(currencySelects[0], { target: { value: 'USD' } });
+
+    expect(screen.queryByText('47,727.92')).toBeNull();
+  });
+
+  it('기타 부가운임 항목과 패키지 치수를 시스템 등록값으로 표시한다', () => {
+    render(
+      <OrderSettlementDetail
+        detail={detail(saved(), {
+          system: {
+            actualWeightKg: 5,
+            volumetricWeightKg: 5,
+            chargeableWeightKg: 5,
+            billingWeightKg: 5,
+            totalSellingPrice: 120,
+            baseCostPriceKrw: 1000,
+            fuelSurchargeCostKrw: 200,
+            surgeFeeCostKrw: 50,
+            otherChargeItems: [{ name: '주소정정', amountKrw: 30 }],
+            packageDimensions: [{ lengthCm: 20, widthCm: 30, heightCm: 40 }],
+          },
+        })}
+        locale="ko"
+      />,
+    );
+
+    expect(screen.getByText('주소정정 30 KRW')).toBeTruthy();
+    expect(screen.getByText('20×30×40')).toBeTruthy();
+  });
+
+  it('스냅샷이 없는 오더는 시스템 등록값을 모두 —로 표시하고 화면이 유지된다', () => {
+    render(
+      <OrderSettlementDetail
+        detail={detail(saved(), { system: null, exchangeRates: { KRW: 1 } })}
+        locale="ko"
+      />,
+    );
+
+    const cells = screen.getAllByText('—');
+    expect(cells.length).toBeGreaterThanOrEqual(5);
+    expect((screen.getByLabelText('fieldBaseFreight') as HTMLInputElement).value).toBe('1000');
   });
 
   it('되돌리기 실패 사유를 표시한다', async () => {

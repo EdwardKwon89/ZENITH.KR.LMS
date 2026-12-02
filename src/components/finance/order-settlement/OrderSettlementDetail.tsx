@@ -17,7 +17,7 @@ import {
 import { unmarkOrderCostSettled } from '@/app/actions/finance/ups-actual-cost';
 import type { UpsSettlementInput, UpsSettlementPreview } from '@/lib/ups/settlement/types';
 import type { CostSettlementStatus, OrderSettlementDetailData, SavedActualCost } from './types';
-import { formatDecimal, formatKrw, formatKstDate, toNumberOrNull } from './types';
+import { convertKrwToCurrency, formatDecimal, formatKrw, formatKstDate, toNumberOrNull } from './types';
 
 export interface OrderSettlementDetailProps {
   detail: OrderSettlementDetailData;
@@ -228,6 +228,12 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
   const shipperAmount = preview?.amounts.find((a) => a.tier === 'SHIPPER');
   const disabled = settled || saving;
 
+  // TASK-B-410 (Issue #1625): 시스템 등록값(스냅샷 KRW) → 행 입력 통화 환산 표시.
+  const systemRates = detail.exchangeRates ?? (detail.exchangeRate != null ? { HKD: detail.exchangeRate } : {});
+  const systemBaseFreight = convertKrwToCurrency(detail.system?.baseCostPriceKrw, baseCurrency, systemRates);
+  const systemFuelSurcharge = convertKrwToCurrency(detail.system?.fuelSurchargeCostKrw, fuelCurrency, systemRates);
+  const systemSurgeFee = convertKrwToCurrency(detail.system?.surgeFeeCostKrw, surgeCurrency, systemRates);
+
   return (
     <div className="flex-1 flex flex-col gap-6 p-4 md:p-8 max-w-6xl mx-auto w-full">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -255,7 +261,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
           <span>{t('labelDestination')}: {detail.recipientCountryCode ?? '—'}</span>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-stone-600">
-          <span>{t('labelExchangeRate')}: {preview ? Object.entries(preview.cost.exchangeRates).map(([c, r]) => `${c} ${formatDecimal(r)}`).join(' · ') : (detail.exchangeRate == null ? '—' : formatDecimal(detail.exchangeRate))}</span>
+          <span>{t('labelExchangeRate')}: {preview ? Object.entries(preview.cost.exchangeRates).map(([c, r]) => `${c} ${formatDecimal(r)}`).join(' · ') : (Object.keys(systemRates).length > 0 ? Object.entries(systemRates).filter(([c]) => c !== 'KRW').map(([c, r]) => `${c} ${formatDecimal(r)}`).join(' · ') : '—')}</span>
           {settled && detail.costSettledAt && <span>{t('labelSettledAt')}: {formatKstDate(detail.costSettledAt)}</span>}
         </div>
         {settled && (
@@ -312,13 +318,13 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
                 </td>
               </tr>
               {([
-                ['rowBaseFreight', 'fieldBaseFreight', baseFreight, setBaseFreight, baseCurrency, setBaseCurrency],
-                ['rowFuelSurcharge', 'fieldFuelSurcharge', fuelSurcharge, setFuelSurcharge, fuelCurrency, setFuelCurrency],
-                ['rowSurgeFee', 'fieldSurgeFee', surgeFee, setSurgeFee, surgeCurrency, setSurgeCurrency],
-              ] as const).map(([rowKey, fieldKey, value, setter, currency, setCurrency]) => (
+                ['rowBaseFreight', 'fieldBaseFreight', baseFreight, setBaseFreight, baseCurrency, setBaseCurrency, systemBaseFreight],
+                ['rowFuelSurcharge', 'fieldFuelSurcharge', fuelSurcharge, setFuelSurcharge, fuelCurrency, setFuelCurrency, systemFuelSurcharge],
+                ['rowSurgeFee', 'fieldSurgeFee', surgeFee, setSurgeFee, surgeCurrency, setSurgeCurrency, systemSurgeFee],
+              ] as const).map(([rowKey, fieldKey, value, setter, currency, setCurrency, systemValue]) => (
                 <tr className="border-b" key={rowKey}>
                   <td className="py-2 px-1">{t(rowKey)}</td>
-                  <td className="py-2 px-1 text-stone-400">—</td>
+                  <td className="py-2 px-1 text-stone-600">{formatDecimal(systemValue)}</td>
                   <td className="py-2 px-1">
                     <div className="grid grid-cols-2 gap-2">
                       <ZenInput aria-label={t(fieldKey)} type="number" step="0.01" value={value} onChange={(e) => setter(e.target.value)} disabled={disabled} />
@@ -327,9 +333,26 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
                   </td>
                 </tr>
               ))}
+              <tr className="border-b">
+                <td className="py-2 px-1">{t('rowOtherCharges')}</td>
+                <td className="py-2 px-1 text-stone-600">
+                  {detail.system && detail.system.otherChargeItems.length > 0
+                    ? detail.system.otherChargeItems
+                      .map((item) => `${item.name} ${formatDecimal(item.amountKrw)} KRW`)
+                      .join(' · ')
+                    : '—'}
+                </td>
+                <td className="py-2 px-1 text-stone-400">—</td>
+              </tr>
               <tr>
                 <td className="py-2 px-1">{t('rowDims')}</td>
-                <td className="py-2 px-1 text-stone-400">—</td>
+                <td className="py-2 px-1 text-stone-600">
+                  {detail.system && detail.system.packageDimensions.length > 0
+                    ? detail.system.packageDimensions
+                      .map((dim) => `${formatDecimal(dim.lengthCm)}×${formatDecimal(dim.widthCm)}×${formatDecimal(dim.heightCm)}`)
+                      .join(' / ')
+                    : '—'}
+                </td>
                 <td className="py-2 px-1">
                   <div className="grid grid-cols-3 gap-2">
                     <ZenInput aria-label={t('fieldLength')} placeholder={t('fieldLength')} type="number" step="0.01" value={lengthCm} onChange={(e) => setLengthCm(e.target.value)} disabled={disabled} />
