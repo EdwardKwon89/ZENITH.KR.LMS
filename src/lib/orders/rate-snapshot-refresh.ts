@@ -1,6 +1,7 @@
 import { logger } from '@/lib/logger';
 import { createAdminClient } from '@/utils/supabase/server';
 import { USER_ROLES } from '@/lib/auth/rbac';
+import { toKstDateString } from '@/lib/ups/pricing-engine';
 import type { EstimateUpsFreightInput, UpsFreightEstimate } from '@/lib/ups/estimate-core';
 
 /**
@@ -164,6 +165,9 @@ export async function refreshUpsRateSnapshot({
     agencyOrgId: order.agency_org_id ?? undefined,
     shipperOrgId: order.shipper_id,
     destStateProvince: order.recipient_state_province ?? undefined,
+    // TASK-B-412 (Ds_07 §5 기본안): 판정일 = 오더 등록일(KST 날짜, Aiden R-01 권고 2) — 재계산에서도
+    // 등록 시점의 규칙 버전을 승계한다. created_at이 없으면 v1(게이트 미설정과 동일).
+    orderDate: toKstDateString(order.created_at),
   });
 
   const { data: existingSnapshot, error: snapReadError } = (await supabase

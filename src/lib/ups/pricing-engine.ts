@@ -30,9 +30,20 @@ export const UPS_COST_SURCHARGE_RATE = 0.07;
 // ─────────────────────────────────────────────────────────────────────────────
 const FUEL_RULE_V2_ENV_KEY = 'FUEL_RULE_V2_EFFICIENT_FROM';
 
+/** 오더 등록일 등을 **KST(UTC+9) 기준 YYYY-MM-DD**로 변환 — 유류할증 규칙 판정일은 KST 날짜 기준이다
+ *  (Aiden R-01 권고 2: UTC로 넘기면 KST 자정~09시 등록이 전날로 판정된다).
+ *  유효하지 않은 값이면 undefined — 호출부는 undefined를 그대로 넘기고 게이트가 v1로 판정한다. */
+export function toKstDateString(d?: string | Date | null): string | undefined {
+  if (!d) return undefined;
+  const date = typeof d === 'string' ? new Date(d) : d;
+  if (Number.isNaN(date.getTime())) return undefined;
+  return new Date(date.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 /** 규칙 v2 적용 여부 판정. 게이트 미설정·판정일 미지정이면 false(v1 = 현행) — 단독 배포돼도 금액 변동 없음.
+ *  `orderDate`와 환경변수 `FUEL_RULE_V2_EFFICIENT_FROM`은 **둘 다 KST 기준 YYYY-MM-DD**다(문자열 비교).
  *  환경변수를 매번 읽지만, **운영(Vercel) 환경변수 변경은 배포 단위라 재배포가 필요**하다
- *  (Aiden R-01 정정 — 로컬에서는 재시작 없이 즉시 반영). 재배포 여부·시점은 Edward 승인 사항. */
+ *  (Aiden R-01 정정 — 로컬에서는 즉시 반영). 재배포 여부·시점은 Edward 승인 사항. */
 export function isFuelRuleV2Applied(orderDate?: string | null): boolean {
   const from = process.env[FUEL_RULE_V2_ENV_KEY] ?? '';
   if (!from) return false;

@@ -1,7 +1,7 @@
 // TASK-B-412 (R-09 회귀 테스트 신규 추가) — 유류할증 규칙 v2 (Ds_07 §2 확정 규칙·§6 안 3 적용일 게이트)
 // 범위: PR-A(엔진 단독). 대리점·화주 단계 대칭성 테스트는 PR-B에서 추가한다(Ds_07 §9).
 import { describe, it, expect, afterEach } from 'vitest';
-import { computeUpsFreight, isFuelRuleV2Applied } from '@/lib/ups/pricing-engine';
+import { computeUpsFreight, isFuelRuleV2Applied, toKstDateString } from '@/lib/ups/pricing-engine';
 import type { UpsPricingData, UpsFreightInput, UpsOtherCharge, UpsSurgeFee } from '@/types/ups';
 
 const ENV_KEY = 'FUEL_RULE_V2_EFFICIENT_FROM';
@@ -59,6 +59,20 @@ describe('TC-412-A: 적용일 게이트 (Ds_07 §6 안 3 — 미설정 = 현행 
     expect(isFuelRuleV2Applied('2026-12-02')).toBe(false);
     expect(isFuelRuleV2Applied('2026-12-03')).toBe(true);
     expect(isFuelRuleV2Applied('2026-12-04')).toBe(true);
+  });
+
+  it('KST 자정~09시 등록이 전날로 판정되지 않는다 — toKstDateString 경계 (Aiden R-01 권고 2)', () => {
+    // UTC 2026-12-03T15:30:00Z = KST 2026-12-04 00:30 (자정 직후 등록)
+    expect(toKstDateString('2026-12-03T15:30:00.000Z')).toBe('2026-12-04');
+    // UTC 2026-12-03T00:30:00Z = KST 2026-12-03 09:30 (오전 등록)
+    expect(toKstDateString('2026-12-03T00:30:00.000Z')).toBe('2026-12-03');
+    // UTC 문자열 그대로는 전날로 판정되지만, KST로 바꾸면 당일로 판정된다
+    process.env[ENV_KEY] = '2026-12-04';
+    expect(isFuelRuleV2Applied(toKstDateString('2026-12-03T15:30:00.000Z')!)).toBe(true);
+    expect(isFuelRuleV2Applied('2026-12-03T15:30:00.000Z')).toBe(false); // UTC 그대로(슬라이스 10자 = '2026-12-03')
+    // 잘못된 값은 undefined → 게이트가 v1
+    expect(toKstDateString('not-a-date')).toBeUndefined();
+    expect(toKstDateString(null)).toBeUndefined();
   });
 });
 

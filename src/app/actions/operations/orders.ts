@@ -17,7 +17,7 @@ import { generateTrackingHistory } from "@/lib/logistics/tracking";
 import { createAdminClient } from '@/utils/supabase/server';
 import { syncInventoryFromOrder } from "./inventory";
 import { estimateUpsFreightCore } from "@/lib/ups/estimate-core";
-import { isFuelRuleV2Applied } from "@/lib/ups/pricing-engine";
+import { isFuelRuleV2Applied, toKstDateString } from "@/lib/ups/pricing-engine";
 import type { EstimateUpsFreightInput, UpsFreightEstimate } from "@/lib/ups/estimate-core";
 import { ORDER_EDIT_LOG_CORE_FIELDS, extractOrderEditLogSnapshot, extractCargoSummarySnapshot, cargoSummaryEquals } from "@/lib/orders/edit-log-fields";
 import { assertActiveUpsProduct } from "@/lib/orders/ups-product-guard";
@@ -81,6 +81,8 @@ export async function saveOrderRateSnapshot({
       incoterms: validated.incoterms,
       agencyOrgId: agencyOrgId ?? undefined,
       shipperOrgId: profile.org_id,
+      // TASK-B-412 (Ds_07 §5 기본안): 판정일 = 오더 등록일 — KST 날짜(Aiden R-01 권고 2).
+      orderDate: toKstDateString(new Date()),
     });
 
     // TASK-B-370 (Issue #1420): 소유 검증 후 service_role로 기록(안전 뷰 전환 대응).
@@ -194,7 +196,9 @@ export async function createOrder(payload: OrderRegistrationInput) {
     // agency-settlement.ts의 기존 profile.role === 'AGENCY' 판정 패턴과 동일한 기준을 쓴다.
     // Aiden R-01 (PR #1635) 병합 전 필수: 이 저장 분기는 적용일 게이트와 묶인다 —
     // 게이트 OFF에서는 현행(링크 조회만)과 완전히 같아야 한다(청구 후보·집계가 바뀌지 않도록).
-    if (profile.role === USER_ROLES.AGENCY && isFuelRuleV2Applied(new Date().toISOString())) {
+    // Jaison (21:37·22:1x): 판정일을 **KST**로 통일 — 스냅샷 견적(saveOrderRateSnapshot)은 이미
+    // toKstDateString을 쓰므로, UTC로 두면 KST 00:00~09시 등록에서 "견적은 v2인데 대리점 블록은 미저장"으로 어긋난다.
+    if (profile.role === USER_ROLES.AGENCY && isFuelRuleV2Applied(toKstDateString(new Date()))) {
       resolvedAgencyOrgId = profile.org_id;
     } else {
       const { data: agencyLink } = await supabase
@@ -1106,7 +1110,7 @@ export async function applyPackageMeasurements(
 
   const { data: orderMeta } = await supabase
     .from('zen_orders')
-    .select('status, transport_mode, ups_product_code, dest_port_id, recipient_country_code, incoterms, shipper_id, order_no, agency_org_id')
+    .select('status, transport_mode, ups_product_code, dest_port_id, recipient_country_code, incoterms, shipper_id, order_no, agency_org_id, created_at')
     .eq('id', orderId)
     .maybeSingle();
 
@@ -1200,6 +1204,8 @@ export async function applyPackageMeasurements(
             incoterms: orderMeta.incoterms,
             agencyOrgId: orderMeta.agency_org_id,
             shipperOrgId: orderMeta.shipper_id,
+            // TASK-B-412 (Ds_07 §5 기본안): 입고 재계산도 오더 등록일 기준 규칙을 승계한다 — KST 날짜.
+            orderDate: toKstDateString(orderMeta.created_at),
           }, supabase);
 
           if (canWriteOrderRateSnapshot(profile, orderMeta)) {
