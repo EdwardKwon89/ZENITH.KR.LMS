@@ -1,8 +1,24 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Package, ShieldCheck, Scale, Zap, Globe, DollarSign } from 'lucide-react';
 import { ZenBadge } from '@/components/ui/ZenUI';
+
+// TASK-B-412 PR-E (JSJung 확정 역할별 표시): metadata에 어떤블록이 있는지로 탭을 결정한다.
+// tisa.ts filterSnapshotMetaForRole이 역할별로 블록을 골라주므로, 카드는 보이는 블록만 표시한다.
+// - 화주: shipper만 / 대리점: agency(+shipper, 직접 오더는 agency만) / 관리자: platform+agency+shipper
+// - 블록이 1개면 탭을 표시하지 않는다(기존 v1 오더·단일 블록 안전).
+type RateBlockKey = 'platform' | 'agency' | 'shipper';
+const BLOCK_LABEL: Record<RateBlockKey, string> = {
+  platform: '플랫폼 운임',
+  agency: '대리점 운임',
+  shipper: '화주 운임',
+};
+
+function pickBlocks(meta: Record<string, any> | null | undefined): RateBlockKey[] {
+  if (!meta) return [];
+  return (['platform', 'agency', 'shipper'] as RateBlockKey[]).filter((k) => !!meta[k]);
+}
 
 interface UpsOrderBreakdownCardProps {
   orderNo: string;
@@ -43,16 +59,30 @@ export default function UpsOrderBreakdownCard({
   const billableWeight = Math.max(actualWeight, totalVolumetricWeight, Number(snapshotMeta?.chargeableWeight || 0));
   const billingWeightKg = Number(snapshotMeta?.platform?.breakdown?.billingWeightKg ?? snapshotMeta?.platform?.billingWeightKg ?? billableWeight);
 
-  // Extract Breakdown
+  // Extract Breakdown — TASK-B-412 PR-E: 활성 탭 블록의 값을 표시한다 (재계산 없음, 저장값 그대로)
+  const blocks = pickBlocks(snapshotMeta);
+  const [activeBlock, setActiveBlock] = useState<RateBlockKey>(blocks[0] ?? 'platform');
+  const activeData: Record<string, any> = (snapshotMeta as Record<string, any> | null | undefined)?.[activeBlock] ?? {};
   const platformMeta = snapshotMeta?.platform;
-  const breakdown = platformMeta?.breakdown || {};
+  const breakdown = (activeData.breakdown ?? platformMeta?.breakdown ?? {}) as Record<string, any>;
 
-  const baseFreight = Number(breakdown.baseSellingPrice ?? breakdown.baseFreight ?? breakdown.freight ?? platformMeta?.freightCostPrice ?? 0);
-  const fuelSurcharge = Number(breakdown.fuelSurchargeSellingAmount ?? breakdown.fuelSurcharge ?? 0);
-  const surgeFee = Number(breakdown.surgeFeeSellingAmount ?? breakdown.surgeFee ?? breakdown.surgeEmergencyFee ?? 0);
-  const extraCharges = Number(breakdown.otherChargesSellingTotal ?? breakdown.extraCharges ?? breakdown.additionalCharges ?? 0);
-  const totalFreight = Number(platformMeta?.totalSellingPrice ?? (baseFreight + fuelSurcharge + surgeFee + extraCharges));
-  const currencyCode = String(platformMeta?.currency || 'USD');
+  const isPlatformBlock = activeBlock === 'platform';
+  const baseFreight = isPlatformBlock
+    ? Number(breakdown.baseSellingPrice ?? breakdown.baseFreight ?? breakdown.freight ?? platformMeta?.freightCostPrice ?? 0)
+    : Number(activeData.baseSellingPrice ?? 0);
+  const fuelSurcharge = isPlatformBlock
+    ? Number(breakdown.fuelSurchargeSellingAmount ?? breakdown.fuelSurcharge ?? 0)
+    : Number(activeData.fuelSurchargeSellingAmount ?? 0);
+  const surgeFee = isPlatformBlock
+    ? Number(breakdown.surgeFeeSellingAmount ?? breakdown.surgeFee ?? breakdown.surgeEmergencyFee ?? 0)
+    : Number(activeData.surgeFeeSellingAmount ?? 0);
+  const extraCharges = isPlatformBlock
+    ? Number(breakdown.otherChargesSellingTotal ?? breakdown.extraCharges ?? breakdown.additionalCharges ?? 0)
+    : Number(activeData.otherChargesSellingTotal ?? 0);
+  const totalFreight = isPlatformBlock
+    ? Number(platformMeta?.totalSellingPrice ?? (baseFreight + fuelSurcharge + surgeFee + extraCharges))
+    : Number(activeData.agencySellingPrice ?? activeData.finalFreight ?? (baseFreight + fuelSurcharge + surgeFee + extraCharges));
+  const currencyCode = String(activeData.currency || platformMeta?.currency || 'USD');
   const currencySymbol = currencyCode === 'KRW' ? '₩' : currencyCode === 'USD' ? '$' : '';
   // TASK-B-302 (Issue #1123): KRW는 올림된 정수값이므로 소수점 미표시, USD는 2자리(센트) 표시 유지
   const fmtAmount = (n: number) =>
@@ -121,6 +151,28 @@ export default function UpsOrderBreakdownCard({
           <DollarSign className="w-3.5 h-3.5 text-amber-400" />
           운임 세부 내역 (Freight Breakdown)
         </h4>
+
+        {/* TASK-B-412 PR-E: 역할별 운임 탭 — 블록이 2개 이상일 때만 표시 (단일 블록은 기존과 동일) */}
+        {blocks.length > 1 && (
+          <div className="flex gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10" role="tablist" aria-label="운임 블록 선택">
+            {blocks.map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={activeBlock === k}
+                onClick={() => setActiveBlock(k)}
+                className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  activeBlock === k
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                    : 'text-slate-400 border border-transparent hover:text-slate-200'
+                }`}
+              >
+                {BLOCK_LABEL[k]}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="space-y-2 text-xs">
           <div className="flex justify-between items-center text-slate-300 py-1 border-b border-white/5">
