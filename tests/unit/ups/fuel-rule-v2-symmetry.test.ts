@@ -173,17 +173,20 @@ describe('TC-412-S4: v2 합계 규칙 (규칙 4) — 3단계 모두', () => {
 });
 
 describe('TC-412-S5: UPS 원가 불변 (규칙 6) — 3단계 연결에서도', () => {
-  it('v1·v2의 platform 원가 계열 5개가 모두 같다', () => {
+  it('v1·v2의 원가 총액은 같고 항목 배분만 바뀐다 (규칙 6 재해석 — Issue #1647)', () => {
     delete process.env[ENV_KEY];
     const v1 = compute3Tier(false);
     process.env[ENV_KEY] = '2000-01-01';
     const v2 = compute3Tier(true);
 
-    expect(v2.platform.baseCostPrice).toBe(v1.platform.baseCostPrice);
-    expect(v2.platform.fuelSurchargeCostAmount).toBe(v1.platform.fuelSurchargeCostAmount);
-    expect(v2.platform.otherChargesCostTotal).toBe(v1.platform.otherChargesCostTotal);
-    expect(v2.platform.surgeFeeCostAmount).toBe(v1.platform.surgeFeeCostAmount);
+    // 총액 불변 (규칙 6 = "원가 총액 불변")
     expect(v2.platform.totalCostPrice).toBe(v1.platform.totalCostPrice);
+    // 불변 항목
+    expect(v2.platform.baseCostPrice).toBe(v1.platform.baseCostPrice);
+    expect(v2.platform.otherChargesCostTotal).toBe(v1.platform.otherChargesCostTotal);
+    // v2 배분 변경: 급증 원가는 순수값, 유류 원가는 (기본+급증순수) 기준
+    expect(v2.platform.surgeFeeCostAmount).toBeLessThan(v1.platform.surgeFeeCostAmount);
+    expect(v2.platform.fuelSurchargeCostAmount).toBeGreaterThan(v1.platform.fuelSurchargeCostAmount);
   });
 
   it('게이트 미설정이면 3단계 전체가 v1과 완전히 같다 (단독 배포 안전)', () => {

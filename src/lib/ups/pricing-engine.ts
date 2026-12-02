@@ -303,11 +303,12 @@ function applySurgeFee(
   currency: string,
   // TASK-B-412 (Ds_07 §2 규칙 3): v2에서는 sellingAmount를 순수값(kg당 단가 × 청구중량)만 남긴다.
   // 급증분의 유류는 fuelSurchargeSellingAmount로 합산된다(엔진 상단의 v2 유류 계산).
-  // costAmount는 원가 계열 — UPS 원가 불변(규칙 6)에 따라 어느 쪽에서도 동일하다.
+  // TASK-B-414 (Issue #1647, JSJung 결정): v2에서는 **원가(costAmount)도 순수값**으로 바꾸고,
+  // 급증분 원가 유류는 computeUpsFreight의 fuelCostAmt로 옮긴다(총액 불변 — 배분만 변경).
   ruleV2 = false
-): { id: string | null; sellingRatePerKg: number; sellingAmount: number; pureSellingAmount: number; costAmount: number } {
+): { id: string | null; sellingRatePerKg: number; sellingAmount: number; pureSellingAmount: number; pureCostAmount: number; costAmount: number } {
   if (!surgeFee) {
-    return { id: null, sellingRatePerKg: 0, sellingAmount: 0, pureSellingAmount: 0, costAmount: 0 };
+    return { id: null, sellingRatePerKg: 0, sellingAmount: 0, pureSellingAmount: 0, pureCostAmount: 0, costAmount: 0 };
   }
   const baseSelling = Number(surgeFee.selling_rate_per_kg) * billingKg;
   const baseCost = Number(surgeFee.cost_rate_per_kg) * billingKg;
@@ -317,7 +318,9 @@ function applySurgeFee(
     sellingRatePerKg: Number(surgeFee.selling_rate_per_kg),
     sellingAmount: ruleV2 ? pureSelling : ceilByCurrency(baseSelling + baseSelling * fuelRate, currency),
     pureSellingAmount: pureSelling,
-    costAmount: baseCost + baseCost * fuelCostRate,
+    pureCostAmount: baseCost,
+    // v1: 급증 원가에 유류 내장 / v2: 순수값만 (유류는 fuelCostAmt로 이동 — 총액 동일)
+    costAmount: ruleV2 ? baseCost : baseCost + baseCost * fuelCostRate,
   };
 }
 
@@ -424,11 +427,17 @@ export function computeUpsFreight(
   // TASK-B-302: 유류할증 판매가는 이미 올림된 baseSellingPrice 기준으로 계산 후 올림
   // TASK-B-412 (Ds_07 규칙 2): v2는 (할인 전 기본 + 급증 순수)를 기산 기준으로 한다 —
   // 할인 후 기산 유류는 할인율을 아는 대리점·화주 단계에서 계산한다(Ds_07 §3.6 방향 ii, PR-B).
-  // 원가(fuelCostAmt)는 어느 규칙에서도 동일(UPS 원가 불변 — 규칙 6).
+  // TASK-B-414 (Issue #1647, JSJung 결정 — 규칙 6 재해석 "원가 총액 불변"):
+  //   v2의 원가 유류 = (원가 기본 + 순수 원가 급증) × 원가 유류율.
+  //   급증 원가는 순수값만 남기고(applySurgeFee의 costAmount) 그 유류분이 여기로 옮겨간다 —
+  //   v1의 총액 = base + surge×(1+fuelCostRate) + baseCostPrice×fuelCostRate + oc 이고,
+  //   v2의 총액 = base + surge + (baseCostPrice+surge)×fuelCostRate + oc 로 **항배분만 다르고 값은 같다**.
   const fuelSellAmt = ruleV2
     ? ceilByCurrency((baseSellingPrice + surge.pureSellingAmount) * fuelRate, currency)
     : ceilByCurrency(baseSellingPrice * fuelRate, currency);
-  const fuelCostAmt = baseCostPrice * fuelCostRate;
+  const fuelCostAmt = ruleV2
+    ? (baseCostPrice + surge.pureCostAmount) * fuelCostRate
+    : baseCostPrice * fuelCostRate;
 
   const effectiveOtherCharges = [...data.otherCharges];
   if (oversizeApplied && data.oversizeCharge && !effectiveOtherCharges.some((c) => c.id === data.oversizeCharge!.id)) {

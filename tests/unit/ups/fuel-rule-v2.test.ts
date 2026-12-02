@@ -110,18 +110,36 @@ describe('TC-412-B: 규칙 2·3·4 값 단언 (v2 — Jsung 확정 규칙)', () 
   });
 });
 
-describe('TC-412-C: UPS 원가 불변 (규칙 6·Edward 최소 조건 1)', () => {
-  it('v1·v2의 원가 계열 4개 값이 모두 같다', () => {
+describe('TC-412-C: 원가 총액 불변 + v2 항목 배분 변경 (규칙 6 재해석 — Issue #1647, JSJung 결정)', () => {
+  it('v1·v2의 원가 총액과 불변 항목은 같고, 급증·유류 항목만 배분이 바뀐다', () => {
     delete process.env[ENV_KEY];
     const v1 = computeUpsFreight(input('2026-12-03'), baseData());
     process.env[ENV_KEY] = '2000-01-01';
     const v2 = computeUpsFreight(input('2026-12-03'), baseData());
 
-    expect(v2.baseCostPrice).toBe(v1.baseCostPrice);
-    expect(v2.fuelSurchargeCostAmount).toBe(v1.fuelSurchargeCostAmount);
-    expect(v2.otherChargesCostTotal).toBe(v1.otherChargesCostTotal);
-    expect(v2.surgeFeeCostAmount).toBe(v1.surgeFeeCostAmount);
+    // 총액 불변 (규칙 6 재해석: "원가 총액 불변")
     expect(v2.totalCostPrice).toBe(v1.totalCostPrice);
+    // 불변 항목
+    expect(v2.baseCostPrice).toBe(v1.baseCostPrice);
+    expect(v2.otherChargesCostTotal).toBe(v1.otherChargesCostTotal);
+    // v2 항목 배분 변경 (의도됨): 급증 원가는 순수값, 유류 원가는 (기본+급증순수) 기준
+    expect(v2.surgeFeeCostAmount).toBeLessThan(v1.surgeFeeCostAmount);
+    expect(v2.fuelSurchargeCostAmount).toBeGreaterThan(v1.fuelSurchargeCostAmount);
+    // 공식 일치 단언: v2 급증 원가 = 원가 kg당 단가 × 청구중량 (유류 미포함)
+    const surgePureCost = 2000 * 5; // cost_rate_per_kg 2000 × billingKg 5
+    expect(v2.surgeFeeCostAmount).toBe(surgePureCost);
+    // 공식 일치 단언: v2 유류 원가 = (원가 기본 + 순수 원가 급증) × 원가 유류율
+    expect(v2.fuelSurchargeCostAmount).toBe((v2.baseCostPrice + surgePureCost) * 0.155);
+  });
+
+  it('게이트 OFF(미설정)이면 원가 계열 전부 v1과 완전히 같다 (현행 무변경)', () => {
+    delete process.env[ENV_KEY];
+    const gateOff = computeUpsFreight(input('2026-12-03'), baseData());
+    const v1 = computeUpsFreight(input(undefined), baseData());
+    expect(gateOff.totalCostPrice).toBe(v1.totalCostPrice);
+    expect(gateOff.fuelSurchargeCostAmount).toBe(v1.fuelSurchargeCostAmount);
+    expect(gateOff.surgeFeeCostAmount).toBe(v1.surgeFeeCostAmount);
+    expect(gateOff.baseCostPrice).toBe(v1.baseCostPrice);
   });
 });
 
