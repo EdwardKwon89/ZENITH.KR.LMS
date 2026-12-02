@@ -81,6 +81,8 @@ export async function saveOrderRateSnapshot({
       incoterms: validated.incoterms,
       agencyOrgId: agencyOrgId ?? undefined,
       shipperOrgId: profile.org_id,
+      // TASK-B-412 (Ds_07 §5 기본안): 판정일 = 오더 등록일 — 등록 시점이 곧 판정 시점이다.
+      orderDate: new Date().toISOString(),
     });
 
     // TASK-B-370 (Issue #1420): 소유 검증 후 service_role로 기록(안전 뷰 전환 대응).
@@ -1106,7 +1108,7 @@ export async function applyPackageMeasurements(
 
   const { data: orderMeta } = await supabase
     .from('zen_orders')
-    .select('status, transport_mode, ups_product_code, dest_port_id, recipient_country_code, incoterms, shipper_id, order_no, agency_org_id')
+    .select('status, transport_mode, ups_product_code, dest_port_id, recipient_country_code, incoterms, shipper_id, order_no, agency_org_id, created_at')
     .eq('id', orderId)
     .maybeSingle();
 
@@ -1200,6 +1202,8 @@ export async function applyPackageMeasurements(
             incoterms: orderMeta.incoterms,
             agencyOrgId: orderMeta.agency_org_id,
             shipperOrgId: orderMeta.shipper_id,
+            // TASK-B-412 (Ds_07 §5 기본안): 입고 재계산도 오더 등록일 기준 규칙을 승계한다.
+            orderDate: orderMeta.created_at ?? undefined,
           }, supabase);
 
           if (canWriteOrderRateSnapshot(profile, orderMeta)) {

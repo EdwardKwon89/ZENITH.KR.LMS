@@ -164,6 +164,9 @@ export async function refreshUpsRateSnapshot({
     agencyOrgId: order.agency_org_id ?? undefined,
     shipperOrgId: order.shipper_id,
     destStateProvince: order.recipient_state_province ?? undefined,
+    // TASK-B-412 (Ds_07 §5 기본안): 판정일 = 오더 등록일 — 재계산(수정·입고)에서도
+    // 등록 시점의 규칙 버전을 승계한다. created_at이 없으면 v1(게이트 미설정과 동일).
+    orderDate: order.created_at ?? undefined,
   });
 
   const { data: existingSnapshot, error: snapReadError } = (await supabase
