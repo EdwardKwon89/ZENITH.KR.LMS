@@ -18,6 +18,7 @@ import {
   resolveZoneByCountry,
   resolveChinaSubCode,
   productFamilyFromCode,
+  isFuelRuleV2Applied,
 } from '@/lib/ups/pricing-engine';
 import { computeAgencyFreight } from '@/lib/ups/agency-pricing';
 import { computeShipperFreight } from '@/lib/ups/shipper-pricing';
@@ -48,6 +49,8 @@ export interface EstimateUpsFreightInput {
   direction?: string;
   /** DEF-B-044: 목적지 성/직할시 ISO 코드 — 중국(CN) 목적지 Zone(CNS/CNN) 판정용. */
   destStateProvince?: string;
+  /** TASK-B-412 (Ds_07 §5·§6): 유류할증 규칙 판정일(오더 등록일). 미지정 시 규칙 v1(현행). */
+  orderDate?: string;
 }
 
 export interface UpsFreightEstimate {
@@ -224,6 +227,7 @@ export async function estimateUpsFreightCore(
       dimH: input.dimH,
       volumetricDivisor: effectiveDivisor,
       incoterms: input.incoterms,
+      orderDate: input.orderDate,
     },
     {
       zone: zone as unknown as UpsZoneWithCountries,
@@ -267,6 +271,17 @@ export async function estimateUpsFreightCore(
 
   const agencyCharges: any[] = [];
 
+  // TASK-B-412 (Ds_07 §3.6 방향 ii): v2에서만 단계별 유류 자체 계산 인자를 넘긴다.
+  // v1은 인자가 없어 기존 passthrough가 그대로 유지된다.
+  const fuelRuleV2 = isFuelRuleV2Applied(input.orderDate);
+  const ruleV2Args = fuelRuleV2
+    ? {
+        ruleV2: true as const,
+        fuelRate: Number(platform.breakdown.fuelSurchargeRate ?? 0),
+        surgePureSellingAmount: Number(platform.breakdown.surgeFeePureSellingAmount ?? 0),
+      }
+    : {};
+
   const agency = computeAgencyFreight({
     baseSellingPrice: platform.baseSellingPrice,
     fuelSurchargeSellingAmount: platform.fuelSurchargeSellingAmount,
@@ -278,6 +293,7 @@ export async function estimateUpsFreightCore(
       costPrice: Number(c.cost_price),
     })),
     currency: platform.currency,
+    ...ruleV2Args,
   });
 
   if (!input.shipperOrgId) {
@@ -302,7 +318,14 @@ export async function estimateUpsFreightCore(
     platform.otherChargesSellingTotal,
     shipperDiscountRate,
     platform.surgeFeeSellingAmount,
-    platform.currency
+    platform.currency,
+    // TASK-B-412: v2에서만 화주 단계 유류 자체 계산 (v1은 미전달 = 현행 passthrough)
+    fuelRuleV2
+      ? {
+          rate: Number(platform.breakdown.fuelSurchargeRate ?? 0),
+          surgePure: Number(platform.breakdown.surgeFeePureSellingAmount ?? 0),
+        }
+      : null
   );
 
   return { platform, agency, shipper };
