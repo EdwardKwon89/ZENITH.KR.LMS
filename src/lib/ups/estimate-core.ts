@@ -67,6 +67,20 @@ export interface UpsFreightEstimate {
  *   - BOTH(Expedited/Flight) → ['NON_DOC', 'ALL'] (DOC 정책은 적용 대상 아님)
  * 반환 배열 앞쪽일수록 우선순위가 높으며, 배열 순서로 "구체적 값 우선, 없으면 ALL" 폴백을 보장한다.
  */
+/** TASK-B-412 PR-D (설계 확정 #1595): 화주 단계(shipper 블록) 생략 판정.
+ *  - shipperOrgId 미전달이면 생략 (기존)
+ *  - **shipperOrgId === agencyOrgId**이면 생략 — 대리점 직접 오더(등록자 자기 org).
+ *    등록·수정·입고·정산 4개 경로가 모두 estimate-core를 거치므로 이 한곳으로 전부 커버된다.
+ *  - 일반 경로(화주가 별도 조직)는 값이 달라 기존대로 블록이 생긴다. 순수 함수로 분리해 단위 테스트로 단언한다. */
+export function shouldSkipShipperStage(
+  agencyOrgId?: string | null,
+  shipperOrgId?: string | null
+): boolean {
+  if (!shipperOrgId) return true;
+  if (agencyOrgId && shipperOrgId === agencyOrgId) return true;
+  return false;
+}
+
 function candidateCargoTypes(productCargoType: string): string[] {
   if (productCargoType === 'DOC') return ['DOC', 'ALL'];
   if (productCargoType === 'NON_DOC') return ['NON_DOC', 'ALL'];
@@ -296,7 +310,9 @@ export async function estimateUpsFreightCore(
     ...ruleV2Args,
   });
 
-  if (!input.shipperOrgId) {
+  // TASK-B-412 PR-D: 대리점 직접 오더(shipperOrgId === agencyOrgId)는 shipper 단계 생략 —
+  // 등록·수정·입고·정산 4개 경로가 모두 이 함수를 거치므로 한곳으로 전부 커버된다.
+  if (shouldSkipShipperStage(input.agencyOrgId, input.shipperOrgId)) {
     return { platform, agency, shipper: null };
   }
 

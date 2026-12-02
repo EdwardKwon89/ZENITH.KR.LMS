@@ -34,7 +34,28 @@
 | TC-412-S6 | 게이트 공통성 | `isFuelRuleV2Applied`가 단계와 무관한 동일 판정 |
 | TC-412-S7 | 대리점 직접 오더 | 등록자 role이 AGENCY면 `resolvedAgencyOrgId = profile.org_id`(링크 조회 생략) — `tests/unit/orders/agency-direct-order-snapshot.test.ts` |
 
+**PR-D 추가 (shipper 단계 생략 — 설계 확정 #1595, Aiden 한 줄 안)** — `tests/unit/ups/shipper-stage-skip.test.ts`:
+
+| ID | 검증 내용 | 기대 결과 |
+| :-- | :-- | :-- |
+| TC-412-D1 | 생략 판정(순수 함수 `shouldSkipShipperStage`) | `shipperOrgId === agencyOrgId` → 생략 / 별도 화주 → 유지 / 미전달 → 생략(기존) / agency 없이 shipper만 → 유지 |
+| TC-412-D2 | 금액 단언 | 직접 오더는 **shipper 블록 null**(shipperTotal 미성립) / 일반 경로는 합계 = 기본+유류+급증+기타(규칙 4) + 할인된 기본(규칙 1) / 할인율 0이면 platform 합계와 동일(기존 대칭성) |
+
 **가드 비활성 확인**:
+- `shouldSkipShipperStage`의 `shipperOrgId === agencyOrgId` 조건을 제거하면 TC-412-D1(직접 오더)·TC-412-D2(블록 null) FAIL.
+- `estimate-core`의 호출부(`shouldSkipShipperStage(input.agencyOrgId, input.shipperOrgId)`)를 `!input.shipperOrgId`만으로 되돌리면 동일하게 FAIL.
+- `filterSnapshotMetaForRole`의 `isAgency`/`isShipper` 분기를 제거하면(전체 반환으로) TC-412-E1(탭 구성)·TC-412-E2(원가 비노출) FAIL.
+- `UpsOrderBreakdownCard`의 탭 렌더링(`blocks.length > 1`) 조건을 제거하면 역할별 표시가 단일 블록으로 고정된다(카드 스모크 테스트로 커버).
+
+**PR-E 추가 (역할별 표시 — JSJung 확정, DEF-B-173 해소)** — `tests/unit/ups/role-based-fare-display.test.ts`:
+
+| ID | 검증 내용 | 기대 결과 |
+| :-- | :-- | :-- |
+| TC-412-E1 | 3역할 × 2오더 탭 구성 | 관리자 일반 3탭 / 관리자 직접 2탭 / 대리점 일반 2탭 / 대리점 직접 1탭 / 화주 1탭 / 블록 없는 기존 오더는 null(깨짐 없음) |
+| TC-412-E2 | 원가 비노출 | 대리·화주 응답에 platform·원가 키(`Cost` 문자열 포함) 없음 / 관리자는 기존대로 전체 |
+| TC-412-E3 | 금액 단언 | 화주 `finalFreight` = 기본+유류+급증+기타(규칙 4) / 대리점 `agencySellingPrice` = 할인된 기본 포함 합계(규칙 1) / 필터가블록을 걸러도 **값은 저장값 그대로** |
+
+**PR-E 가드 비활성 확인**:
 - `isFuelRuleV2Applied`의 게이트 조건을 제거하면 TC-412-A·TC-412-D FAIL(항상 v2로 고정됨).
 - `applySurgeFee`의 `ruleV2` 분기를 제거하면 TC-412-B(급증 분리)·TC-412-D FAIL.
 - `applyOtherCharges`의 `fuel_s` 가산을 항상 켜면 TC-412-B(기타 미부과) FAIL.

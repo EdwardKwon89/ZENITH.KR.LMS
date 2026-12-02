@@ -29,9 +29,20 @@ type ConfirmKind = 'settle' | 'unmark' | null;
 const CURRENCY_OPTIONS = ['KRW', 'HKD', 'USD'].map((value) => ({ value, label: value }));
 
 interface ChargeRow {
+  /** TASK-B-413: 행마다 변하지 않는 id — key로 쓴다. 항목명이 key에 들어가면
+   *  글자 입력마다 key가 바뀌어 React가 행 전체를 다시 만들고 포커스를 잃는다.
+   *  저장 payload(145행 map)는 name/amount/currency만 뽑으므로 id는 저장·검증에 들어가지 않는다. */
+  id: string;
   name: string;
   amount: string;
   currency: string;
+}
+
+/** 행 추가·복원 시 새 id 발급 (항목명과 무관한 안정된 식별자) */
+let chargeIdSeq = 0;
+function newChargeId(): string {
+  chargeIdSeq += 1;
+  return `charge-${chargeIdSeq}-${Date.now().toString(36)}`;
 }
 
 interface FormState {
@@ -51,7 +62,8 @@ interface FormState {
   notes: string;
 }
 
-const EMPTY_CHARGE: ChargeRow = { name: '', amount: '', currency: 'KRW' };
+// TASK-B-413: id는 상수가 아니라 추가 시점에 발급한다 (newChargeId)
+const EMPTY_CHARGE: Omit<ChargeRow, 'id'> = { name: '', amount: '', currency: 'KRW' };
 
 function buildFormState(saved: SavedActualCost | null): FormState {
   // PR-4a 이전(calc_version<3) 초안은 원금액 복원이 불가능하다 — 금액은 비우고 재입력을 요구한다.
@@ -71,6 +83,7 @@ function buildFormState(saved: SavedActualCost | null): FormState {
     surgeCurrency: saved?.surgeFeeCurrency ?? 'KRW',
     otherCharges: restoreMoney
       ? (saved?.otherCharges ?? []).map((charge) => ({
+        id: newChargeId(), // TASK-B-413: 저장값 복원 시에도 안정된 행 id 부여
         name: charge.name,
         amount: String(charge.amount),
         currency: charge.currency || 'KRW',
@@ -368,7 +381,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-medium text-stone-700">{t('rowOtherCharges')}</h3>
-            <ZenButton type="button" variant="ghost" onClick={() => setOtherCharges((prev) => [...prev, { ...EMPTY_CHARGE }])} disabled={disabled}>
+            <ZenButton type="button" variant="ghost" onClick={() => setOtherCharges((prev) => [...prev, { ...EMPTY_CHARGE, id: newChargeId() }])} disabled={disabled}>
               <Plus size={14} />{t('addCharge')}
             </ZenButton>
           </div>
@@ -377,7 +390,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
           ) : (
             <div className="space-y-2">
               {otherCharges.map((charge, index) => (
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end" key={`${index}-${charge.name}`}>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end" key={charge.id}>
                   <div className="md:col-span-5">
                     <span className="block mb-1 text-xs text-stone-500">{t('colChargeName')}</span>
                     <ZenInput aria-label={`${t('colChargeName')} ${index + 1}`} value={charge.name} onChange={(e) => updateCharge(index, { name: e.target.value })} disabled={disabled} />

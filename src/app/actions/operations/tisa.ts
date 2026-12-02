@@ -3,6 +3,7 @@
 import { logger } from "@/lib/logger";
 import { validateUserAction, checkPermission } from "@/lib/auth/guards";
 import { createAdminClient } from "@/utils/supabase/server";
+import { filterSnapshotMetaForRole } from "@/lib/ups/snapshot-role-filter";
 
 export interface TisaSnapshotResult {
   id: string;
@@ -23,6 +24,7 @@ export interface TisaSnapshotResult {
   metadata?: Record<string, unknown>;
 }
 
+
 async function getTotalWeight(supabase: any, orderId: string): Promise<number> {
   const { data: packages } = await supabase
     .from("zen_order_packages")
@@ -40,7 +42,13 @@ export async function getOrderRateSnapshot(orderId: string): Promise<TisaSnapsho
 
   const isAdmin = checkPermission(profile.role, "/admin");
 
-  // 1. Query existing snapshot (DEF-157: 비관리자는 원가·수수료 제외 안전 뷰 조회)
+  // 1. Query existing snapshot
+  // TASK-B-412 PR-E (지시: "서버에서 역할별로 블록을 걸러 주세요"):
+  //   safe view(DEF-157)는 platform 블록만 whitelist하므로 대리점·화주 탭의 agency/shipper 데이터가 없다.
+  //   따라서 비관리자도 base table의 **metadata만** select한다(원가 컬럼 carrier_cost_amount·platform_fee_amount는
+  //   미포함 — DEF-157 취지 유지). 어떤 블록을 내려줄지는 filterSnapshotMetaForRole이 서버에서 결정한다
+  //   (TC-412-E2: 비관리자 응답에 원가 키·타 계층 블록 없음을 단언).
+  //   주의: 조건부 인터폴레이션은 Supabase 타입 파서(ParserError)에 걸리므로 select를 분기한다.
   const { data: snapshot } = isAdmin
     ? await supabase
         .from("zen_order_rate_snapshots")
@@ -52,7 +60,7 @@ export async function getOrderRateSnapshot(orderId: string): Promise<TisaSnapsho
         .eq("order_id", orderId)
         .maybeSingle()
     : await supabase
-        .from("zen_order_rate_snapshots_safe")
+        .from("zen_order_rate_snapshots")
         .select(`
           id, rate_card_id, applied_unit_price, applied_currency,
           applied_rule, snapshot_at, is_manual, override_reason,
@@ -71,16 +79,31 @@ export async function getOrderRateSnapshot(orderId: string): Promise<TisaSnapsho
           .maybeSingle()
       : { data: null };
 
-    // 3. Resolve order metadata for fallback dates
-    const { data: order } = !rateCard
-      ? await supabase
-          .from("zen_orders")
-          .select("created_at")
-          .eq("id", orderId)
-          .maybeSingle()
-      : { data: null };
+    // 3. Resolve order metadata for fallback dates + 역할별 블록 판정용 소유 정보
+    const { data: order } = await supabase
+      .from("zen_orders")
+      .select("created_at, shipper_id, agency_org_id")
+      .eq("id", orderId)
+      .maybeSingle();
 
     const totalWeight = await getTotalWeight(supabase, orderId);
+
+    // TASK-B-412 PR-E: 역할별 블록 필터 (JSJung 확정 표) — non-admin은 여기서블록이 걸러진다.
+    // Aiden R-01 (필수 1) 소유 검증: order가 조회되고(접근 가능)
+    //   대리점은 order.agency_org_id === profile.org_id, 화주는 order.shipper_id === profile.org_id
+    //   일 때만블록을 내려준다. 그 외에는 metadata를 비운다(null).
+    const agencyOwner = !!order?.agency_org_id && order.agency_org_id === profile.org_id;
+    const shipperOwner = !!order?.shipper_id && order.shipper_id === profile.org_id;
+    const isAgencyRole = profile.role === "AGENCY" && agencyOwner;
+    const isShipperRole = shipperOwner;
+    const agencyDirect = !!order?.agency_org_id && order.shipper_id === order.agency_org_id;
+    const canExpose = isAdmin || (!!order && (agencyOwner || shipperOwner));
+    const filteredMeta = canExpose
+      ? filterSnapshotMetaForRole(
+          (snapshot.metadata as Record<string, any> | null) ?? undefined,
+          { isAdmin, isAgency: isAgencyRole, isShipper: isShipperRole, agencyDirect }
+        )
+      : null; // 소유 검증 실패(다른 조직·조회 불가) → 아무것도 반환하지 않음
 
     const result: TisaSnapshotResult = {
       id: snapshot.id || "",
@@ -96,7 +119,7 @@ export async function getOrderRateSnapshot(orderId: string): Promise<TisaSnapsho
       validTo: rateCard?.valid_until || "9999-12-31T23:59:59Z",
       totalWeight,
       totalFreight: totalWeight * Number(snapshot.applied_unit_price || 0),
-      metadata: (snapshot.metadata as Record<string, unknown> | null) ?? undefined,
+      metadata: filteredMeta ?? undefined,
     };
 
     // 4. Role-based shape: only add admin fields for admin/manager users
