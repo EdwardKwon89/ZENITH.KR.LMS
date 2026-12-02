@@ -17,7 +17,7 @@ import { generateTrackingHistory } from "@/lib/logistics/tracking";
 import { createAdminClient } from '@/utils/supabase/server';
 import { syncInventoryFromOrder } from "./inventory";
 import { estimateUpsFreightCore } from "@/lib/ups/estimate-core";
-import { isFuelRuleV2Applied } from "@/lib/ups/pricing-engine";
+import { isFuelRuleV2Applied, toKstDateString } from "@/lib/ups/pricing-engine";
 import type { EstimateUpsFreightInput, UpsFreightEstimate } from "@/lib/ups/estimate-core";
 import { ORDER_EDIT_LOG_CORE_FIELDS, extractOrderEditLogSnapshot, extractCargoSummarySnapshot, cargoSummaryEquals } from "@/lib/orders/edit-log-fields";
 import { assertActiveUpsProduct } from "@/lib/orders/ups-product-guard";
@@ -81,8 +81,8 @@ export async function saveOrderRateSnapshot({
       incoterms: validated.incoterms,
       agencyOrgId: agencyOrgId ?? undefined,
       shipperOrgId: profile.org_id,
-      // TASK-B-412 (Ds_07 §5 기본안): 판정일 = 오더 등록일 — 등록 시점이 곧 판정 시점이다.
-      orderDate: new Date().toISOString(),
+      // TASK-B-412 (Ds_07 §5 기본안): 판정일 = 오더 등록일 — KST 날짜(Aiden R-01 권고 2).
+      orderDate: toKstDateString(new Date()),
     });
 
     // TASK-B-370 (Issue #1420): 소유 검증 후 service_role로 기록(안전 뷰 전환 대응).
@@ -1202,8 +1202,8 @@ export async function applyPackageMeasurements(
             incoterms: orderMeta.incoterms,
             agencyOrgId: orderMeta.agency_org_id,
             shipperOrgId: orderMeta.shipper_id,
-            // TASK-B-412 (Ds_07 §5 기본안): 입고 재계산도 오더 등록일 기준 규칙을 승계한다.
-            orderDate: orderMeta.created_at ?? undefined,
+            // TASK-B-412 (Ds_07 §5 기본안): 입고 재계산도 오더 등록일 기준 규칙을 승계한다 — KST 날짜.
+            orderDate: toKstDateString(orderMeta.created_at),
           }, supabase);
 
           if (canWriteOrderRateSnapshot(profile, orderMeta)) {
