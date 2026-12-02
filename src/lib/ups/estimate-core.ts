@@ -18,6 +18,7 @@ import {
   resolveZoneByCountry,
   resolveChinaSubCode,
   productFamilyFromCode,
+  isFuelRuleV2Applied,
 } from '@/lib/ups/pricing-engine';
 import { computeAgencyFreight } from '@/lib/ups/agency-pricing';
 import { computeShipperFreight } from '@/lib/ups/shipper-pricing';
@@ -48,6 +49,8 @@ export interface EstimateUpsFreightInput {
   direction?: string;
   /** DEF-B-044: 목적지 성/직할시 ISO 코드 — 중국(CN) 목적지 Zone(CNS/CNN) 판정용. */
   destStateProvince?: string;
+  /** TASK-B-412 (Ds_07 §5·§6): 유류할증 규칙 판정일(오더 등록일). 미지정 시 규칙 v1(현행). */
+  orderDate?: string;
 }
 
 export interface UpsFreightEstimate {
@@ -64,6 +67,20 @@ export interface UpsFreightEstimate {
  *   - BOTH(Expedited/Flight) → ['NON_DOC', 'ALL'] (DOC 정책은 적용 대상 아님)
  * 반환 배열 앞쪽일수록 우선순위가 높으며, 배열 순서로 "구체적 값 우선, 없으면 ALL" 폴백을 보장한다.
  */
+/** TASK-B-412 PR-D (설계 확정 #1595): 화주 단계(shipper 블록) 생략 판정.
+ *  - shipperOrgId 미전달이면 생략 (기존)
+ *  - **shipperOrgId === agencyOrgId**이면 생략 — 대리점 직접 오더(등록자 자기 org).
+ *    등록·수정·입고·정산 4개 경로가 모두 estimate-core를 거치므로 이 한곳으로 전부 커버된다.
+ *  - 일반 경로(화주가 별도 조직)는 값이 달라 기존대로 블록이 생긴다. 순수 함수로 분리해 단위 테스트로 단언한다. */
+export function shouldSkipShipperStage(
+  agencyOrgId?: string | null,
+  shipperOrgId?: string | null
+): boolean {
+  if (!shipperOrgId) return true;
+  if (agencyOrgId && shipperOrgId === agencyOrgId) return true;
+  return false;
+}
+
 function candidateCargoTypes(productCargoType: string): string[] {
   if (productCargoType === 'DOC') return ['DOC', 'ALL'];
   if (productCargoType === 'NON_DOC') return ['NON_DOC', 'ALL'];
@@ -224,6 +241,7 @@ export async function estimateUpsFreightCore(
       dimH: input.dimH,
       volumetricDivisor: effectiveDivisor,
       incoterms: input.incoterms,
+      orderDate: input.orderDate,
     },
     {
       zone: zone as unknown as UpsZoneWithCountries,
@@ -267,6 +285,17 @@ export async function estimateUpsFreightCore(
 
   const agencyCharges: any[] = [];
 
+  // TASK-B-412 (Ds_07 §3.6 방향 ii): v2에서만 단계별 유류 자체 계산 인자를 넘긴다.
+  // v1은 인자가 없어 기존 passthrough가 그대로 유지된다.
+  const fuelRuleV2 = isFuelRuleV2Applied(input.orderDate);
+  const ruleV2Args = fuelRuleV2
+    ? {
+        ruleV2: true as const,
+        fuelRate: Number(platform.breakdown.fuelSurchargeRate ?? 0),
+        surgePureSellingAmount: Number(platform.breakdown.surgeFeePureSellingAmount ?? 0),
+      }
+    : {};
+
   const agency = computeAgencyFreight({
     baseSellingPrice: platform.baseSellingPrice,
     fuelSurchargeSellingAmount: platform.fuelSurchargeSellingAmount,
@@ -278,9 +307,12 @@ export async function estimateUpsFreightCore(
       costPrice: Number(c.cost_price),
     })),
     currency: platform.currency,
+    ...ruleV2Args,
   });
 
-  if (!input.shipperOrgId) {
+  // TASK-B-412 PR-D: 대리점 직접 오더(shipperOrgId === agencyOrgId)는 shipper 단계 생략 —
+  // 등록·수정·입고·정산 4개 경로가 모두 이 함수를 거치므로 한곳으로 전부 커버된다.
+  if (shouldSkipShipperStage(input.agencyOrgId, input.shipperOrgId)) {
     return { platform, agency, shipper: null };
   }
 
@@ -302,7 +334,14 @@ export async function estimateUpsFreightCore(
     platform.otherChargesSellingTotal,
     shipperDiscountRate,
     platform.surgeFeeSellingAmount,
-    platform.currency
+    platform.currency,
+    // TASK-B-412: v2에서만 화주 단계 유류 자체 계산 (v1은 미전달 = 현행 passthrough)
+    fuelRuleV2
+      ? {
+          rate: Number(platform.breakdown.fuelSurchargeRate ?? 0),
+          surgePure: Number(platform.breakdown.surgeFeePureSellingAmount ?? 0),
+        }
+      : null
   );
 
   return { platform, agency, shipper };

@@ -1,4 +1,5 @@
 import 'server-only';
+import { toKstDateString } from '@/lib/ups/pricing-engine';
 
 import { getOrderReleasedDate } from '@/lib/orders/order-released-date';
 import { computeUpsActualCostKrw, type UpsActualCostAmounts } from '@/lib/ups/actual-cost';
@@ -103,6 +104,8 @@ interface OrderForSettlement {
   agency_org_id?: string | null;
   shipper_id?: string | null;
   incoterms?: string | null;
+  /** TASK-B-412 (Ds_07 §5): 유류할증 규칙 판정일(오더 등록일) — 정산 재계산 시에도 등록 시점 규칙을 승계한다. */
+  created_at?: string | null;
   snapshot?: { metadata?: Record<string, any> } | null;
 }
 
@@ -141,6 +144,8 @@ export async function buildSettlementPreview(
       incoterms: (order.incoterms as 'DDU' | 'DDP' | undefined) ?? undefined,
       agencyOrgId: order.agency_org_id ?? undefined,
       shipperOrgId: order.shipper_id ?? undefined,
+      // TASK-B-412 (Ds_07 §5 선택지 (b)): 정산 확정 시 재계산에도 오더 등록일의 규칙 버전을 쓴다 — KST 날짜(Aiden R-01 권고 2).
+      orderDate: toKstDateString(order.created_at),
     },
     supabase
   );

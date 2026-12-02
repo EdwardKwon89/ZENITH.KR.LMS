@@ -25,12 +25,34 @@ export interface OrderSettlementFilter {
   q?: string;
 }
 
+export interface SystemOtherChargeItem {
+  name: string;
+  /** 등록 시 저장된 항목 원가(costBase). 유류할증 원가는 더하지 않으며 7% 가산도 없음. */
+  amountKrw: number;
+}
+
+export interface SystemPackageDimension {
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+}
+
 export interface SystemValues {
   actualWeightKg: number | null;
   volumetricWeightKg: number | null;
   chargeableWeightKg: number | null;
   billingWeightKg: number | null;
   totalSellingPrice: number | null;
+  /**
+   * TASK-B-410 (Issue #1625): 「시스템 등록값」 열에 표시할 admin 원가.
+   * 모두 오더 등록 시 저장된 스냅샷 값(KRW)이며, 화면에서 출고확정일 환율로 입력 통화 환산만 한다.
+   * 7% 가산은 기본운임(baseCostPrice)에 이미 반영된 저장값을 그대로 쓴다(재계산 금지).
+   */
+  baseCostPriceKrw: number | null;
+  fuelSurchargeCostKrw: number | null;
+  surgeFeeCostKrw: number | null;
+  otherChargeItems: SystemOtherChargeItem[];
+  packageDimensions: SystemPackageDimension[];
 }
 
 export interface SavedActualCost {
@@ -55,6 +77,28 @@ export interface SavedActualCost {
   krwBased: boolean;
 }
 
+/**
+ * TASK-B-410 (Issue #1625) 보완 — 스냅샷에서 기타 부가운임 원가 항목을 읽는다.
+ * - 원본 위치: `metadata.platform.breakdown.otherChargeItems`, 구형 스냅샷은 `platform.otherChargeItems` 보조.
+ * - 금액은 **항목 원가(costBase)만** 사용한다(유류할증 원가 미가산, 7% 가산 없음) — JSJung 확정.
+ */
+export function extractOtherChargeItems(
+  platform: Record<string, any> | null | undefined,
+): SystemOtherChargeItem[] {
+  const breakdown = platform?.breakdown as Record<string, any> | undefined;
+  const source = breakdown?.otherChargeItems ?? platform?.otherChargeItems;
+  if (!Array.isArray(source)) return [];
+  return (source as any[])
+    .map((item) => {
+      const raw = Number(item?.costBase);
+      return {
+        name: String(item?.chargeName ?? item?.name ?? '').trim(),
+        amountKrw: Number.isFinite(raw) ? raw : 0,
+      };
+    })
+    .filter((item) => item.name.length > 0);
+}
+
 export interface OrderSettlementDetailData {
   orderId: string;
   orderNo: string;
@@ -67,6 +111,8 @@ export interface OrderSettlementDetailData {
   upsProductCode: string | null;
   recipientCountryCode: string | null;
   exchangeRate: number | null;
+  /** 통화별 KRW 환산 환율(1 KRW = rate × 통화). KRW는 1. 조회 실패 통화는 키 없음. */
+  exchangeRates: Record<string, number>;
   legacyInvoiced: boolean;
   system: SystemValues | null;
   revenueBaseline: { agencyTotal: number; shipperTotal: number };
@@ -85,6 +131,24 @@ export function formatKrw(value: number | null | undefined): string {
 export function formatDecimal(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(Number(value))) return '—';
   return decimalFormatter.format(Number(value));
+}
+
+/**
+ * TASK-B-410 (Issue #1625): 저장된 KRW 원가를 행 입력 통화로 환산한다.
+ * - 환율은 서버가 출고확정일 기준으로 전달한 값만 쓴다(클라이언트 임의 fallback 없음).
+ * - KRW는 환산하지 않는다. 해당 통화 환율이 없으면 null → 화면은 '—'.
+ */
+export function convertKrwToCurrency(
+  amountKrw: number | null | undefined,
+  currency: string,
+  rates: Record<string, number> | null | undefined,
+): number | null {
+  if (amountKrw == null || !Number.isFinite(Number(amountKrw))) return null;
+  const code = String(currency || 'KRW').toUpperCase();
+  if (code === 'KRW') return Number(amountKrw);
+  const rate = rates?.[code];
+  if (rate == null || !Number.isFinite(Number(rate)) || Number(rate) <= 0) return null;
+  return Number(amountKrw) / Number(rate);
 }
 
 /** ISO 타임스탬프 → KST 날짜(YYYY-MM-DD). 목록/상세의 배송완료·정산일 표시용. */

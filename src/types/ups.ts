@@ -166,7 +166,14 @@ export interface UpsBreakdown {
   surgeFeeId: string | null;
   surgeFeeSellingRatePerKg: number;
   surgeFeeSellingAmount: number;
+  /** TASK-B-412 (Ds_07 §3.6·§8.2): 급증수수료 순수값(kg당 단가 × 청구중량) — 유류 내장 전값.
+   *  v1에서는 surgeFeeSellingAmount에 유류가 내장되어 있어 이 키가 그 값과 다르고,
+   *  v2에서는 surgeFeeSellingAmount와 같은 값이 된다(유류는 fuelSurchargeSellingAmount로 이동). */
+  surgeFeePureSellingAmount: number;
   surgeFeeCostAmount: number;
+  /** TASK-B-412 (Ds_07 §6 안 3): 적용된 유류할증 규칙 버전 — 1=현행(기본), 2=확정 규칙.
+   *  적용일 게이트(미설정=현행)로 판정되며, 스냅샷 규칙 버전 기록(PR-C)의 소스가 된다. */
+  fuelRuleVersion: 1 | 2;
   oversizeApplied: boolean;
   fallbackApplied?: boolean;
   nonDocRateApplied?: boolean;
@@ -183,6 +190,9 @@ export interface UpsFreightInput {
   incoterms?: 'DDU' | 'DDP';
   otherChargeIds?: string[];
   effectiveDate?: string;
+  /** TASK-B-412 (Ds_07 §5·§6): 유류할증 규칙 판정일 — 오더 등록일(기본안). 미지정 시 규칙 v1(현행).
+   *  적용일 게이트(`FUEL_RULE_V2_EFFICIENT_FROM`) 미설정이면 이 인자와 무관하게 v1. */
+  orderDate?: string;
 }
 
 export interface UpsFreightResult {

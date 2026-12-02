@@ -17,7 +17,7 @@ import {
 import { unmarkOrderCostSettled } from '@/app/actions/finance/ups-actual-cost';
 import type { UpsSettlementInput, UpsSettlementPreview } from '@/lib/ups/settlement/types';
 import type { CostSettlementStatus, OrderSettlementDetailData, SavedActualCost } from './types';
-import { formatDecimal, formatKrw, formatKstDate, toNumberOrNull } from './types';
+import { convertKrwToCurrency, formatDecimal, formatKrw, formatKstDate, toNumberOrNull } from './types';
 
 export interface OrderSettlementDetailProps {
   detail: OrderSettlementDetailData;
@@ -29,9 +29,20 @@ type ConfirmKind = 'settle' | 'unmark' | null;
 const CURRENCY_OPTIONS = ['KRW', 'HKD', 'USD'].map((value) => ({ value, label: value }));
 
 interface ChargeRow {
+  /** TASK-B-413: 행마다 변하지 않는 id — key로 쓴다. 항목명이 key에 들어가면
+   *  글자 입력마다 key가 바뀌어 React가 행 전체를 다시 만들고 포커스를 잃는다.
+   *  저장 payload(145행 map)는 name/amount/currency만 뽑으므로 id는 저장·검증에 들어가지 않는다. */
+  id: string;
   name: string;
   amount: string;
   currency: string;
+}
+
+/** 행 추가·복원 시 새 id 발급 (항목명과 무관한 안정된 식별자) */
+let chargeIdSeq = 0;
+function newChargeId(): string {
+  chargeIdSeq += 1;
+  return `charge-${chargeIdSeq}-${Date.now().toString(36)}`;
 }
 
 interface FormState {
@@ -51,7 +62,8 @@ interface FormState {
   notes: string;
 }
 
-const EMPTY_CHARGE: ChargeRow = { name: '', amount: '', currency: 'KRW' };
+// TASK-B-413: id는 상수가 아니라 추가 시점에 발급한다 (newChargeId)
+const EMPTY_CHARGE: Omit<ChargeRow, 'id'> = { name: '', amount: '', currency: 'KRW' };
 
 function buildFormState(saved: SavedActualCost | null): FormState {
   // PR-4a 이전(calc_version<3) 초안은 원금액 복원이 불가능하다 — 금액은 비우고 재입력을 요구한다.
@@ -71,6 +83,7 @@ function buildFormState(saved: SavedActualCost | null): FormState {
     surgeCurrency: saved?.surgeFeeCurrency ?? 'KRW',
     otherCharges: restoreMoney
       ? (saved?.otherCharges ?? []).map((charge) => ({
+        id: newChargeId(), // TASK-B-413: 저장값 복원 시에도 안정된 행 id 부여
         name: charge.name,
         amount: String(charge.amount),
         currency: charge.currency || 'KRW',
@@ -228,6 +241,12 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
   const shipperAmount = preview?.amounts.find((a) => a.tier === 'SHIPPER');
   const disabled = settled || saving;
 
+  // TASK-B-410 (Issue #1625): 시스템 등록값(스냅샷 KRW) → 행 입력 통화 환산 표시.
+  const systemRates = detail.exchangeRates ?? (detail.exchangeRate != null ? { HKD: detail.exchangeRate } : {});
+  const systemBaseFreight = convertKrwToCurrency(detail.system?.baseCostPriceKrw, baseCurrency, systemRates);
+  const systemFuelSurcharge = convertKrwToCurrency(detail.system?.fuelSurchargeCostKrw, fuelCurrency, systemRates);
+  const systemSurgeFee = convertKrwToCurrency(detail.system?.surgeFeeCostKrw, surgeCurrency, systemRates);
+
   return (
     <div className="flex-1 flex flex-col gap-6 p-4 md:p-8 max-w-6xl mx-auto w-full">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -255,7 +274,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
           <span>{t('labelDestination')}: {detail.recipientCountryCode ?? '—'}</span>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-stone-600">
-          <span>{t('labelExchangeRate')}: {preview ? Object.entries(preview.cost.exchangeRates).map(([c, r]) => `${c} ${formatDecimal(r)}`).join(' · ') : (detail.exchangeRate == null ? '—' : formatDecimal(detail.exchangeRate))}</span>
+          <span>{t('labelExchangeRate')}: {preview ? Object.entries(preview.cost.exchangeRates).map(([c, r]) => `${c} ${formatDecimal(r)}`).join(' · ') : (Object.keys(systemRates).length > 0 ? Object.entries(systemRates).filter(([c]) => c !== 'KRW').map(([c, r]) => `${c} ${formatDecimal(r)}`).join(' · ') : '—')}</span>
           {settled && detail.costSettledAt && <span>{t('labelSettledAt')}: {formatKstDate(detail.costSettledAt)}</span>}
         </div>
         {settled && (
@@ -312,13 +331,13 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
                 </td>
               </tr>
               {([
-                ['rowBaseFreight', 'fieldBaseFreight', baseFreight, setBaseFreight, baseCurrency, setBaseCurrency],
-                ['rowFuelSurcharge', 'fieldFuelSurcharge', fuelSurcharge, setFuelSurcharge, fuelCurrency, setFuelCurrency],
-                ['rowSurgeFee', 'fieldSurgeFee', surgeFee, setSurgeFee, surgeCurrency, setSurgeCurrency],
-              ] as const).map(([rowKey, fieldKey, value, setter, currency, setCurrency]) => (
+                ['rowBaseFreight', 'fieldBaseFreight', baseFreight, setBaseFreight, baseCurrency, setBaseCurrency, systemBaseFreight],
+                ['rowFuelSurcharge', 'fieldFuelSurcharge', fuelSurcharge, setFuelSurcharge, fuelCurrency, setFuelCurrency, systemFuelSurcharge],
+                ['rowSurgeFee', 'fieldSurgeFee', surgeFee, setSurgeFee, surgeCurrency, setSurgeCurrency, systemSurgeFee],
+              ] as const).map(([rowKey, fieldKey, value, setter, currency, setCurrency, systemValue]) => (
                 <tr className="border-b" key={rowKey}>
                   <td className="py-2 px-1">{t(rowKey)}</td>
-                  <td className="py-2 px-1 text-stone-400">—</td>
+                  <td className="py-2 px-1 text-stone-600">{formatDecimal(systemValue)}</td>
                   <td className="py-2 px-1">
                     <div className="grid grid-cols-2 gap-2">
                       <ZenInput aria-label={t(fieldKey)} type="number" step="0.01" value={value} onChange={(e) => setter(e.target.value)} disabled={disabled} />
@@ -327,9 +346,26 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
                   </td>
                 </tr>
               ))}
+              <tr className="border-b">
+                <td className="py-2 px-1">{t('rowOtherCharges')}</td>
+                <td className="py-2 px-1 text-stone-600">
+                  {detail.system && detail.system.otherChargeItems.length > 0
+                    ? detail.system.otherChargeItems
+                      .map((item) => `${item.name} ${formatDecimal(item.amountKrw)} KRW`)
+                      .join(' · ')
+                    : '—'}
+                </td>
+                <td className="py-2 px-1 text-stone-400">—</td>
+              </tr>
               <tr>
                 <td className="py-2 px-1">{t('rowDims')}</td>
-                <td className="py-2 px-1 text-stone-400">—</td>
+                <td className="py-2 px-1 text-stone-600">
+                  {detail.system && detail.system.packageDimensions.length > 0
+                    ? detail.system.packageDimensions
+                      .map((dim) => `${formatDecimal(dim.lengthCm)}×${formatDecimal(dim.widthCm)}×${formatDecimal(dim.heightCm)}`)
+                      .join(' / ')
+                    : '—'}
+                </td>
                 <td className="py-2 px-1">
                   <div className="grid grid-cols-3 gap-2">
                     <ZenInput aria-label={t('fieldLength')} placeholder={t('fieldLength')} type="number" step="0.01" value={lengthCm} onChange={(e) => setLengthCm(e.target.value)} disabled={disabled} />
@@ -345,7 +381,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-medium text-stone-700">{t('rowOtherCharges')}</h3>
-            <ZenButton type="button" variant="ghost" onClick={() => setOtherCharges((prev) => [...prev, { ...EMPTY_CHARGE }])} disabled={disabled}>
+            <ZenButton type="button" variant="ghost" onClick={() => setOtherCharges((prev) => [...prev, { ...EMPTY_CHARGE, id: newChargeId() }])} disabled={disabled}>
               <Plus size={14} />{t('addCharge')}
             </ZenButton>
           </div>
@@ -354,7 +390,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
           ) : (
             <div className="space-y-2">
               {otherCharges.map((charge, index) => (
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end" key={`${index}-${charge.name}`}>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-end" key={charge.id}>
                   <div className="md:col-span-5">
                     <span className="block mb-1 text-xs text-stone-500">{t('colChargeName')}</span>
                     <ZenInput aria-label={`${t('colChargeName')} ${index + 1}`} value={charge.name} onChange={(e) => updateCharge(index, { name: e.target.value })} disabled={disabled} />

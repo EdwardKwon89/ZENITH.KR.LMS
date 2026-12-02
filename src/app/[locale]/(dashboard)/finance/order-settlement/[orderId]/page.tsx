@@ -4,6 +4,40 @@ import { requireAuth } from '@/lib/auth/guards';
 import { getUpsActualCost } from '@/app/actions/finance/ups-actual-cost';
 import { getOrderReleasedDate } from '@/lib/orders/order-released-date';
 import { getExchangeRate } from '@/lib/finance/exchange-rate';
+
+/**
+ * TASK-B-410 (Issue #1625): 입력 통화(KRW·HKD·USD)별 출고확정일 환율.
+ * 정산마감 산출과 같은 규칙(zen_exchange_rates, 출고확정일 이전 최근 1건)을 쓰고,
+ * fallback 환율은 쓰지 않는다 — 없으면 그 통화 행은 화면에서 '—'로 표시한다.
+ */
+async function resolveCurrencyRate(
+  supabase: any,
+  currency: string,
+  date: string
+): Promise<number | null> {
+  const code = String(currency || 'KRW').toUpperCase();
+  if (code === 'KRW') return 1;
+  const { data, error } = await supabase
+    .from('zen_exchange_rates')
+    .select('rate')
+    .eq('base_currency', code)
+    .eq('quote_currency', 'KRW')
+    .eq('is_active', true)
+    .lte('rate_date', date)
+    .order('rate_date', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    logger.error(`FinanceOrderSettlementDetailPage: exchange rate lookup failed (${code})`, error);
+    return null;
+  }
+  const rate = Number((data as { rate?: number } | null)?.rate);
+  if (!Number.isFinite(rate) || rate <= 0) {
+    logger.warn(`FinanceOrderSettlementDetailPage: exchange rate missing (${code}, ${date})`);
+    return null;
+  }
+  return rate;
+}
 import { logger } from '@/lib/logger';
 import { OrderSettlementDetail } from '@/components/finance/order-settlement';
 import type {
@@ -12,6 +46,7 @@ import type {
   SavedActualCost,
   SystemValues,
 } from '@/components/finance/order-settlement';
+import { extractOtherChargeItems } from '@/components/finance/order-settlement';
 
 const ADMIN_ROLES = ['ZENITH_SUPER_ADMIN', 'ADMIN', 'MANAGER'];
 
@@ -83,6 +118,13 @@ export default async function FinanceOrderSettlementDetailPage({
     logger.error('FinanceOrderSettlementDetailPage: exchange rate lookup failed', err);
   }
 
+  // TASK-B-410: 통화별 환율(KRW·HKD·USD) — 시스템 등록값 환산 표시용.
+  const exchangeRates: Record<string, number> = { KRW: 1 };
+  for (const currency of ['HKD', 'USD']) {
+    const rate = await resolveCurrencyRate(supabase, currency, releasedAt);
+    if (rate != null) exchangeRates[currency] = rate;
+  }
+
   // 레거시 오더별 인보이스 — 조회 실패는 로그로 남기고, 최종 차단은 markOrderCostSettled가 재검증한다.
   const { data: legacyRows, error: legacyError } = await supabase
     .from('zen_invoices')
@@ -100,6 +142,24 @@ export default async function FinanceOrderSettlementDetailPage({
   const agency = metadata.agency as Record<string, any> | undefined;
   const shipper = metadata.shipper as Record<string, any> | undefined;
 
+  // TASK-B-410: 등록된 패키지 치수(화면 표시 전용) — 조회 실패는 로그만 남기고 빈 목록으로 둔다.
+  const { data: packageRows, error: packageError } = await supabase
+    .from('zen_order_packages')
+    .select('length, width, height')
+    .eq('order_id', orderId)
+    .order('created_at', { ascending: true });
+  if (packageError) {
+    logger.error('FinanceOrderSettlementDetailPage: package dimension lookup failed', packageError);
+  }
+  const packageDimensions = (packageRows ?? []).map((row: any) => ({
+    lengthCm: toNum(row.length),
+    widthCm: toNum(row.width),
+    heightCm: toNum(row.height),
+  }));
+
+  // TASK-B-410 보완: 스냅샷 breakdown.otherChargeItems(구형은 platform 직하)에서 항목 원가만 읽는다.
+  const otherChargeItems = extractOtherChargeItems(platform as Record<string, any> | undefined);
+
   const system: SystemValues | null = platform
     ? {
       actualWeightKg: toNum(platform.actualWeightKg),
@@ -107,6 +167,11 @@ export default async function FinanceOrderSettlementDetailPage({
       chargeableWeightKg: toNum(platform.chargeableWeightKg),
       billingWeightKg: toNum(platform.billingWeightKg),
       totalSellingPrice: toNum(platform.totalSellingPrice),
+      baseCostPriceKrw: toNum(platform.baseCostPrice),
+      fuelSurchargeCostKrw: toNum(platform.fuelSurchargeCostAmount),
+      surgeFeeCostKrw: toNum(platform.surgeFeeCostAmount),
+      otherChargeItems,
+      packageDimensions,
     }
     : null;
 
@@ -166,6 +231,7 @@ export default async function FinanceOrderSettlementDetailPage({
     upsProductCode: order.ups_product_code ?? null,
     recipientCountryCode: order.recipient_country_code ?? null,
     exchangeRate,
+    exchangeRates,
     legacyInvoiced: !legacyError && (legacyRows?.length ?? 0) > 0,
     system,
     revenueBaseline,

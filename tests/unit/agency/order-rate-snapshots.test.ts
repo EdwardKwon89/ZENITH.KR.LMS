@@ -178,6 +178,8 @@ describe('TC-P7-ORDER-SNAPSHOT-03: saveOrderRateSnapshot — DB 조회 + estimat
       incoterms: undefined,
       agencyOrgId: mockAgencyOrgId,
       shipperOrgId: profile.org_id,
+      // TASK-B-412: 등록 시점이 곧 규칙 판정일 (Ds_07 §5 기본안)
+      orderDate: expect.any(String),
     });
     expect(adminMocks.from).toHaveBeenCalledWith('zen_order_rate_snapshots');
     expect(adminMocks.insert).toHaveBeenCalledWith({
