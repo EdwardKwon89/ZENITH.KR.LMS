@@ -91,7 +91,7 @@ test.describe('E2E-26: UPS Invoice PDF 미리보기/다운로드 검증 (UAT-19)
 
     // 3. Create shipper test user and link to org
     console.log('Creating shipper user...');
-    let shipperUser = existingUsers.find((u: any) => u.email === SHIPPER_EMAIL);
+    const shipperUser = existingUsers.find((u: any) => u.email === SHIPPER_EMAIL);
     if (shipperUser) {
       await supabase.from('zen_profiles').delete().eq('email', SHIPPER_EMAIL);
       await supabase.auth.admin.deleteUser(shipperUser.id);

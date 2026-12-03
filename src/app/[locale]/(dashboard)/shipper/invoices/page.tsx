@@ -17,10 +17,6 @@ export default function ShipperInvoicesPage({ locale }: { locale: string }) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
   const fetchData = async () => {
     setLoading(true);
     try {
@@ -36,6 +32,10 @@ export default function ShipperInvoicesPage({ locale }: { locale: string }) {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
 
   const filteredInvoices = search.trim()
     ? invoices.filter((inv) => inv.invoice_no?.toLowerCase().includes(search.toLowerCase()))

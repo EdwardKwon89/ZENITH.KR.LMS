@@ -288,7 +288,7 @@ export default function AdminVocClient({ initialVocs, t }: AdminVocClientProps) 
                     </div>
                     <p className="text-[10px] text-slate-400 mt-3 ml-2 flex items-center gap-1">
                       <AlertCircle size={12} />
-                      답변 등록 시 VOC 상태가 자동으로 <span className="font-bold text-amber-500">'처리 중'</span>으로 변경됩니다.
+                      답변 등록 시 VOC 상태가 자동으로 <span className="font-bold text-amber-500">&apos;처리 중&apos;</span>으로 변경됩니다.
                     </p>
                   </div>
                 ) : (

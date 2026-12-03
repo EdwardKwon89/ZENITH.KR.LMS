@@ -13,8 +13,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/app/actions/corporate', () => mocks);
 
-vi.mock('@/components/ui/ZenUI', () => {
-  const React = require('react');
+vi.mock('@/components/ui/ZenUI', async () => {
+  const React = await import('react');
   return {
     ZenCard: ({ children }: any) => React.createElement('div', null, children),
     ZenButton: ({ children, ...props }: any) => React.createElement('button', props, children),
@@ -22,8 +22,8 @@ vi.mock('@/components/ui/ZenUI', () => {
   };
 });
 
-vi.mock('lucide-react', () => {
-  const React = require('react');
+vi.mock('lucide-react', async () => {
+  const React = await import('react');
   const Icon = ({ size, ...props }: any) => React.createElement('span', props);
   return {
     Building2: Icon,

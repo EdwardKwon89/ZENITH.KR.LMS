@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { mkdirSync } from 'fs';
 
 const SCREENSHOT_DIR = 'docs/99_Manual/E2E_27_Result';
 
@@ -10,7 +11,6 @@ const SUB_ADMIN_ROUTES = [
   { path: '/ko/address-book', label: 'address-book' },
 ];
 
-const { mkdirSync } = require('fs');
 mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
 test.describe('TASK-200: SUB_ADMIN 5개 경로 접근 회귀 테스트 — proxy.ts 화이트리스트 버그 재발 방지', () => {

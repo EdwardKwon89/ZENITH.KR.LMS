@@ -19,29 +19,8 @@ interface Port {
   country_code: string;
 }
 
-export default function BookingWizard() {
-  const [currentStep, setCurrentStep] = useState<Step>('route');
-  const [loading, setLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState({ origin: '', destination: '' });
-  const [ports, setPorts] = useState<Port[]>([]);
-  
-  // Fake data for demo until Supabase hooks are ready
-  useEffect(() => {
-    // In a real app, match with Database types
-    setPorts([
-      { code: 'ICN', name: 'Incheon International Airport', type: 'AIR', country_code: 'KR' },
-      { code: 'PUS', name: 'Busan Port', type: 'SEA', country_code: 'KR' },
-      { code: 'LAX', name: 'Los Angeles International Airport', type: 'AIR', country_code: 'US' },
-      { code: 'SHA', name: 'Shanghai Port', type: 'SEA', country_code: 'CN' }
-    ]);
-  }, []);
-
-  const handleNext = () => {
-    if (currentStep === 'route') setCurrentStep('cargo');
-    else if (currentStep === 'cargo') setCurrentStep('rates');
-  };
-
-  const ProgressHeader = () => (
+function ProgressHeader({ currentStep }: { currentStep: Step }) {
+  return (
     <div className="flex items-center justify-between mb-10 px-4">
       {[
         { id: 'route', label: 'Route', icon: MapPin },
@@ -70,6 +49,30 @@ export default function BookingWizard() {
       ))}
     </div>
   );
+}
+
+export default function BookingWizard() {
+  const [currentStep, setCurrentStep] = useState<Step>('route');
+  const [loading, setLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState({ origin: '', destination: '' });
+  const [ports, setPorts] = useState<Port[]>([]);
+  
+  // Fake data for demo until Supabase hooks are ready
+  useEffect(() => {
+    // In a real app, match with Database types
+    setPorts([
+      { code: 'ICN', name: 'Incheon International Airport', type: 'AIR', country_code: 'KR' },
+      { code: 'PUS', name: 'Busan Port', type: 'SEA', country_code: 'KR' },
+      { code: 'LAX', name: 'Los Angeles International Airport', type: 'AIR', country_code: 'US' },
+      { code: 'SHA', name: 'Shanghai Port', type: 'SEA', country_code: 'CN' }
+    ]);
+  }, []);
+
+  const handleNext = () => {
+    if (currentStep === 'route') setCurrentStep('cargo');
+    else if (currentStep === 'cargo') setCurrentStep('rates');
+  };
+
 
   return (
     <div className="w-full max-w-4xl mx-auto">
@@ -78,7 +81,7 @@ export default function BookingWizard() {
         <div className="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 bg-blue-500/10 rounded-full blur-[80px]" />
         <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-64 h-64 bg-indigo-500/10 rounded-full blur-[80px]" />
 
-        <ProgressHeader />
+        <ProgressHeader currentStep={currentStep} />
 
         {/* Step 1: Route Selection */}
         {currentStep === 'route' && (

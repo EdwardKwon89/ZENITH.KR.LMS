@@ -120,7 +120,7 @@ export default function PendingPage() {
               status === 'SUPPLEMENT_REQUIRED' ? 'bg-amber-50/50 border-amber-100' : 'bg-rose-50/50 border-rose-100'
             }`}>
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
-                Manager's Comment
+                Manager&apos;s Comment
               </span>
               <p className="text-slate-700 font-medium">
                 {comment}

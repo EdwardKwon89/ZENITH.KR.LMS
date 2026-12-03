@@ -36,10 +36,6 @@ export function FaqSection({ isAdmin = false }: { isAdmin?: boolean }) {
   const [isEditing, setIsEditing] = useState(false);
   const [currentFaq, setCurrentFaq] = useState<any>(null);
 
-  useEffect(() => {
-    loadFaqs();
-  }, []);
-
   const loadFaqs = async () => {
     setLoading(true);
     try {
@@ -51,6 +47,10 @@ export function FaqSection({ isAdmin = false }: { isAdmin?: boolean }) {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadFaqs();
+  }, []);
 
   const handleSave = async () => {
     if (!currentFaq.question || !currentFaq.answer || !currentFaq.category) return;

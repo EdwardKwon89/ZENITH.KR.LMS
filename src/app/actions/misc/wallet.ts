@@ -14,11 +14,12 @@ export async function getWalletBalance() {
   if (!profile?.org_id) throw new Error("조직 정보가 없습니다.");
 
   // 1. 지갑 조회
-  let { data: wallet, error } = await supabase
+  const { data: initialWallet, error } = await supabase
     .from('zen_wallet')
     .select('id, balance, currency')
     .eq('org_id', profile.org_id)
     .single();
+  let wallet = initialWallet;
 
   // 2. 지갑이 없으면 생성
   if (error && error.code === 'PGRST116') {
