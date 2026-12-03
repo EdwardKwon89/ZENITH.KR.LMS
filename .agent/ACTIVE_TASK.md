@@ -50,6 +50,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 <!-- GH_ISSUES_SYNC:START -->
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
+| [#1664](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1664) | [발견 이슈] 권한 설정 화면이 역할 경로를 통째로 대체 저장 — 카탈로그 미등재 경로 저장 시 소실 (TASK-B-417, R-18) | - | - | - | 미배정 | 2026-12-03 |
 | [#1663](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1663) | [Team B] TASK-B-418: 오더정산 화면 — 시스템 등록값 원화 고정 + UPS 청구서 값 화폐별 입력·원화 환산 표시 (설계 의견부터) | b | p2 | - | 미배정 | 2026-12-03 |
 | [#1662](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1662) | [발견 이슈] 화주 계열을 SHIPPER 1종으로만 판정하는 지점 전수 — 범위 밖 3건 (TASK-B-415, R-18) | - | - | - | 미배정 | 2026-12-03 |
 | [#1657](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1657) | [Team B] TASK-B-417: 화주 청구서 화면에 CORPORATE 역할 이용 허용 (EPIC #1364, 설계 의견부터) | b | p2 | in-progress | 미배정 | 2026-12-03 |
