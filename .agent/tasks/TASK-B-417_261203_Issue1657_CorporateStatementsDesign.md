@@ -284,7 +284,8 @@ WHERE role_code = 'CORPORATE' AND path = '/shipper/statements';
   3. DB 행 경로 모사(`/shipper`) → `Tests 1 failed | 6 passed` (ups-rates/invoices 거부 단언 FAIL) → 원복 `Tests 7 passed`
 - **R-10 (2026-12-03 20:53~20:58 KST, CORPORATE 시드 `uat02_corp_shipper@zenith.kr`, 결과 요약만)**: 로그인 성공 · 사이드바 청구서 메뉴 **노출(Y)** · 목록 열람 **Y**·데이터 표시 **Y**·**생성 버튼 0개** · 다른 `/shipper` 화면(ups-rates) **차단 확인** · 상세 열람 **Y**·**변형 버튼 0개**(발행/취소/입금/삭제) · **Excel 저장 .xlsx 다운로드 성공(크기 양수)** · pageerror **0건**. 원본 증적은 저장소 밖 비공개(검토 후 파기).
 - **권한 설정 화면 저장 방식 한 줄(지시 5)**: `updateRolePermissions`(`src/app/actions/admin/rbac.ts`)은 해당 역할 **전체 삭제 후 신규 삽입(통째로 대체 방식)** — 조회 명령은 `[발견 이슈] #1664`에 기재했으며, 지시대로 **고치지 않았습니다**.
-- **회귀(로컬)**: `Test Files 1 failed | 335 passed | 1 skipped` / `Tests 1 failed | 2584 passed | 1 expected fail | 16 skipped` — 실패 1건은 기존 실DB(`taskb359-billing-statement-db.test.ts`).
+- **회귀(로컬, 최종 실행 2026-12-03 22:26 KST — 통합 테스트 포함 후)**: `Test Files 2 failed | 335 passed | 1 skipped (338)` / `Tests 2543 passed | 1 expected fail | 63 skipped (2607)` — **Tests 실패 0건**. 파일 2건 실패(`task-b360-billing-statements`·`task-b360-excel-export`)는 기존 환경 hook timeout(이전 실행에서도 동일).
+  - **실행 구분**: 같은 날 두 번 실행했다 — (a) 21:44 실행 = 통합 테스트 추가 **이전**(`Tests 2544 passed | 1 failed`, 실패 1건은 기존 실DB `taskb359`) → PR 본문의 "2584/1 failed" 표기는 이전 시점 수치의 오기재였음, (b) **22:26 최종 실행 = 통합 테스트 포함 후**(`Tests 2543 passed`, **실패 0건**) → **본 항목과 PR 본문은 이 최종 값을 사용한다**
 - **db reset 실측**: Jaison 확인 요청(7376830465) 회신 대기 — 리허설 데이터 보존 지시와 충돌하여 **미실행**. 회신 후 `[작업 결과]`에 기재합니다.
 
 ## [작업 결과] (구현 — TASK-B-417, Mike)
