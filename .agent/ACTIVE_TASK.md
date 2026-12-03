@@ -50,6 +50,9 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 <!-- GH_ISSUES_SYNC:START -->
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
+| [#1672](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1672) | [IMP 제안] 화주 계열 역할 정의 단일 출처 정리 (SHIPPER_FAMILY_ROLES 대 shipper-invoices 4역할) | - | - | - | 미배정 | 2026-12-03 |
+| [#1671](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1671) | [IMP 제안] 배포 체크리스트에 첫 SHXK 전송의 화폐 수용 확인 항목 추가 (Doc 211) | - | - | - | 미배정 | 2026-12-03 |
+| [#1670](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1670) | [IMP 제안] SHXK 전송 전 발신인 우편번호 사전검증 (#1560 병합 여부 검토 요청) | - | - | - | 미배정 | 2026-12-03 |
 | [#1668](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1668) | [Team B] TASK-B-419: 오더 상세 정산 확정 섹션 다크 모드 글자 대비 개선 (시연 전) | b | p1 | review | 미배정 | 2026-12-03 |
 | [#1664](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1664) | [발견 이슈] 권한 설정 화면이 역할 경로를 통째로 대체 저장 — 카탈로그 미등재 경로 저장 시 소실 (TASK-B-417, R-18) | - | - | - | 미배정 | 2026-12-03 |
 | [#1663](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1663) | [Team B] TASK-B-418: 오더정산 화면 — 시스템 등록값 원화 고정 + UPS 청구서 값 화폐별 입력·원화 환산 표시 (설계 의견부터) | b | p1 | review | 미배정 | 2026-12-03 |
