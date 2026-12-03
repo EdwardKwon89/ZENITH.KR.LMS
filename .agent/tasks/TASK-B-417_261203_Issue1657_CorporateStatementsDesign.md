@@ -282,20 +282,26 @@ WHERE role_code = 'CORPORATE' AND path = '/shipper/statements';
   1. `shipper.roles`에서 CORPORATE 제거 → `Tests 2 failed | 5 passed` → 원복 `Tests 7 passed`
   2. `permission`을 `/shipper`로 복원 → `Tests 2 failed | 5 passed` → 원복 `Tests 7 passed`
   3. DB 행 경로 모사(`/shipper`) → `Tests 1 failed | 6 passed` (ups-rates/invoices 거부 단언 FAIL) → 원복 `Tests 7 passed`
-- **R-10 (2026-12-03 20:53~20:58 KST, CORPORATE 시드 `uat02_corp_shipper@zenith.kr`, 결과 요약만)**: 로그인 성공 · 사이드바 청구서 메뉴 **노출(Y)** · 목록 열람 **Y**·데이터 표시 **Y**·**생성 버튼 0개** · 다른 `/shipper` 화면(ups-rates) **차단 확인** · 상세 열람 **Y**·**변형 버튼 0개**(발행/취소/입금/삭제) · **Excel 저장 .xlsx 다운로드 성공(크기 양수)** · pageerror **0건**. 원본 증적은 저장소 밖 비공개(검토 후 파기).
+- **R-10 (2026-12-03 20:53~20:58 KST, CORPORATE 시드 계정(시드 스크립트 참조 — 값은 문서에 기재하지 않음), 결과 요약만)**: 로그인 성공 · 사이드바 청구서 메뉴 **노출(Y)** · 목록 열람 **Y**·데이터 표시 **Y**·**생성 버튼 0개** · 다른 `/shipper` 화면(ups-rates) **차단 확인** · 상세 열람 **Y**·**변형 버튼 0개**(발행/취소/입금/삭제) · **Excel 저장 .xlsx 다운로드 성공(크기 양수)** · pageerror **0건**. 원본 증적은 저장소 밖 비공개(검토 후 파기).
+- **R-10 사이드바 DB 반영·롤백 한 줄(Jaison 지시 5)**: R-10은 **DB 변경 없이** 코드 기본값만으로 확인했다(마이그레이션은 로컬 격리 인스턴스에서만 적용·정리, 기존 인스턴스 미반영) — 롤백할 행이 없다.
 - **권한 설정 화면 저장 방식 한 줄(지시 5)**: `updateRolePermissions`(`src/app/actions/admin/rbac.ts`)은 해당 역할 **전체 삭제 후 신규 삽입(통째로 대체 방식)** — 조회 명령은 `[발견 이슈] #1664`에 기재했으며, 지시대로 **고치지 않았습니다**.
 - **회귀(로컬, 최종 실행 2026-12-03 22:26 KST — 통합 테스트 포함 후)**: `Test Files 2 failed | 335 passed | 1 skipped (338)` / `Tests 2543 passed | 1 expected fail | 63 skipped (2607)` — **Tests 실패 0건**. 파일 2건 실패(`task-b360-billing-statements`·`task-b360-excel-export`)는 기존 환경 hook timeout(이전 실행에서도 동일).
   - **실행 구분**: 같은 날 두 번 실행했다 — (a) 21:44 실행 = 통합 테스트 추가 **이전**(`Tests 2544 passed | 1 failed`, 실패 1건은 기존 실DB `taskb359`) → PR 본문의 "2584/1 failed" 표기는 이전 시점 수치의 오기재였음, (b) **22:26 최종 실행 = 통합 테스트 포함 후**(`Tests 2543 passed`, **실패 0건**) → **본 항목과 PR 본문은 이 최종 값을 사용한다**
-- **db reset 실측**: Jaison 확인 요청(7376830465) 회신 대기 — 리허설 데이터 보존 지시와 충돌하여 **미실행**. 회신 후 `[작업 결과]`에 기재합니다.
+- **db reset 실측**: Jaison 회신(격리 인스턴스 지시)에 따라 **격리 인스턴스에서 실행·성공** — 상세는 `[작업 결과]`에 기재(이전 "미실행" 기록은 회신 전 시점, **구 기록은 이 줄로 대체**).
 
 ## [작업 결과] (구현 — TASK-B-417, Mike)
 
+- **정정 코드 커밋**: `a66dc0896` (Aiden R-01 정정 — 카탈로그 등재 + 실제 상수 단언 교체 + regression-items)
 - **코드 커밋**: `f0fa2b95c`(코드 2파일+마이그레이션+단위 테스트 2+regression-items+Ds-11) → `6f304211a`(통합 테스트 추가) — 문서 커밋과 분리
-- **완료 시각**: `2026-12-03 22:27 KST`
+- **완료 시각**: `2026-12-03 23:17 KST`
 - **통합 테스트(설계 §6 #4) 완료**: `tests/integration/task-b417-corporate-statements.test.ts` **5/5 통과** — 자기 조직 ISSUED·CLOSED 포함 / DRAFT 비노출 / 타 조직 비노출 / 타 상세는 기존 화주 화면과 동일 응답 형태(비노출) / 자기 상세 정상.
   - 실측 중 확인한 스키마 제약(구현 반영): `billed_key` GENERATED 미포함 · `tier`는 `AGENCY_TO_SHIPPER`(허용 3값) · `issued_at`(ISSUED/CLOSED) · `paid_amount = total_amount`(CLOSED) · `statement_no` 형식 `ST-YYYYMM-NN-SSSS`.
   - **RLS 구조 확인**: `issuer_org_id`를 자기 org로 두면 `bill_stmt_select_issuer` 정책이 발동해 DRAFT까지 보인다 — 실제 청구서는 플랫폼/대리점이 발행하므로 **PLATFORM org을 발행자로 지정**해 현실과 일치시켰다(설계 §6 #4 전제 충족).
   - 잔여 정리: 실행 전 `ST-202612-01-%` 전체 삭제(상태 트리거 일시 비활성) — 실행마다 랜덤 RUN으로 email·번호 충돌 방지.
+- **Aiden R-01 정정 반영 (2026-12-03 23:1x)**:
+  - 필수 1: R-10 항목의 시드 계정 식별자 제거 → "CORPORATE 시드 계정(시드 스크립트 참조)" — **이메일 형식 문자열 0건**(`grep` 건수)
+  - 필수 2: `ALL_RESOURCE_PATHS`에 `{ path: '/shipper/statements', label: '청구서 (월 차수)' }` **1줄 등재** + 테스트의 항상 참인 단언을 **실제 `ALL_RESOURCE_PATHS` import 단언**으로 교체(TC 1건). **되돌리기 실실행**: 1줄 제거 → `Tests 1 failed | 6 passed`(FAIL) → 원복 → `Tests 7 passed`(PASS)
+  - 회귀: 교체 후 관련 단위 7건 통과
 - **격리 인스턴스 실측 (Jaison 회신 지시 2·3 그대로)**:
   - 기존 인스턴스(`ZENITH_LMS_001`) **미접근** — `db reset`·`--fix`·프로젝트 미지정 `stop` 전부 미수행
   - 격리 인스턴스 `ZENITH_LMS_417_ISO`: `config.toml` 프로젝트 ID·전 포트(54321/54322/54320/54329/54323/54324/54327/8083)를 로컬에서만 변경 → `supabase start --exclude storage,imgproxy,vector,logflare --ignore-health-check`(storage·vector unhealthy 대응) → **`supabase db reset` 처음부터 적용 성공**(마이그레이션 `20261203202219` 포함 전부 적용) → **같은 마이그레이션 두 번째 psql 적용 exit 0, 행 변화 없음(대상 행 1건 / CORPORATE 전체 9건 → 1·9로 동일 = 무변화 일치)**
