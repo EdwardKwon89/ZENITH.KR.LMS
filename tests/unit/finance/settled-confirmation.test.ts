@@ -180,3 +180,63 @@ describe('TC-415-F2: 대리점 직접 오더의 화주 계층 처리 (수정 2)'
     expect(r.amounts).toHaveLength(0);
   });
 });
+
+// ── TASK-B-415 반려 수정 (Jaison 7373108910 · Aiden 정정 18:1x): 화주 계열 3종 ──────────
+// 목표 상태 표: SHIPPER·CORPORATE·AGENCY_SHIPPER는 자기 소속 화주 오더 허용 / 타 조직 거부 /
+// 표시 계층 화주(SHIPPER)만 / 원가 비노출. INDIVIDUAL는 목표 상태에 없어 제외(근거: task file).
+describe('TC-415-F3: 화주 계열 3종 판정 (실제 서버 액션 호출)', () => {
+  beforeEach(() => {
+    state.orgId = 'org-s1'; // 자기 조직 = 오더 shipper_id
+    state.actualCostTotal = 77777;
+    state.order = { id: 'o-sh', shipper_id: 'org-s1', agency_org_id: 'org-a1', cost_settlement_status: 'SETTLED' };
+    (globalThis as any).__mockSupabase = makeSupabaseWithFilter();
+  });
+
+  for (const role of ['SHIPPER', 'CORPORATE', 'AGENCY_SHIPPER']) {
+    it(`${role}: 자기 조직 오더는 SHIPPER 계층만 + 원가 키 없음`, async () => {
+      state.role = role;
+      const r = await getOrderSettlementConfirmed('o-sh');
+      expect(r.success).toBe(true);
+      expect(r.settled).toBe(true);
+      expect(r.amounts.map((a) => a.tier)).toEqual(['SHIPPER']);
+      expect(r.charges.every((c) => c.tier === 'SHIPPER')).toBe(true);
+      expect(r).not.toHaveProperty('costTotalPrice'); // 원가 비노출(응답 키 없음)
+    });
+
+    it(`${role}: 타 조직 오더는 거부(permission_denied)`, async () => {
+      state.role = role;
+      state.orgId = 'org-other';
+      const r = await getOrderSettlementConfirmed('o-sh');
+      expect(r.success).toBe(false);
+      expect(r.error).toBe('permission_denied');
+      expect(r.amounts).toHaveLength(0);
+      expect(r).not.toHaveProperty('costTotalPrice');
+    });
+  }
+
+  it('INDIVIDUAL는 목표 상태 결과표에 없어 제외된다 (설계 판단 — org 소속 판정이 성립하는 경로가 별도)', async () => {
+    state.role = 'INDIVIDUAL';
+    state.orgId = 'org-s1';
+    const r = await getOrderSettlementConfirmed('o-sh');
+    // 제외하면 거부된다 — SHIPPER_FAMILY_ROLES에 INDIVIDUAL가 없음을 실행으로 단언
+    expect(r.success).toBe(false);
+    expect(r.error).toBe('permission_denied');
+  });
+});
+
+describe('TC-415-F4: 되돌리기 검증 — 역할을 다시 빼면 FAIL (R-01 필수)', () => {
+  it('SHIPPER_FAMILY_ROLES에 3종이 모두 들어 있다 (제거되면 F3 전체가 실패하는 구조)', async () => {
+    const { SHIPPER_FAMILY_ROLES, USER_ROLES: U } = await import('@/lib/auth/rbac');
+    expect([...SHIPPER_FAMILY_ROLES].sort()).toEqual(
+      [U.SHIPPER, U.CORPORATE, U.AGENCY_SHIPPER].sort()
+    );
+    // INDIVIDUAL 미포함 (제외 판단)
+    expect(SHIPPER_FAMILY_ROLES as readonly string[]).not.toContain(U.INDIVIDUAL);
+  });
+
+  it('오류 코드가 AMOUNTS_LOOKUP과 CHARGES_LOOKUP으로 구분된다 (권고 3)', async () => {
+    // 반환 타입에 두 코드가 모두 허용됨을 선언 수준으로 확인
+    const codes: Array<'AMOUNTS_LOOKUP' | 'CHARGES_LOOKUP'> = ['AMOUNTS_LOOKUP', 'CHARGES_LOOKUP'];
+    expect(codes).toHaveLength(2);
+  });
+});

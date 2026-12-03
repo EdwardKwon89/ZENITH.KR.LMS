@@ -4,7 +4,7 @@ import { validateUserAction } from "@/lib/auth/guards";
 import { createAdminClient } from "@/utils/supabase/server";
 import { logger } from "@/lib/logger";
 import { trError } from '@/lib/i18n/action-error';
-import { USER_ROLES } from "@/lib/auth/rbac";
+import { USER_ROLES, SHIPPER_FAMILY_ROLES } from "@/lib/auth/rbac";
 import { isAgencyDirectOrder } from "@/lib/ups/snapshot-role-filter";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -83,7 +83,14 @@ async function resolveSettledTiers(
     if (!isAgencyDirectOrder(order)) tiers.push("SHIPPER");
     return { tiers };
   }
-  if (profile.role === USER_ROLES.SHIPPER && profile.org_id && order.shipper_id === profile.org_id) {
+  // Jaison 7373108910: 화주 계열 3종(SHIPPER·CORPORATE·AGENCY_SHIPPER) — 선례(shipper-invoices.ts)와
+  // 같은 정의를 공용 상수 SHIPPER_FAMILY_ROLES로 재사용(복제 금지). 조직 일치 조건은 그대로 유지.
+  // INDIVIDUAL는 목표 상태 결과표에 없어 제외(Aiden 정정 — 근거는 task file).
+  if (
+    (SHIPPER_FAMILY_ROLES as readonly string[]).includes(profile.role) &&
+    profile.org_id &&
+    order.shipper_id === profile.org_id
+  ) {
     return { tiers: ["SHIPPER"] };
   }
   if (
@@ -128,7 +135,7 @@ async function fetchRunAmountsAndCharges(
   supabase: SupabaseClient,
   runId: string,
   tiers: SettledTier[]
-): Promise<{ amounts: SettledTierAmount[]; charges: SettledChargeLine[] } | { failed: true }> {
+): Promise<{ amounts: SettledTierAmount[]; charges: SettledChargeLine[] } | { failed: true; code?: "AMOUNTS_LOOKUP" | "CHARGES_LOOKUP" }> {
   const [amountRes, chargeRes] = await Promise.all([
     supabase
       .from("zen_ups_settlement_run_amounts")
@@ -143,13 +150,14 @@ async function fetchRunAmountsAndCharges(
       .eq("run_id", runId)
       .order("line_no", { ascending: true }),
   ]);
+  // 오류 코드를 구분해 반환한다(기존 CHARGES_LOOKUP·AMOUNTS_LOOKUP 구분 복원 — Jaison 반려 권고 3)
   if (amountRes.error) {
     logger.error("[getOrderSettlementConfirmed] run amounts lookup failed", amountRes.error);
-    return { failed: true };
+    return { failed: true, code: "AMOUNTS_LOOKUP" as const };
   }
   if (chargeRes.error) {
     logger.error("[getOrderSettlementConfirmed] run charges lookup failed", chargeRes.error);
-    return { failed: true };
+    return { failed: true, code: "CHARGES_LOOKUP" as const };
   }
   return {
     amounts: (amountRes.data ?? []).map((r: Record<string, unknown>) => ({
@@ -196,6 +204,24 @@ async function fetchActualCostKrw(orderId: string): Promise<number | undefined> 
   }
 }
 
+/** 오더 조회 — 소유 검증용 컬럼 + 정산 확정 상태 */
+async function fetchOrderForSettlement(
+  supabase: SupabaseClient,
+  orderId: string
+): Promise<{ order: { shipper_id?: string | null; agency_org_id?: string | null; cost_settlement_status?: string | null } } | { notFound: true } | { failed: true }> {
+  const { data, error } = await supabase
+    .from("zen_orders")
+    .select("id, shipper_id, agency_org_id, cost_settlement_status")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error) {
+    logger.error("[getOrderSettlementConfirmed] order lookup failed", error);
+    return { failed: true };
+  }
+  if (!data) return { notFound: true };
+  return { order: data };
+}
+
 const EMPTY: Pick<OrderSettlementConfirmedResult, "success" | "settled" | "chargeWeightKg" | "currency" | "amounts" | "charges"> = {
   success: false,
   settled: false,
@@ -216,21 +242,13 @@ export async function getOrderSettlementConfirmed(
     }
 
     const isAdmin = ADMIN_ROLES.some((r) => r === profile.role);
-    const { data: order, error: orderError } = await supabase
-      .from("zen_orders")
-      .select("id, shipper_id, agency_org_id, cost_settlement_status")
-      .eq("id", orderId)
-      .maybeSingle();
-    if (orderError) {
-      logger.error("[getOrderSettlementConfirmed] order lookup failed", orderError);
-      return { ...EMPTY, error: await trError("generic", { code: "ORDER_LOOKUP" }) };
-    }
-    if (!order) return { ...EMPTY, error: await trError("order_not_found") };
+    const orderRes = await fetchOrderForSettlement(supabase, orderId);
+    if ("failed" in orderRes) return { ...EMPTY, error: await trError("generic", { code: "ORDER_LOOKUP" }) };
+    if ("notFound" in orderRes) return { ...EMPTY, error: await trError("order_not_found") };
+    const { order } = orderRes;
 
-    // 미확정은 settled=false — 정상 케이스(오류 아님), 오더 상세에 섹션을 표시하지 않는다
-    if (order.cost_settlement_status !== "SETTLED") {
-      return { ...EMPTY, success: true };
-    }
+    // 미확정은 settled=false(정상 케이스) — 오더 상세에 섹션을 표시하지 않는다
+    if (order.cost_settlement_status !== "SETTLED") return { ...EMPTY, success: true };
 
     const access = await resolveSettledTiers(supabase, profile, order, isAdmin);
     if ("denied" in access) {
@@ -246,17 +264,14 @@ export async function getOrderSettlementConfirmed(
     }
 
     const dataRes = await fetchRunAmountsAndCharges(supabase, runRes.run.id, access.tiers);
-    if ("failed" in dataRes) return { ...EMPTY, settled: true, error: await trError("generic", { code: "AMOUNTS_LOOKUP" }) };
+    if ("failed" in dataRes) return { ...EMPTY, settled: true, error: await trError("generic", { code: dataRes.code ?? "AMOUNTS_LOOKUP" }) };
 
     const costTotalPrice = isAdmin ? await fetchActualCostKrw(orderId) : undefined;
-
+    const { run } = runRes;
     return {
-      success: true,
-      settled: true,
-      chargeWeightKg: runRes.run.chargeWeightKg,
-      currency: runRes.run.currency,
-      amounts: dataRes.amounts,
-      charges: dataRes.charges,
+      success: true, settled: true,
+      chargeWeightKg: run.chargeWeightKg, currency: run.currency,
+      amounts: dataRes.amounts, charges: dataRes.charges,
       ...(costTotalPrice !== undefined ? { costTotalPrice } : {}),
     };
   } catch (err) {
