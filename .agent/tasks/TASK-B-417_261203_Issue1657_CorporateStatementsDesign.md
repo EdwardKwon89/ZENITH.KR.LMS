@@ -264,3 +264,43 @@ WHERE role_code = 'CORPORATE' AND path = '/shipper/statements';
 2. **권한 설정 UI 카탈로그 미등재** — `ALL_RESOURCE_PATHS`(`src/lib/auth/rbac.ts:128-154`)에 `/shipper/statements`가 없습니다. 관리자 권한 설정 UI에서 이 경로를 항목으로 다루려면 별도 반영이 필요하며, 이번 목표 동작(코드 가드+DB 행)에는 영향이 없습니다. Aiden 후속 판단 사항입니다.
 3. **페이지 가드 회귀 테스트 부재** — `rg -n 'guardStatementRoute|STATEMENT_ROUTES|page-helpers' tests` → 0건. 구현 PR에서 신규 단위 테스트로 보강해야 합니다.
 4. **레거시 화면 분리** — `/shipper/invoices`는 별도 서버 액션(`src/app/actions/finance/shipper-invoices.ts`)의 자체 역할 목록으로 동작하며 이번 설계 범위 밖입니다. 변경하지 않습니다.
+
+## [구현] (Mike — 담당 변경 Baker → Mike, 2026-12-03 20:18 KST)
+
+> 기존 설계 기록은 삭제하지 않았습니다(`git diff`로 삭제 줄 0건 확인).
+
+- **담당 변경 근거**: Jaison 코멘트(2026-12-03 20:2x) — JSJung 결정. Baker 착수(20:07) 후 인계.
+- **WIP 재사용 판단**: Baker의 인수인계 코멘트 미게시 + **원격 브랜치 `feature/teamb-task-b417-corporate-statements-impl` 0건**(`git ls-remote` 20:18/20:27 조회) → 재사용 불가 → 지시대로 **새 브랜치** `feature/teamb-task-b417-corporate-statements-impl-mike` (base `origin/TeamB_Dev` `a891937ce` — "a891937ce 이후" 충족). Baker 워크트리는 삭제하지 않음(지시).
+- **산출 파일**:
+  - 코드: `src/components/finance/statements/page-helpers.ts` (`shipper.roles`에 CORPORATE 추가 + `permission`을 `/shipper/statements`로 한정) · `src/lib/auth/rbac.ts` (`STATIC_PERMISSIONS[CORPORATE]`에 `/shipper/statements` 추가 — 다른 `/shipper` 경로는 추가 안 함)
+  - 마이그레이션: `supabase/migrations/20261203202219_task_b417_corporate_statement_permission.sql` (조건부 `DO $$` 블록 — 허용 행 보유 환경에서만 1행, `ON CONFLICT (role_code, path) DO UPDATE SET is_allowed = true`. 롤백 2종은 파일 상단 주석에 기재. `ls supabase/migrations | grep -c '^20261203'` → 0건 충돌 확인)
+  - 테스트: `tests/unit/auth/task-b417-corporate-statement-permissions.test.ts` (TC-417-1·2) · `tests/unit/finance/task-b417-corporate-mutation-denied.test.ts` (TC-417-3)
+  - 회귀: `docs/08_Self_Audit/Checklists/regression-items/TASK-B-417_Issue1657_corporate-statements.md` — `npm run check:lrtm` **OK**
+  - Ds-11: `Ds_11_04_Finance_Settlement.md` §4.3에 이용 역할 한 줄 보강(R-12)
+- **단위 테스트**: **12건 통과** (TC-417-1 5건 · TC-417-2 2건 · TC-417-3 5건)
+- **되돌리기 3종 실실행 (FAIL → 원복 PASS 출력)**:
+  1. `shipper.roles`에서 CORPORATE 제거 → `Tests 2 failed | 5 passed` → 원복 `Tests 7 passed`
+  2. `permission`을 `/shipper`로 복원 → `Tests 2 failed | 5 passed` → 원복 `Tests 7 passed`
+  3. DB 행 경로 모사(`/shipper`) → `Tests 1 failed | 6 passed` (ups-rates/invoices 거부 단언 FAIL) → 원복 `Tests 7 passed`
+- **R-10 (2026-12-03 20:53~20:58 KST, CORPORATE 시드 `uat02_corp_shipper@zenith.kr`, 결과 요약만)**: 로그인 성공 · 사이드바 청구서 메뉴 **노출(Y)** · 목록 열람 **Y**·데이터 표시 **Y**·**생성 버튼 0개** · 다른 `/shipper` 화면(ups-rates) **차단 확인** · 상세 열람 **Y**·**변형 버튼 0개**(발행/취소/입금/삭제) · **Excel 저장 .xlsx 다운로드 성공(크기 양수)** · pageerror **0건**. 원본 증적은 저장소 밖 비공개(검토 후 파기).
+- **권한 설정 화면 저장 방식 한 줄(지시 5)**: `updateRolePermissions`(`src/app/actions/admin/rbac.ts`)은 해당 역할 **전체 삭제 후 신규 삽입(통째로 대체 방식)** — 조회 명령은 `[발견 이슈] #1664`에 기재했으며, 지시대로 **고치지 않았습니다**.
+- **회귀(로컬)**: `Test Files 1 failed | 335 passed | 1 skipped` / `Tests 1 failed | 2584 passed | 1 expected fail | 16 skipped` — 실패 1건은 기존 실DB(`taskb359-billing-statement-db.test.ts`).
+- **db reset 실측**: Jaison 확인 요청(7376830465) 회신 대기 — 리허설 데이터 보존 지시와 충돌하여 **미실행**. 회신 후 `[작업 결과]`에 기재합니다.
+
+## [작업 결과] (구현 — TASK-B-417, Mike)
+
+- **코드 커밋**: `f0fa2b95c`(코드 2파일+마이그레이션+단위 테스트 2+regression-items+Ds-11) → `6f304211a`(통합 테스트 추가) — 문서 커밋과 분리
+- **완료 시각**: `2026-12-03 22:27 KST`
+- **통합 테스트(설계 §6 #4) 완료**: `tests/integration/task-b417-corporate-statements.test.ts` **5/5 통과** — 자기 조직 ISSUED·CLOSED 포함 / DRAFT 비노출 / 타 조직 비노출 / 타 상세는 기존 화주 화면과 동일 응답 형태(비노출) / 자기 상세 정상.
+  - 실측 중 확인한 스키마 제약(구현 반영): `billed_key` GENERATED 미포함 · `tier`는 `AGENCY_TO_SHIPPER`(허용 3값) · `issued_at`(ISSUED/CLOSED) · `paid_amount = total_amount`(CLOSED) · `statement_no` 형식 `ST-YYYYMM-NN-SSSS`.
+  - **RLS 구조 확인**: `issuer_org_id`를 자기 org로 두면 `bill_stmt_select_issuer` 정책이 발동해 DRAFT까지 보인다 — 실제 청구서는 플랫폼/대리점이 발행하므로 **PLATFORM org을 발행자로 지정**해 현실과 일치시켰다(설계 §6 #4 전제 충족).
+  - 잔여 정리: 실행 전 `ST-202612-01-%` 전체 삭제(상태 트리거 일시 비활성) — 실행마다 랜덤 RUN으로 email·번호 충돌 방지.
+- **격리 인스턴스 실측 (Jaison 회신 지시 2·3 그대로)**:
+  - 기존 인스턴스(`ZENITH_LMS_001`) **미접근** — `db reset`·`--fix`·프로젝트 미지정 `stop` 전부 미수행
+  - 격리 인스턴스 `ZENITH_LMS_417_ISO`: `config.toml` 프로젝트 ID·전 포트(54321/54322/54320/54329/54323/54324/54327/8083)를 로컬에서만 변경 → `supabase start --exclude storage,imgproxy,vector,logflare --ignore-health-check`(storage·vector unhealthy 대응) → **`supabase db reset` 처음부터 적용 성공**(마이그레이션 `20261203202219` 포함 전부 적용) → **같은 마이그레이션 두 번째 psql 적용 exit 0, 행 변화 없음(대상 행 1건 / CORPORATE 전체 9건 → 1·9로 동일 = 무변화 일치)**
+  - 격리 인스턴스만 `supabase stop` → `git checkout supabase/config.toml` 원복(**잔재 0**, `git diff --stat`에 `config.toml` 없음 — 커밋하지 않음)
+  - **전후 증명**: 시작 전·종료 후 기존 컨테이너 **12개 계속 실행**, 기존 DB 오더 행 수 **동일**(값 미기재)
+  - storage·vector unhealthy는 격리 인스턴스의 헬스체크 문제로 `--exclude`/`--ignore-health-check`로 우회 — **db reset(마이그레이션 적용)에는 영향 없음**(postgres 정상 응답 확인)
+- **Baker WIP 줄 단위 대조 (읽기 전용)**: Baker 워크트리(`ZENITH_LMS-worktrees/baker`)의 미커밋 3파일과 비교 — **SQL 본문 완전 동일(diff 없음)**, 코드 2파일도 **핵심 변경 동일(permission 한정 + CORPORATE 추가 + STATIC_PERMISSIONS 추가), 차이는 Mike의 주석만** → 양쪽 다 설계 §1-1·§1-2와 일치, 채택은 Mike 구현(주석 포함)으로 진행(교차 검증 완료)
+- **회귀(로컬)**: `Test Files 1 failed | 335 passed | 1 skipped (337)` / `Tests 1 failed | 2584 passed | 1 expected fail | 16 skipped (2602)` — 실패 1건은 기존 실DB `tests/unit/migrations/taskb359-billing-statement-db.test.ts`
+- **R-21**: `branch` A=0 / B=0
