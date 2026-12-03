@@ -281,7 +281,7 @@ interface SettlementCostLine {
 
 | 항목 | 결과 |
 |:--|:--|
-| 전체 회귀(`npm run test:regression`) | `2 failed | 333 passed | 1 skipped`(336 files) / **2538 passed**·0 failed tests·1 expected fail·63 skipped. 파일 실패 2건은 **기준 브랜치(a891937ce)에서도 같은 현상이 나타나는 `task-b360-*` 통합 테스트의 beforeAll 10초 타임아웃(로컬 컨테이너 호출 지연) — 이번 변경과 무관 |
+| 전체 회귀(`npm run test:regression`) | `2 failed | 334 passed | 1 skipped`(337 files) / **2544 passed**, 테스트 실패 0건. 파일 실패 2건은 기준 브랜치에서도 같은 현상인 `task-b360-*` beforeAll 타임아웃(로컬 지연). **CI(head `3cf2c58f0`) 8/8 pass가 최종 기준** |
 | 신규 단위 테스트 | `task-b418-settlement-display.test.ts` 5/5 · `settlement-build.test.ts` 표시 2건 포함 10/10 |
 | 컴포넌트 | `order-settlement-detail.test.tsx` 21/21(시스템 KRW 고정·행별 원화·순서·환율없음·이력 없음) |
 | 통합(실DB) | `task-b381-ups-settlement-actions.test.ts` 14/14(미리보기 부분 성공·저장 차단 분리) |
@@ -314,7 +314,7 @@ interface SettlementCostLine {
 |:--|:--|
 | 코드 커밋 | **`807e013bf`** — 20파일(코드 8·테스트 4·번역 4·Ds-11 2·시드 1·회귀 문서 1) |
 | 구현 완료 시각 | 2026-12-03 22:1x KST |
-| 전체 회귀 | `2 failed | 333 passed | 1 skipped`(336 files) / **2538 passed**·0 failed tests. 파일 실패 2건은 **기준 브랜치(`a891937ce`)에서도 같은 현상이 나타나는 `task-b360-*` beforeAll 10초 타임아웃(로컬 컨테이너 호출 지연) — 변경 무관 |
+| 전체 회귀 | `2 failed | 334 passed | 1 skipped`(337 files) / **2544 passed**, 테스트 실패 0건. 파일 실패 2건은 기준 브랜치에서도 같은 현상인 `task-b360-*` beforeAll 타임아웃(로컬 지연). **CI(head `3cf2c58f0`) 8/8 pass가 최종 기준** |
 | `tsc`(src) | 오류 0건 |
 | `check:ds11` | OK |
 | `check:lrtm` | ⚠ 기존 미등재 1건(TASK-B-415 병합분, 변경 무관). 본 Task 파일 등재 완료 |
@@ -351,7 +351,7 @@ interface SettlementCostLine {
 |:--|:--|
 | 컴포넌트 | 23/23 통과(신규 2건 포함) |
 | 통합(실DB) | 15/15 통과(확정 차단 1건 포함) |
-| 전체 회귀 | `1 failed | 334 passed | 1 skipped`(336 files) / **2560 passed**, 테스트 실패 0건. 파일 실패 1건은 기준 브랜치에서도 같은 현상인 `task-b360-billing-statements` beforeAll 타임아웃 |
+| 전체 회귀 | (최종 수치는 아래 [정정]과 동일 — 2544 passed·0 failed tests, CI 8/8 pass) |
 | `tsc`(src) | 0건 |
 | R-21 | branch **A=0 / B=0** |
 
@@ -387,4 +387,4 @@ interface SettlementCostLine {
 
 ### 수치 통일
 
-- 전체 회귀(이 PR 최종): `1 failed | 334 passed | 1 skipped`(files) / **2560 passed**, 테스트 실패 0건. 파일 실패 1건은 기준 브랜치에서도 같은 현상인 `task-b360-*` beforeAll 타임아웃.
+- 전체 회귀(이 PR 최종): `2 failed | 334 passed | 1 skipped`(337 files) / **2544 passed**, 테스트 실패 0건. 파일 실패 2건은 기준 브랜치에서도 같은 현상인 `task-b360-*` beforeAll 타임아웃(로컬 지연). **CI(head `3cf2c58f0`) 8/8 pass가 최종 기준**.
