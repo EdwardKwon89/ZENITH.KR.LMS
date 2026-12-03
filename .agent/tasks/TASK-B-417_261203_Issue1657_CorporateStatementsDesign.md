@@ -45,8 +45,13 @@
 - [x] 5. 영향 화면 전수 목록 + 역할별 목표 허용/거부 결과표(변경 후만) — §4·§5
 - [x] 6. 검증 계획(다른 화면 역할 불변 확인, 거부 케이스 단언, 필터 제거 시 FAIL 되돌리기) — §6
 - [x] 7. R-20 GitNexus 시도·staleness 기재 — §8 (도구 미가용, 전수 검색 대체)
-- [x] 8. R-21 `text` A=0, 커밋 해시 실제값 기재, task file 상태 🔔 전환 — A=0 / B=2(마이그레이션 파일명 인용 2줄, 문맥 확인), `c5ddc2ea1`
+- [x] 8. R-21 `text` A=0, 커밋 해시 실제값 기재, task file 상태 🔔 전환 — 초판 A=0 / B=2(파일명 인용 2줄) → 수정 후 **A=0 / B=0**, `c5ddc2ea1`
 - [x] 9. `check-R17-DoD` ❌ 0건, PR 생성(base `TeamB_Dev`, `Refs #1657`), `status:draft` — PR [#1660](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1660) 생성, Issue 라벨 `status:draft` 전환(설계 확정 대기)
+- [x] 10. Jaison 수정 요청 1 — 마이그레이션 선행 조건·안전 형태·롤백 명시 (§1-2)
+- [x] 11. Jaison 수정 요청 2 — `ON CONFLICT` 설계 판단 명시 (§1-2)
+- [x] 12. Jaison 수정 요청 3 — R-21 §2 축약 + `r21 text` 재점검: **A=0 / B=0** (§1·§2·§3·§5·§7·§9, [작업 결과])
+- [x] 13. Jaison 권고 4 — 타 조직 상세 응답 형태 전제 명시 (§6 #4)
+- [ ] 14. 수정 반영 커밋 head를 PR 코멘트로 회신 — 커밋·푸시 직후 갱신
 
 ## [설계 의견]
 
@@ -54,59 +59,92 @@
 
 ### 1. 권장안 — 청구서 경로만 세분 부여
 
-CORPORATE에는 `/shipper`가 아니라 **`/shipper/statements`** 경로를 부여합니다. 목록(`/shipper/statements`)과 상세(`/shipper/statements/[id]`)만 `checkPermission()`의 접두 일치(`normalizedPath === ap || normalizedPath.startsWith(ap + '/')`, `src/lib/auth/rbac.ts:82,93`)로 허용되고, `/shipper/ups-rates`·`/shipper/invoices`는 같은 접두에 포함되지 않습니다.
+CORPORATE에는 `/shipper`가 아니라 **`/shipper/statements`** 경로를 부여합니다. 목표 상태에서 목록(`/shipper/statements`)·상세(`/shipper/statements/[id]`)만 이 경로에 포함되고, `/shipper/ups-rates`·`/shipper/invoices`는 포함되지 않습니다. 판정 근거는 전수 검색 결과(§8)이며, 현행 동작 실측은 완료했고 상세는 저장소에 기재하지 않습니다(R-21 §2 — Aiden 요청 시 Edward 경유 비공개 전달).
 
 #### 1-1. 코드 기본값 변경 (2파일)
 
-| 파일 | 변경 | 이유 |
-|:--|:--|:--|
-| `src/components/finance/statements/page-helpers.ts:39-46` | `shipper.roles`에 `USER_ROLES.CORPORATE` 추가 | 진입 가드의 역할 목록에 CORPORATE 포함 |
-| 같은 파일 `:41` | `shipper.permission`을 `/shipper` → `/shipper/statements` | 가드가 요구하는 경로를 청구서 경로로 한정 |
-| `src/lib/auth/rbac.ts:57` | `STATIC_PERMISSIONS[CORPORATE]`에 `/shipper/statements` 추가 | `guardStatementRoute()`가 `allowedPaths` 없이 동기 `checkPermission()`을 호출하므로 **코드 기본값**에 없으면 목표 상태 진입 불가 |
+| 파일 | 변경(목표) |
+|:--|:--|
+| `src/components/finance/statements/page-helpers.ts` (`STATEMENT_ROUTES` 정의 `:39-46`) | `shipper.roles`에 `USER_ROLES.CORPORATE` 추가, `shipper.permission`을 `/shipper/statements`로 한정 |
+| `src/lib/auth/rbac.ts` (`STATIC_PERMISSIONS` 정의 `:57`) | `STATIC_PERMISSIONS[CORPORATE]`에 `/shipper/statements` 추가 |
+
+- 진입 판정용 코드 기본값과 메뉴 노출용 DB 설정을 **같은 PR에서 함께** 반영합니다(목표 6).
 
 #### 1-2. DB 설정 변경 (신규 마이그레이션 1건)
 
+**선행 조건(적용 전, Edward 승인·Aiden 경유 읽기)**
+
+- 이 역할의 **허용 행 보유 여부**와 **같은 경로 행의 `is_allowed` 값**을 확인합니다. 확인 값은 저장소에 기재하지 않습니다.
+- **허용 행이 1건 이상인 환경**: 아래 1) 적용.
+- **허용 행이 0건인 환경**: 아래 2) — DB 행을 추가하지 않습니다(코드 기본값이 목표 상태를 제공). 이 환경에 행을 1건만 추가하면 코드 기본값 적용이 해제되어 다른 메뉴가 누락될 수 있습니다.
+
+**1) 허용 행이 있는 환경 — 경로 1행 추가**
+
 ```sql
-INSERT INTO zen_role_permissions (role_code, menu_id, path, is_allowed) VALUES
-  ('CORPORATE', 'statements', '/shipper/statements', true)
-ON CONFLICT (role_code, path) DO NOTHING;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.zen_role_permissions
+    WHERE role_code = 'CORPORATE' AND is_allowed = true
+  ) THEN
+    INSERT INTO public.zen_role_permissions (role_code, menu_id, path, is_allowed)
+    VALUES ('CORPORATE', 'statements', '/shipper/statements', true)
+    ON CONFLICT (role_code, path) DO UPDATE SET is_allowed = true;
+  END IF;
+END $$;
 ```
 
-- 사이드바는 `src/app/[locale]/(dashboard)/layout.tsx:32,39`가 `getPermissionsByRole()`로 DB 경로를 읽어 `NaviSidebar`에 `allowedPaths`로 전달합니다. 따라서 **DB 행이 있어야 메뉴가 노출**됩니다.
-- 페이지 가드는 DB를 읽지 않고 `STATIC_PERMISSIONS`로 판정합니다. 따라서 **코드 기본값이 있어야 목표 상태 진입**이 됩니다. **양쪽에 같은 경로**를 두는 것이 목표 6(권한 설정 일치)의 충족 조건입니다.
-- `zen_role_permissions`는 `UNIQUE(role_code, path)`(`supabase/migrations/20260420063723_zen_governance_infra_v4_1.sql:18`)라 재적용에 안전합니다. `menu_id`는 NOT NULL 텍스트이며 FK가 없어 `'statements'` 슬러그로 지정합니다(기존 seed의 `menu_id` 관례와 동일).
+**2) 허용 행이 0건인 환경 — DB 변경 없음**
+
+- 코드 기본값(§1-1)만으로 목표 상태가 성립합니다. 마이그레이션은 조건 미충족으로 아무 행도 만들지 않으며, 재적용에 안전합니다(`UNIQUE(role_code, path)`).
+
+**`ON CONFLICT` 설계 판단 — 수정 요청 2**
+
+- `DO NOTHING`이 아니라 **`DO UPDATE SET is_allowed = true`**를 택합니다. 같은 경로가 `false`로 저장돼 있으면 `DO NOTHING`은 목표 상태를 조용히 미달시키기 때문입니다.
+- 갱신 범위는 **이 경로 1행에만** 적용하며 다른 경로의 설정은 건드리지 않습니다.
+- 관리자의 거부 설정을 덮는 선택이므로, 적용 전 확인에서 `false` 행이 발견되면 **Edward·Aiden 승인 후** 적용합니다. 대안은 관리자 UI에서 수동 허용으로 전환하고 마이그레이션은 `DO NOTHING`을 유지하는 것이며, 최종 선택은 Aiden 판단입니다.
+
+**롤백 — 적용 전 스냅샷 기준, 해당 1건만 실행**
+
+```sql
+-- (a) 적용 전 이 경로 행이 없었던 경우
+DELETE FROM public.zen_role_permissions
+WHERE role_code = 'CORPORATE' AND path = '/shipper/statements';
+
+-- (b) 적용 전 이 경로 행이 is_allowed=false였던 경우
+UPDATE public.zen_role_permissions SET is_allowed = false
+WHERE role_code = 'CORPORATE' AND path = '/shipper/statements';
+```
+
+- 파일명: `supabase/migrations/<신규 타임스탬프>_task_b417_corporate_statement_permission.sql`. 파일명 충돌 확인 결과는 §8.
 - 적용은 Edward 승인 후 `supabase db push`(R-14). 로컬 검증은 `supabase db reset` 후 수행합니다.
 
 ### 2. 대안과 비교
 
 | 대안 | 내용 | 판정 |
 |:--|:--|:--|
-| **A. 경로 세분 부여(권장)** | `/shipper/statements`만 코드·DB에 추가 | 목표 5 충족. 목록·상세만 열리고 다른 `/shipper` 화면의 역할 지정은 그대로 |
-| B. `/shipper` 광역 부여 | CORPORATE에 `/shipper` 추가 | 접두 일치로 `/shipper/ups-rates`·`/shipper/invoices`까지 열려 **목표 5 위반** |
-| C. 가드에 역할 예외 하드코딩 | `guardStatementRoute`에서 `role === 'CORPORATE'`면 통과 | RBAC 단일 출처가 둘로 갈라지고 DB 설정과 불일치. **목표 6 위반** |
+| **A. 경로 세분 부여(권장)** | `/shipper/statements`만 코드·DB에 추가 | 목표 5 충족 — 목록·상세만 추가 허용, 다른 `/shipper` 화면 역할 지정 불변 |
+| B. `/shipper` 광역 부여 | CORPORATE에 `/shipper` 추가 | `/shipper` 하위 다른 화면까지 함께 허용되어 **목표 5 위반** |
+| C. 가드에 역할 예외 하드코딩 | `guardStatementRoute`에 역할 예외 분기 추가 | 판정 출처가 둘로 갈라져 코드 기본값·DB 설정 일치가 깨짐. **목표 6 위반** |
 
 ### 3. 변경 필요/불필요 판정
 
-| 계층 | 파일 | 판정 | 근거(명령) |
+| 계층 | 파일 | 판정 | 근거(명령 → 건수) |
 |:--|:--|:--|:--|
-| 페이지 진입 가드 | `src/components/finance/statements/page-helpers.ts` | **변경 필요**(역할·경로) | `rg -l 'STATEMENT_ROUTES\|guardStatementRoute' src tests` → `src` 9파일, `tests` 0파일 |
-| 코드 기본 권한 | `src/lib/auth/rbac.ts` | **변경 필요**(CORPORATE 경로 1개) | `rg -n 'STATIC_PERMISSIONS\|checkPermission' src/lib/auth/rbac.ts` |
-| DB 권한 | `zen_role_permissions` | **변경 필요**(행 1개) | `rg -n 'zen_role_permissions' supabase/migrations` → 31건 |
-| 사이드바 | `src/components/layout/NaviSidebar.tsx:262-266` | 변경 없음 | 메뉴 노출은 `checkPermission(role, child.href, allowedPaths)` 일반 필터가 담당 |
-| 레이아웃 주입 | `src/app/[locale]/(dashboard)/layout.tsx:32,39` | 변경 없음 | DB 경로를 그대로 전달 |
-| 미들웨어 | `src/lib/auth/proxy.ts:218` | 변경 없음 | `/shipper` 접두는 비플랫폼 조직에 공통 허용. 세분 경로는 앱 가드에서 판정 |
-| 조회 서버 액션 | `src/app/actions/finance/billing-statements.ts:797,900` | 변경 없음 | 읽기 액션은 역할 조건 없이 RLS 범위를 사용 |
-| 변형 서버 액션 | 같은 파일 `:120,148` | 변경 없음 | `ISSUER_ROLES`(ADMIN·ZENITH_SUPER_ADMIN·AGENCY)만 허용, 화주 화면은 호출하지 않음 |
-| Excel 라우트 | `src/app/api/finance/statements/[id]/export/route.ts:20-25` | 변경 없음 | 인증 세션 + 상세와 동일 RLS(404 비노출) |
-| RLS | `supabase/migrations/20261119090000_task_b359_billing_statement_db.sql:434-440`, `supabase/migrations/20261124090000_task_b383_platform_statement_role_condition.sql:60-63` | 변경 없음 | 수신자 분기가 `billed_org_id = 내 org AND status IN ('ISSUED','CLOSED')`로 역할과 무관 |
-| 공용 컴포넌트 | `StatementsList`·`StatementDetail` | 변경 없음 | `cfg.canCreate=false`로 생성 버튼 미노출, 조회 전용 |
-| 권한 설정 UI 카탈로그 | `src/lib/auth/rbac.ts:128-154` `ALL_RESOURCE_PATHS` | 변경 없음(후속 판단) | 목표 1~7 동작에는 영향 없음. 관리자 UI에서 직접 토글해야 할 경우 별도 반영 |
+| 페이지 진입 가드 | `src/components/finance/statements/page-helpers.ts` | **변경 필요** | `rg -n 'STATEMENT_ROUTES\|guardStatementRoute'` → 3건 |
+| 코드 기본 권한 | `src/lib/auth/rbac.ts` | **변경 필요** | `rg -n 'STATIC_PERMISSIONS\|checkPermission'` → 6건 |
+| DB 권한 | `zen_role_permissions` | **변경 필요** | `rg -n 'zen_role_permissions' supabase/migrations` → 31건 |
+| 사이드바 | `src/components/layout/NaviSidebar.tsx` | 변경 불필요 | `rg -n 'allowedPaths\|checkPermission'` → 8건 |
+| 레이아웃 주입 | `src/app/[locale]/(dashboard)/layout.tsx` | 변경 불필요 | `rg -n 'getPermissionsByRole\|allowedPaths'` → 3건 |
+| 미들웨어 | `src/lib/auth/proxy.ts` | 변경 불필요 | `rg -n 'shipper'` → 1건 |
+| 조회 서버 액션 | `src/app/actions/finance/billing-statements.ts` | 변경 불필요 | `rg -n 'getBillingStatement(Detail\|List)\|validateUserAction'` → 6건 |
+| 변형 서버 액션 | 같은 파일 | 변경 불필요 | `rg -n 'ISSUER_ROLES'` → 2건 |
+| Excel 라우트 | `src/app/api/finance/statements/[id]/export/route.ts` | 변경 불필요 | `rg -n 'getUser\|RLS\|rpc\|exportStatementXlsx'` → 4건 |
+| RLS | 청구서 SELECT 정책 정의 마이그레이션 2건 | 변경 불필요 | `rg -n 'bill_stmt_select_billed\|bsi_select' supabase/migrations` → 8건 |
+| 공용 컴포넌트 | `StatementsList`·`StatementDetail` | 변경 불필요 | `rg -n 'canCreate' src/components/finance/statements/*.tsx` → 3건 |
+| 권한 설정 UI 카탈로그 | `src/lib/auth/rbac.ts` `ALL_RESOURCE_PATHS` | 변경 불필요(후속 판단) | 목표 1~7 동작에 영향 없는 범위 — Aiden 후속 판단 |
 
-#### RLS 근거 보강
-
-- 헤더 수신자 정책 `bill_stmt_select_billed` — `billed_org_id = (내 org)` AND `status IN ('ISSUED','CLOSED')`. 역할 컬럼을 참조하지 않습니다.
-- 항목 수신자 분기 `bsi_select` — 같은 조건으로 `ISSUED`·`CLOSED`만 조회됩니다.
-- 따라서 CORPORATE가 자기 조직 앞으로 발행된 청구서를 읽는 데 DB 정책 변경은 필요 없습니다. 초안(`DRAFT`)과 타 조직 청구서는 정책에서 제외됩니다.
+- 현행 동작 상세는 **실측 완료, 상세 비공개**입니다(R-21 §2). Aiden 요청 시 Edward 경유로 비공개 전달합니다.
 
 ### 4. 영향 화면 목록
 
@@ -143,7 +181,7 @@ ON CONFLICT (role_code, path) DO NOTHING;
 | 청구 대상 = 자기 조직, 상태 `DRAFT` | 비표시 |
 | 청구 대상 = 다른 조직 (`ISSUED`·`CLOSED` 포함) | 비표시 |
 
-- 범위는 RLS가 강제하며 앱에 별도 필터를 추가하지 않습니다(기존 화주 화면과 동일 구조, Ds-11 §4.3의 "역할 무관 — RLS 범위" 계약 유지).
+- 범위는 데이터 정책으로 강제되며 앱에 별도 필터를 추가하지 않습니다(기존 화주 화면과 동일, Ds-11 §4.3 계약 유지).
 
 ### 6. 검증 계획 (구현 단계, Aiden 확정 후)
 
@@ -152,9 +190,9 @@ ON CONFLICT (role_code, path) DO NOTHING;
 | 1 | 단위 | `tests/unit/auth/task-b417-corporate-statement-permissions.test.ts` (신규) | `checkPermission('CORPORATE','/shipper/statements')`·`/shipper/statements/<id>` = true. DB 경로 계약을 모사한 `checkPermission('CORPORATE','/shipper/ups-rates', ['/shipper/statements'])`·`/shipper/invoices` = false. `STATEMENT_ROUTES.shipper.roles`에 CORPORATE 포함, `permission === '/shipper/statements'` |
 | 2 | 단위(가드) | 같은 파일 — `vi.mock('server-only')`·`next/navigation`·`@/lib/auth/guards` | CORPORATE 프로필로 `guardStatementRoute('shipper')`가 `redirect`를 호출하지 않음. 비대상 역할은 `/dashboard`로 `redirect` |
 | 3 | 단위(변형 차단) | `tests/unit/finance/task-b417-corporate-mutation-denied.test.ts` (신규 또는 기존 확장) | `createBillingStatement`·`cancelBillingStatement`·`issueBillingStatement`·`confirmStatementPayment`가 CORPORATE 프로필에서 `permission_denied` 반환 |
-| 4 | 통합(RLS) | `tests/integration/task-b417-corporate-statements.test.ts` (신규, 로컬 Supabase) | 자기 조직 `ISSUED`·`CLOSED` 목록 포함, `DRAFT`·타 조직 미포함. 타 조직 상세는 `statement_not_found`. Excel 라우트는 자기 조직 200 / 타 조직 404 |
+| 4 | 통합(RLS) | `tests/integration/task-b417-corporate-statements.test.ts` (신규, 로컬 Supabase) | 자기 조직 `ISSUED`·`CLOSED` 목록 포함, `DRAFT`·타 조직 미포함. 타 조직 상세·Excel은 기존 화주 화면과 **동일한 응답 형태**(비노출)로 맞춘다는 전제. 자기 조직 Excel은 정상 파일 |
 | 5 | E2E(R-10) | `tests/e2e/task-b417-corporate-statements.spec.ts` (신규) 또는 `e2e-31` 확장 | CORPORATE 실제 로그인 → `page.goto('/ko/shipper/statements')` 목록·사이드바 메뉴 노출, 상세 이동, Excel 링크 동작, 변형 버튼 0개. 다른 `/shipper` 화면은 **코드·DB 변경 0건**과 단위 테스트의 허용 역할 집합 불변 단언으로 확인(해당 화면 접근 결과는 저장소에 쓰지 않음) |
-| 6 | DB | 마이그레이션 적용 후 | `SELECT ... FROM zen_role_permissions WHERE role_code='CORPORATE' AND path='/shipper/statements'` 1행. `supabase db reset` 성공 |
+| 6 | DB | 마이그레이션 적용 후 | 허용 행 보유 환경: 대상 1행 존재. 0건 환경: 0행 + 코드 기본값으로 목표 성립. `supabase db reset` 성공, 재적용 시 무변화 |
 | 7 | 회귀 | `npm run test:regression`(R-08) | 전체 PASS(기존 실DB 의존 실패 제외 시 사유 기재) |
 
 **필터 제거 시 FAIL 되돌리기(테스트 결속 확인)**
@@ -165,40 +203,57 @@ ON CONFLICT (role_code, path) DO NOTHING;
 
 ### 7. 리스크·후속
 
-- **DB 행 누락**: 코드 기본값만으로 페이지는 열리지만 사이드바 메뉴가 노출되지 않아 정상 진입 경로가 없습니다. 마이그레이션 누락은 DoD 실패로 간주합니다.
-- **코드 기본값 누락**: 사이드바 메뉴는 보이나 페이지 가드에서 목표 상태 진입이 되지 않습니다. 코드·DB를 같은 PR에서 함께 반영합니다.
-- **`ALL_RESOURCE_PATHS` 미등재**: 관리자 권한 설정 UI의 리소스 목록에 `/shipper/statements`가 보이지 않을 수 있습니다. 이번 목표 동작과 무관하므로 Aiden 판단으로 후속 포함 여부를 정합니다.
-- **상세 하위 경로**: 접두 일치로 `/shipper/statements/[id]`까지만 추가 허용되며, 그 외 `/shipper/*`는 대상이 아닙니다.
-- **Excel 라우트**: `/api/finance/...` 경로라 미들웨어의 `isApi` 분기로 라우팅 가드를 타지 않습니다. 인증 + RLS로 범위가 결정되므로 변경 없다는 판정을 유지합니다.
+- **DB 설정 누락**: CORPORATE 사이드바 메뉴 노출 목표 미달 — 마이그레이션 누락은 DoD 실패로 간주합니다.
+- **코드 기본값 누락**: 청구서 화면 진입 목표 미달 — 코드·DB를 같은 PR에서 함께 반영합니다.
+- **적용 전 확인 누락(가장 중요)**: 허용 행이 0건인 환경에 행을 추가하면 다른 메뉴가 누락될 수 있습니다. §1-2 선행 조건·안전 규칙을 반드시 수행합니다.
+- **관리자 거부 설정 충돌**: §1-2 판단에 따라 이 경로 1행만 허용으로 갱신합니다. 적용 전 확인에서 `false` 행이 발견되면 Edward·Aiden 승인 후 적용합니다.
+- **`ALL_RESOURCE_PATHS` 미등재**: 관리자 권한 설정 UI의 리소스 목록에 이 경로가 보이지 않을 수 있습니다. 목표 동작과 무관하므로 Aiden이 후속 포함 여부를 정합니다.
+- **상세 하위 경로**: `/shipper/statements/[id]`까지만 추가 허용 대상이며 그 외 `/shipper/*`는 대상이 아닙니다.
+- **Excel 라우트**: 코드·DB 변경 0건. 인증과 데이터 범위로 보호되므로 변경 불필요 판정을 유지합니다.
 
 ### 8. R-20 GitNexus 시도 기록
 
 - `tools.opencode.list_mcp_resources({})` → `resources: []`, `templates: []` (MCP 미연결).
-- `ls node_modules/.bin | grep -i gitnexus` → 로컬 실행 파일 없음.
-- `command -v gitnexus` → 전역 명령 없음.
+- `ls node_modules/.bin | grep -i gitnexus` → 로컬 실행 파일 0건.
+- `command -v gitnexus` → 전역 명령 0건.
 - 따라서 `gitnexus_impact` 호출과 인덱스 staleness 확인을 수행할 수 없었습니다. 동일 범위를 **전수 검색**으로 대체했습니다.
   - `rg -l 'STATEMENT_ROUTES|guardStatementRoute' src tests` → `src` 9파일, `tests` 0파일
   - `rg -n 'shipper/statements|/shipper/ups-rates|/shipper/invoices' src supabase/migrations` → 6건
   - `rg -n 'zen_role_permissions' supabase/migrations` → 31건
   - `rg -n 'bill_stmt_select_billed|bsi_select' supabase/migrations` → 8건
   - `rg -n 'guardStatementRoute|STATEMENT_ROUTES|page-helpers' tests` → 0건
+  - 신규 마이그레이션 파일명 충돌: `ls supabase/migrations | rg -c '^20261203'` → 0건 (전체 326건, 고유 타임스탬프 사용)
 - 인덱스 staleness: 도구 미가용으로 확인 불가(위 전수 검색으로 대체).
 
 ### 9. Ds-11 반영 시점
 
-- `docs/02_Analysis/ds11/Ds_11_04_Finance_Settlement.md` §4.3은 청구서 목록·상세를 "역할 무관 — RLS 범위"로 이미 기술하고 있어 **API 계약 변경 없음**. 구현 PR에서 "화주 화면 이용 역할에 CORPORATE 포함(목표 상태)" 한 줄만 보강합니다. 서버 액션 시그니처 변경 없음(R-11/R-12).
+- `docs/02_Analysis/ds11/Ds_11_04_Finance_Settlement.md` §4.3 — **API 계약 변경 없음**. 구현 PR에서 "화주 화면 이용 역할에 CORPORATE 포함(목표 상태)" 한 줄만 보강합니다. 서버 액션 시그니처 변경 없음(R-11/R-12).
 
 ### 10. 승인 요청 사항
 
 - **Aiden**: 권장안 A 확정 + `status:ready` 전환. 확정 시 구현 PR에서 코드 2파일 + 마이그레이션 1건 + 테스트로 진행합니다.
 - **Edward**: DB 마이그레이션 적용 승인(R-14) — 구현 PR에서 로컬 검증 후 반영 절차를 별도 보고합니다.
 
+## [Jaison 검토 반영]
+
+> PR #1660 검토(2026-12-03 18:5x KST) 수정 요청 **3건 + 권고 1건** 반영. R-21 최종 판단은 Aiden 소관입니다.
+
+| # | 요청 | 반영 |
+|:-:|:--|:--|
+| 1 | 마이그레이션 안전성 — 선행 조건·안전한 형태·롤백 명시 | §1-2 — 적용 전 확인 항목, 허용 행 보유 환경에만 추가(0건 환경 DB 변경 없음), 롤백 2종(삭제/거부 복원) |
+| 2 | `ON CONFLICT DO NOTHING` 의미 — 설계 판단 명시 | §1-2 — `DO UPDATE SET is_allowed=true` 선택(이 경로 1행만), 적용 전 `false` 발견 시 Edward·Aiden 승인. 대안 병기 |
+| 3 | R-21 §2 축약 | §1·§2·§3·§5·§7·§9에서 현행 동작·조건 서술 제거, 판정·근거 명령·건수만 유지. 상세는 "실측 완료, 상세 비공개"로 대체. `r21 text` 재점검 결과는 [작업 결과] |
+| 4 | (권고) 타 조직 상세 응답 형태 전제 | §6 #4 — 기존 화주 화면과 동일한 응답 형태(비노출)로 맞춘다는 전제 명시 |
+
+- 상세 실측 값은 저장소에 쓰지 않았습니다. Aiden 요청 시 Edward 경유로 비공개 전달합니다.
+
 ## [작업 결과]
 
 - **산출물**: 설계 의견 §1~§10 — 설계 커밋 `c5ddc2ea1` (task file 단일 파일).
 - **권장안**: CORPORATE에 `/shipper`가 아니라 **`/shipper/statements`** 경로만 부여합니다. 코드 2파일(가드 `roles`·`permission`, `STATIC_PERMISSIONS[CORPORATE]`) + 신규 마이그레이션 1행입니다.
 - **변경 없음 판정**: 사이드바 컴포넌트·레이아웃 주입·미들웨어·조회/변형 서버 액션·Excel 라우트·RLS·공용 컴포넌트 (근거 §3).
-- **검증**: 이번 단계는 **설계 문서 단계**이므로 구현 코드·테스트 실행은 없습니다. 설계 근거는 전수 검색 결과로 §3·§8에 기재했습니다. R-21 `text` 점검 **A=0 / B=2**(마이그레이션 파일명 인용 2줄, 문맥 확인).
+- **검증**: 이번 단계는 **설계 문서 단계**이므로 구현 코드·테스트 실행은 없습니다. 설계 근거는 전수 검색 결과로 §3·§8에 기재했습니다. R-21 `text` 점검: 수정 후 **A=0 / B=0**.
+- **수정 반영**: Jaison 요청 3건·권고 1건 — [Jaison 검토 반영] 표. 반영 커밋은 PR head에 기재.
 - **다음 단계**: Aiden 설계 확정(`status:ready`) 후 구현 PR에서 코드 2파일 + 마이그레이션 1건 + 단위·통합·E2E 테스트를 반영하고 Ds-11 §4.3에 한 줄 보강합니다.
 - **하지 않은 것**: 구현 코드·마이그레이션 파일 생성·기존 화면 수정 없음.
 
