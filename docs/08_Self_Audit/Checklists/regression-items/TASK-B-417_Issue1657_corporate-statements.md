@@ -17,7 +17,7 @@
 | TC-417-2 | 페이지 가드 | CORPORATE 프로필로 `guardStatementRoute('shipper')`가 redirect **미호출** / 비대상 역할은 `/dashboard` redirect | 동일 |
 | TC-417-3 | 변형 차단 | `createBillingStatement`·`cancelBillingStatement`·`issueBillingStatement`·`confirmStatementPayment`가 CORPORATE에서 **`permission_denied`** (ISSUER_ROLES에 CORPORATE 없음 단언 포함) | `tests/unit/finance/task-b417-corporate-mutation-denied.test.ts` |
 | TC-417-4 | DB 마이그레이션 | `supabase db reset` 처음부터 적용 + 재적용 무변화 (실측 결과는 task file `[작업 결과]`) | 로컬 Supabase 실측 |
-| TC-417-4 | 통합(RLS, 실DB) | 자기 조직 ISSUED·CLOSED 포함 / DRAFT·타 조직 비노출 / 타 상세는 기존 화주 화면과 동일 응답 형태(비노출) / 자기 상세 정상 | `tests/integration/task-b417-corporate-statements.test.ts` (5건) |
+| TC-417-4b | 통합(RLS, 실DB) | 자기 조직 ISSUED·CLOSED 포함 / DRAFT·타 조직 비노출 / 타 상세는 기존 화주 화면과 동일 응답 형태(비노출) / 자기 상세 정상 | `tests/integration/task-b417-corporate-statements.test.ts` (5건) |
 | TC-417-1b | 카탈로그 등재(Aiden R-01 필수 2) | 실제 `ALL_RESOURCE_PATHS` import로 `/shipper/statements` + 라벨 포함 단언 — **되돌리기 실실행**: 1줄 제거 `1 failed` → 원복 `7 passed` | `tests/unit/auth/task-b417-corporate-statement-permissions.test.ts` |
 | TC-417-5 | 회귀 | `npm run test:regression` 전체 (R-08) — 결과는 PR 본문에 원문 | 전체 |
 
