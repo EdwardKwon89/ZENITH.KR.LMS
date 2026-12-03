@@ -124,7 +124,7 @@
     "labelReleasedAt": "출고확정일",
     "labelProduct": "UPS 상품",
     "labelDestination": "도착국",
-    "labelExchangeRate": "적용 환율 (HKD→KRW)",
+    "labelExchangeRate": "적용 환율",
     "labelSettledAt": "정산일",
     "settledNotice": "이 오더는 정산 완료 상태입니다. 원가를 수정하려면 정산을 되돌리세요.",
     "legacyNotice": "기존 오더별 인보이스가 발행된 오더입니다. 신규 정산 대상이 아닙니다.",
@@ -179,7 +179,12 @@
     "close": "닫기",
     "saveSuccess": "저장했습니다. 원가 합계 {amount}원",
     "markSuccess": "정산 완료 처리했습니다.",
-    "unmarkSuccess": "정산을 되돌렸습니다."
+    "unmarkSuccess": "정산을 되돌렸습니다.",
+    "colKrwValue": "원화 환산",
+    "labelRateBasisDate": "환율 기준일",
+    "rateMissingValue": "-(환율없음)",
+    "rateMissingNotice": "환율이 없어 원화로 표시할 수 없습니다. 환율 등록 후 다시 확인하세요. 저장·정산 확정은 차단됩니다.",
+    "rateBasisFallbackNotice": "출고확정 이력이 없어 등록일을 환율 기준일로 사용합니다."
   },
   "Errors": {
     "withdraw_confirm_input": "'탈퇴'를 정확히 입력해 주세요.",

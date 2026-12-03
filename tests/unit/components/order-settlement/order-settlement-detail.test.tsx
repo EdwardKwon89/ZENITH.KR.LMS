@@ -66,9 +66,7 @@ function detail(savedCost: SavedActualCost | null, overrides: Partial<OrderSettl
     agencyName: '대리점A',
     upsProductCode: 'WW_SAVER_NONDOC',
     recipientCountryCode: 'US',
-    exchangeRate: 1,
     legacyInvoiced: false,
-    exchangeRates: { KRW: 1 },
     system: {
       actualWeightKg: 5,
       volumetricWeightKg: 5,
@@ -83,6 +81,7 @@ function detail(savedCost: SavedActualCost | null, overrides: Partial<OrderSettl
     },
     revenueBaseline: { agencyTotal: 90, shipperTotal: 130 },
     savedCost,
+    releasedBasisFallback: false,
     ...overrides,
   };
 }
@@ -98,6 +97,18 @@ const PREVIEW_RESULT = {
       { tier: 'SHIPPER', base_freight: 100, fuel_surcharge: 10, surge_fee: 5, other_charges: 5, freight_adjustment: 10, settlement_charges_total: 30, line_total: 160 },
     ],
     charges: [],
+    missingRates: [],
+    display: {
+      releasedDate: '2026-11-15',
+      lines: [
+        { key: 'base', amount: 1000, currency: 'KRW', rate: 1, rateDate: '2026-11-15', krw: 1000 },
+        { key: 'fuel', amount: 100, currency: 'KRW', rate: 1, rateDate: '2026-11-15', krw: 100 },
+        { key: 'surge', amount: 50, currency: 'KRW', rate: 1, rateDate: '2026-11-15', krw: 50 },
+        { key: 'other', lineNo: 1, name: '주소정정', amount: 30, currency: 'KRW', rate: 1, rateDate: '2026-11-15', krw: 30 },
+      ],
+      missingRates: [],
+      rates: { KRW: { rate: 1, rateDate: '2026-11-15' } },
+    },
   },
 };
 
@@ -212,19 +223,18 @@ describe('TASK-B-381 PR-4a — 신규 정산마감 화면', () => {
     expect(toastMock.success).toHaveBeenCalledWith('markSuccess');
   });
 
-  it('시스템 등록값은 저장된 원가를 KRW 그대로 표시한다(7% 재계산 없음)', () => {
+  it('시스템 등록값은 입력 통화와 무관하게 KRW로 표시한다(TASK-B-418)', () => {
     render(<OrderSettlementDetail detail={detail(saved())} locale="ko" />);
 
-    const cells = screen.getAllByText('47,727.92');
-    expect(cells.length).toBeGreaterThan(0);
-    expect(screen.getByText('22,312.8')).toBeTruthy();
-    expect(screen.getAllByText('5,283').length).toBeGreaterThan(0);
+    expect(screen.getByText('47,728 KRW')).toBeTruthy();
+    expect(screen.getByText('22,313 KRW')).toBeTruthy();
+    expect(screen.getByText('5,283 KRW')).toBeTruthy();
   });
 
-  it('통화를 HKD로 바꾸면 시스템 등록값이 출고확정일 환율로 환산된다', () => {
+  it('통화를 HKD로 바꿔도 시스템 등록값은 KRW 그대로다(환산하지 않음)', () => {
     render(
       <OrderSettlementDetail
-        detail={detail(saved(), { exchangeRates: { KRW: 1, HKD: 5 } })}
+        detail={detail(saved())}
         locale="ko"
       />,
     );
@@ -232,22 +242,120 @@ describe('TASK-B-381 PR-4a — 신규 정산마감 화면', () => {
     const currencySelects = screen.getAllByLabelText(/colChargeCurrency/);
     fireEvent.change(currencySelects[0], { target: { value: 'HKD' } });
 
-    // 47,727.9171 / 5 = 9,545.58
-    expect(screen.getByText('9,545.58')).toBeTruthy();
+    expect(screen.getByText('47,728 KRW')).toBeTruthy();
+    expect(screen.queryByText('9,545.58')).toBeNull();
   });
 
-  it('환율이 없는 통화는 시스템 등록값을 —로 표시한다', () => {
+  it('환율이 없는 행은 원화 칸을 -(환율없음)으로 표시하고 안내를 보여 준다(TASK-B-418)', async () => {
+    actions.preview.mockResolvedValue({
+      success: true,
+      preview: {
+        releasedDate: '2026-11-15',
+        chargeWeightKg: 5,
+        missingRates: ['HKD'],
+        display: {
+          releasedDate: '2026-11-15',
+          lines: [
+            { key: 'base', amount: 1000, currency: 'HKD', rate: null, rateDate: null, krw: null },
+            { key: 'fuel', amount: 100, currency: 'KRW', rate: 1, rateDate: '2026-11-15', krw: 100 },
+            { key: 'surge', amount: 50, currency: 'KRW', rate: 1, rateDate: '2026-11-15', krw: 50 },
+          ],
+          missingRates: ['HKD'],
+          rates: { KRW: { rate: 1, rateDate: '2026-11-15' }, HKD: { rate: null, rateDate: null } },
+        },
+      },
+    });
+    render(<OrderSettlementDetail detail={detail(saved())} locale="ko" />);
+    await waitFor(() => expect(screen.getByText('rateMissingNotice')).toBeTruthy());
+
+    expect(screen.getAllByText('rateMissingValue').length).toBeGreaterThan(0);
+  });
+
+  it('청구서 행 원화는 서버 미리보기 값을 그대로 표시한다(TASK-B-418)', async () => {
+    render(<OrderSettlementDetail detail={detail(saved())} locale="ko" />);
+
+    await waitFor(() => expect(screen.getByText('1,000 KRW (1 · 2026-11-15)')).toBeTruthy());
+    expect(screen.getByText('100 KRW (1 · 2026-11-15)')).toBeTruthy();
+  });
+
+  it('확정 후에는 저장된 적용 환율 값으로 행별 원화를 표시한다(TASK-B-418)', () => {
     render(
       <OrderSettlementDetail
-        detail={detail(saved(), { exchangeRates: { KRW: 1 } })}
+        detail={detail(saved(), {
+          settlementStatus: 'SETTLED',
+          savedDisplay: {
+            releasedDate: '2026-11-15',
+            lines: [
+              { key: 'base', amount: 1000, currency: 'KRW', rate: 1, rateDate: null, krw: 1000 },
+              { key: 'fuel', amount: 100, currency: 'KRW', rate: 1, rateDate: null, krw: 100 },
+              { key: 'surge', amount: 50, currency: 'KRW', rate: 1, rateDate: null, krw: 50 },
+            ],
+            missingRates: [],
+            rates: { KRW: { rate: 1, rateDate: null } },
+          },
+        })}
         locale="ko"
       />,
     );
 
-    const currencySelects = screen.getAllByLabelText(/colChargeCurrency/);
-    fireEvent.change(currencySelects[0], { target: { value: 'USD' } });
+    expect(screen.getAllByText(/1,000 KRW/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/^100 KRW/)).toBeTruthy();
+  });
 
-    expect(screen.queryByText('47,727.92')).toBeNull();
+  it('통화 선택이 금액 입력보다 먼저 배치된다(TASK-B-418)', () => {
+    const { container } = render(<OrderSettlementDetail detail={detail(saved())} locale="ko" />);
+    const row = container.querySelector('tr:has([aria-label="fieldBaseFreight"])');
+    expect(row).toBeTruthy();
+    const select = row!.querySelector('select');
+    const input = row!.querySelector('input');
+    expect(select && input).toBeTruthy();
+    expect(select!.compareDocumentPosition(input!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('환율이 없으면 대체 환율 숫자를 표시하지 않는다(TASK-B-418, Aiden 조건 ①)', async () => {
+    actions.preview.mockResolvedValue({
+      success: true,
+      preview: {
+        releasedDate: '2026-11-15',
+        chargeWeightKg: 5,
+        missingRates: ['HKD'],
+        display: {
+          releasedDate: '2026-11-15',
+          lines: [{ key: 'base', amount: 10, currency: 'HKD', rate: null, rateDate: null, krw: null }],
+          missingRates: ['HKD'],
+          rates: { KRW: { rate: 1, rateDate: '2026-11-15' }, HKD: { rate: null, rateDate: null } },
+        },
+      },
+    });
+    render(<OrderSettlementDetail detail={detail(saved())} locale="ko" />);
+    await waitFor(() => expect(screen.getAllByText(/rateMissingValue/).length).toBeGreaterThan(0));
+
+    // 대체(fallback) 환율 숫자가 화면에 나오면 안 된다.
+    expect(screen.queryByText(/1,350/)).toBeNull();
+  });
+
+  it('확정 상태에서는 저장된 합계를 그대로 표시한다(저장 환율 누락이어도 합계 가림 없음, TASK-B-418)', () => {
+    render(
+      <OrderSettlementDetail
+        detail={detail(saved({ totalCostKrw: 1232 }), {
+          settlementStatus: 'SETTLED',
+          savedDisplay: {
+            releasedDate: '2026-11-15',
+            lines: [{ key: 'base', amount: 1000, currency: 'USD', rate: null, rateDate: null, krw: null }],
+            missingRates: ['USD'],
+            rates: { KRW: { rate: 1, rateDate: null } },
+          },
+        })}
+        locale="ko"
+      />,
+    );
+
+    expect(screen.getByText('previewTotal:1,232')).toBeTruthy();
+  });
+
+  it('출고확정 이력이 없으면 등록일 기준 안내를 표시한다(TASK-B-418)', () => {
+    render(<OrderSettlementDetail detail={detail(saved(), { releasedBasisFallback: true })} locale="ko" />);
+    expect(screen.getByText('rateBasisFallbackNotice')).toBeTruthy();
   });
 
   it('기타 부가운임 항목과 패키지 치수를 시스템 등록값으로 표시한다', () => {
@@ -278,7 +386,7 @@ describe('TASK-B-381 PR-4a — 신규 정산마감 화면', () => {
   it('스냅샷이 없는 오더는 시스템 등록값을 모두 —로 표시하고 화면이 유지된다', () => {
     render(
       <OrderSettlementDetail
-        detail={detail(saved(), { system: null, exchangeRates: { KRW: 1 } })}
+        detail={detail(saved(), { system: null })}
         locale="ko"
       />,
     );

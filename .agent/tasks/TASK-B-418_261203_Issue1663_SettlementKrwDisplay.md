@@ -7,7 +7,9 @@
 | **착수** | 2026-12-03 20:49:19 KST (`date` 출력 그대로) |
 | **브랜치** | `feature/teamb-task-b418-settlement-krw-display` (origin/TeamB_Dev `a891937ce` 기준) |
 | **워크트리** | 전용 워크트리(공유 디렉토리 checkout 금지) |
-| **상태** | 🔔 검토 요청 (설계 의견 제출 — Aiden 확정 대기) |
+| **상태** | 🔔 검토 요청 (구현 완료 — Aiden 압축 R-01 대기) |
+| **코드 커밋** | `807e013bf` (초기) · `6e6342acd` (보완 — Aiden 조건 ①③) · `63579c16b` (정정 — 최후 대체 KST) |
+| **충돌 해소** | `f97e8f5ed` (origin/TeamB_Dev 병합, task file add/add 해소) — 이후 task file 갱신 문서 커밋 1건 추가 |
 | **단계 범위** | **설계 의견만.** Aiden 확정(`status:ready`) 전 구현 코드 작성 금지 |
 
 ## 채번 메모
@@ -242,3 +244,148 @@ interface SettlementCostLine {
 1. **R-20 도구 부재** — `gitnexus` CLI/MCP 미설치로 impact/detect_changes 실행 불가. `git grep` 전수로 대체했으며 필요 시 Aiden 환경에서 재확인 요청.
 2. **미리보기 실패 정책 분기 필요** — 환율 누락 시 미리보기가 통째로 실패하는 현행 계약을 "미리보기=부분 성공, 저장·확정=실패"로 나눠야 목표 5(행별 `—`+안내)를 만족. 기존 통합 TC 1건 갱신 필요(§3·§6).
 3. **C 결정과 목표 6의 충돌 가능성** — "등록일 단계 삭제"를 택하면 41건(확정 10건)의 기준일이 바뀐다. 등록일 단계 유지 + 최후 대체 KST로 제안(§5). JSJung 결정 확인 필요.
+
+## [구현]
+
+### 브랜치·순서 메모
+
+- 설계 PR #1665(문서)와 **분리된 브랜치** `feature/teamb-task-b418-settlement-krw-display-impl`(origin/TeamB_Dev `a891937ce` 기준).
+- 설계 PR이 아직 병합되지 않은 상태여서, 이 브랜치에 **설계 문서와 동일한 task file을 그대로 포함**하고 `[구현]` 섹션을 이어 쓴다. 설계 PR이 먼저 병합되면 본 파일의 설계 부분은 동일 내용이라 충돌하지 않는다(설계 커밋 `f6cbe9ee8` 기준 복사).
+- 구현 착수: 2026-12-03 21:24 KST(설계 수정 완료 코멘트 직후).
+
+### 구현 항목 (Issue/Jaison 지시)
+
+| # | 파일 | 변경 |
+|:-:|:--|:--|
+| 1 | `src/lib/ups/actual-cost.ts` | `computeUpsActualCostDisplay` 추가(표시 전용, 환율 없으면 `krw=null`·`missingRates`). 기존 `computeUpsActualCostKrw`(계산·확정) **불변** |
+| 2 | `src/lib/ups/settlement/build.ts` | `resolveRateRowOrNull`(rate·rate_date), `buildSettlementDisplay`(행별 라인·기준일·누락 통화). `computeSettlementCost`·`buildSettlementPreview` **불변** |
+| 3 | `src/lib/ups/settlement/display.ts` (신규) | `buildSavedSettlementDisplay` — 확정 후 저장값(원금액·통화·`applied_exchange_rates`·가산율)으로만 표시 라인 구성 |
+| 4 | `src/lib/ups/settlement/types.ts` | `SettlementCostDisplay(Line)`, `SettlementPreviewFull`, 미리보기 `display`·`missingRates`(환율 누락 시 `cost/amounts/charges` 생략) |
+| 5 | `src/app/actions/finance/ups-settlement.ts` | 미리보기만 표시 경로 사용(누락 시 부분 성공+`logger.warn`), **임시저장·확정은 기존 strict 경로**(`currency_conversion_failed`) |
+| 6 | `src/app/[locale]/(dashboard)/finance/order-settlement/[orderId]/page.tsx` | 출고확정 이력 유무(`releasedBasisFallback`), 확정 후 `savedDisplay` 구성(신규 쿼리 없음) |
+| 7 | `src/components/finance/order-settlement/OrderSettlementDetail.tsx` | 시스템 등록값 **KRW 고정**, 통화→금액 순서, 4번째 열(원화 환산)·행별 적용환율/환율일, `-(환율없음)`(행·합계·계층), 이력 없음/환율 없음 안내, 확정 후 저장값 표시 |
+| 8 | `src/components/finance/order-settlement/types.ts` | `convertKrwToCurrency` **삭제**(TASK-B-410 환산), 상세 데이터에 `releasedBasisFallback`·`savedDisplay` 추가 |
+| 9 | `messages/{ko,en,ja,zh}.json` | `colKrwValue`·`labelRateBasisDate`·`rateMissingValue`·`rateMissingNotice`·`rateBasisFallbackNotice` 추가, `labelExchangeRate` 문구 일반화(4개 로케일 동일 키) |
+| 10 | `scripts/seed-local.ts` | 로컬 R-10용 HKD·USD 환율 **서로 다른 기준일 2건씩**(가상 값) 추가 함수 — **추가만**, 기존 행 미변경 |
+| 11 | `docs/02_Analysis/ds11/Ds_11_04_Finance_Settlement.md`·`Ds_11_11B_UPS_Agency_Actuals.md` | 미리보기 표시 계약(행별 환율·원화·누락)·확정 후 표시 헬퍼 반영(R-12) |
+| 12 | `docs/08_Self_Audit/Checklists/regression-items/TASK-B-418_Issue1663_settlement-krw-display.md` (신규) | TC-418-01~17 등재(R-09) |
+| 13 | 테스트 3파일 갱신 + 1파일 신규 | `task-b418-settlement-display.test.ts`(신규) · `settlement-build.test.ts`(표시 2건 추가) · `order-settlement-detail.test.tsx`(시스템 KRW 고정·행별 원화·순서·이력 없음) · `task-b381-ups-settlement-actions.test.ts`(미리보기 부분 성공/저장 차단 분리) |
+
+### 설계 대비 변경(확정 반영)
+
+- 환율 없음 표기 `-(환율없음)`을 **행·합계·계층 금액**에 동일 적용.
+- 번역 키는 ko/en/ja/zh 4개 로케일에 동일 추가(문구표는 설계 §3).
+- 출고확정일 헬퍼는 **최후 대체만 KST**로 정정(등록일 단계 유지, 영향 0건) — **코드 반영 완료**(`order-released-date.ts`).
+- 확정 후 표시는 신규 환율 조회 없이 저장된 적용 환율로 구성.
+
+### 검증 (R-09/R-10)
+
+| 항목 | 결과 |
+|:--|:--|
+| 전체 회귀(`npm run test:regression`) | `2 failed | 334 passed | 1 skipped`(337 files) / **2544 passed**, 테스트 실패 0건. 파일 실패 2건은 기준 브랜치에서도 같은 현상인 `task-b360-*` beforeAll 타임아웃(로컬 지연). **CI(head `3cf2c58f0`) 8/8 pass가 최종 기준** |
+| 신규 단위 테스트 | `task-b418-settlement-display.test.ts` 5/5 · `settlement-build.test.ts` 표시 2건 포함 10/10 |
+| 컴포넌트 | `order-settlement-detail.test.tsx` 21/21(시스템 KRW 고정·행별 원화·순서·환율없음·이력 없음) |
+| 통합(실DB) | `task-b381-ups-settlement-actions.test.ts` 14/14(미리보기 부분 성공·저장 차단 분리) |
+| 금액 불변 | TC-418-03(strict vs 표시 동일)·TC-418-08(미리보기 `missingRates` 시 `amounts` 생략, 정상 시 값 동일) |
+| 되돌리기 2종 | ① 시스템 KRW 고정을 환산으로 되돌림 → TC-418-10 **FAIL**, 원복 후 **PASS** ② 행별 원화를 `—`로 되돌림 → TC-418-13 **FAIL**, 원복 후 **PASS** |
+| `tsc`(src) | 오류 0건 |
+| R-10 | 관리자 계정, 확정 전·후 두 상태 — 시스템 값 KRW 4/4, 기준일 표시, 행별 `14,445 KRW (1,350 · 2026-12-01)`, 통화 우선 배치, 환율 없음 `-(환율없음)`+안내, 확정 후 저장값 행별 원화+이력 없음 안내, **에러 알림 0건** |
+| `/admin/error-logs` | R-10 구간 신규 **0건**(전체 181→187은 오더 준비 단계의 `[NOTIF]` 6건) |
+| `check:ds11` | OK(허용 목록 밖 신규 미반영 없음) |
+| `check:lrtm` | ⚠ 신규 미등재 1건 — `tests/unit/finance/settled-confirmation.test.ts`(TASK-B-415 병합분, **이번 변경과 무관**). 본 Task 신규 파일은 등재 완료 |
+
+### 테스트 데이터 (로컬 전용)
+
+- 환율: HKD/USD 각각 `2026-11-01`·`2026-11-15` 가상 값 2건 추가(기존 `2026-12-01` 행 미변경). `scripts/seed-local.ts`에 동일 행을 넣고, DB에는 **추가만** 적용(리셋·`--fix` 없음).
+- R-10 오더: ① 출고확정 이력 있음·미확정 — 로컬 오더를 출고확정→운송중→배송완료로 진행. ② 환율 없음 — 기준일 `2026-10-01`이 되도록 `RELEASED` 이력을 DB에 등록한 테스트 오더(가상). ③ 확정 후 — 기존 확정 오더(이력 없음 → 등록일 기준 안내 확인).
+
+### 관측성
+
+- 미리보기 환율 누락 시 `logger.warn`(orderId·누락 통화) 1곳 추가. 실패 반환 지점은 기존 `logger.error` 유지.
+
+### 발견 이슈 (구현)
+
+1. **R-20 도구 부재** — `gitnexus` 미설치(설계와 동일). `git grep` 전수로 대체.
+2. **`check:lrtm` 기존 미등재 1건** — `tests/unit/finance/settled-confirmation.test.ts`는 TASK-B-415 병합분으로, 이번 PR에서 손대지 않았다(다른 Task 문서 오염 방지). 후속으로 해당 Task 문서에 등재 필요.
+3. **미리보기 계약 변경** — 환율 누락 시 미리보기가 부분 성공으로 바뀌어 기존 통합 TC 1건을 2건으로 분리 갱신했다(저장·확정 차단 정책 불변).
+
+## [구현 작업 결과]
+
+| 항목 | 값 |
+|:--|:--|
+| 코드 커밋 | **`807e013bf`** — 20파일(코드 8·테스트 4·번역 4·Ds-11 2·시드 1·회귀 문서 1) |
+| 구현 완료 시각 | 2026-12-03 22:1x KST |
+| 전체 회귀 | `2 failed | 334 passed | 1 skipped`(337 files) / **2544 passed**, 테스트 실패 0건. 파일 실패 2건은 기준 브랜치에서도 같은 현상인 `task-b360-*` beforeAll 타임아웃(로컬 지연). **CI(head `3cf2c58f0`) 8/8 pass가 최종 기준** |
+| `tsc`(src) | 오류 0건 |
+| `check:ds11` | OK |
+| `check:lrtm` | ⚠ 기존 미등재 1건(TASK-B-415 병합분, 변경 무관). 본 Task 파일 등재 완료 |
+| R-10 | 4개 항목 모두 확인(아래 표), 신규 에러 알림 0건 |
+| R-21 | branch **A=0 / B=0** |
+
+### R-10 결과 요약 (관리자 계정, 3002 서버 = 구현 브랜치 빌드)
+
+| 확인 | 결과 |
+|:--|:--|
+| 시스템 등록값 KRW 고정(확정 전) | **표시 확인** |
+| 행별 원화·적용 환율·환율 기준일 | **표시 확인**(`14,445 KRW (1,350 · 2026-12-01)`) |
+| 통화 선택 → 금액 입력 순서 | **확인** |
+| 환율 없음 `-(환율없음)`+안내 | **확인**(기준일 `2026-10-01` 테스트 오더) |
+| 확정 후 저장된 적용 환율 표시 | **확인** |
+| 출고확정 이력 없음 안내 | **확인**(확정 후 오더) |
+
+### 산출물 정리
+
+- `scripts/seed-local.ts`에 HKD·USD 각 2건(서로 다른 기준일) 추가 함수를 넣었고, 로컬 DB에는 **동일 행을 추가만** 했다(기존 행·리셋 없음).
+- R-10용 테스트 오더 2건(출고확정 이력 있음/환율 없음)은 로컬 DB에 등록했고, 종료 후에도 유지한다(삭제 금지 규칙).
+
+## [보완] Jaison 검토 3건 반영 (2026-12-03 22:5x KST)
+
+| # | 요청 | 처리 |
+|:-:|:--|:--|
+| 1 | 헤더 환율 분리(죽은 호출 제거) + 대체값 미표시 단언 + 되돌리기 | **완료** — `page.tsx`에서 `getExchangeRate`·`resolveCurrencyRate` 호출과 `exchangeRate(s)` 전달 제거(호출 0건), 타입에서도 제거. 신규 TC `환율이 없으면 대체 환율 숫자를 표시하지 않는다` 추가. **되돌리기**: 헤더에 `1,350` 대체값을 표시하도록 되돌리면 해당 TC **FAIL**(출력 인용), 원복 후 **PASS** |
+| 2 | 통합 단언 보강(확정 차단·금액 불변) | **완료** — ① 환율 없음 시 `finalizeUpsSettlement`도 `currency_conversion_failed`·run/cost 0건 단언 추가 ② 환율 있는 같은 입력에서 `cost.totalCostKrw=1250`, `base=1070`·`fuel=100`·`surge=50`·`other=30`, `amounts[2]`·`charges[2]` 값 단언 유지(변경 전 기대값과 일치) |
+| 3 | 확정 건 합계 가림 방지 | **완료** — 합계 가림 판정을 `preview.missingRates`로 한정. 확정 상태(미리보기 없음)는 저장된 `totalCostKrw`를 그대로 표시. 신규 TC `확정 상태에서는 저장된 합계를 그대로 표시한다`(저장 환율 맵 누락 상태). **되돌리기**: 판정을 `display.missingRates`로 되돌리면 해당 TC **FAIL**, 원복 **PASS** |
+
+### 보완 검증
+
+| 항목 | 결과 |
+|:--|:--|
+| 컴포넌트 | 23/23 통과(신규 2건 포함) |
+| 통합(실DB) | 15/15 통과(확정 차단 1건 포함) |
+| 전체 회귀 | (최종 수치는 아래 [정정]과 동일 — 2544 passed·0 failed tests, CI 8/8 pass) |
+| `tsc`(src) | 0건 |
+| R-21 | branch **A=0 / B=0** |
+
+### 되돌리기 출력 인용 (요지)
+
+- (1) 대체값 표시로 되돌림 → `FAIL ... 환율이 없으면 대체 환율 숫자를 표시하지 않는다` / 원복 → `23 passed`.
+- (3) 합계 판정을 표시 누락 기준으로 되돌림 → `FAIL ... 확정 상태에서는 저장된 합계를 그대로 표시한다` / 원복 → `23 passed`.
+
+### 설계 PR 병합 후 충돌 확인
+
+- 설계 PR #1665 병합 후 `task file` 중복 여부는 병합 시점에 이 Issue로 확인해 알리겠다(현재 이 브랜치는 설계 문서와 같은 내용을 포함하고 `[구현]`·`[보완]` 섹션만 추가해 충돌 가능성 낮음).
+
+## [정정] Aiden R-01 정정 1건 + 확인 요청 답변 (2026-12-03 23:2x KST)
+
+### ① 반영(권장안 선택) — 출고확정일 최후 대체 KST
+
+- `src/lib/orders/order-released-date.ts`: **최후 대체(이력·등록일 모두 없음) 1곳만** `toKstDateString(new Date())`로 변경. **이력 분기·등록일 분기는 그대로** 두어 저장된 정산마감 기준일과의 일치를 유지(IMP-222).
+- 테스트 `tests/unit/orders/order-released-date-kst.test.ts` 3건: 최후 대체 KST / 이력 날짜 유지 / 등록일 유지.
+- **되돌리기 검증**: 최후 대체를 UTC로 되돌림 → `FAIL … expected '2026-12-03' to be '2026-12-04'`(TC-418-20), 원복 → **3/3 PASS**.
+- **금액 불변 재확인**: 정산 통합 테스트 15/15 PASS(같은 입력에서 `totalCostKrw=1250`·`amounts[2]`·`charges[2]` 값 단언 포함). 헬퍼 분기 변경은 최후 대체 1곳뿐이라 기존 오더 산출값에 영향 없음.
+
+### 확인 요청 — 구 버전 확정 행 표시 (읽기 전용 조회)
+
+- 로컬 DB 조회 결과: **확정 행 14건 중 저장된 환율 맵에 없는 비KRW 통화를 가진 행 0건**(헤더 통화 0건·부가항목 통화 0건). → 후속(IMP 제안)으로 두는 것으로 판단합니다.
+
+### 비차단 권고 처리
+
+| # | 항목 | 처리 |
+|:-:|:--|:--|
+| 1 | `buildSettlementDisplay` 50줄 한도 | **처리** — 표시 라인 생성부를 `buildDisplayLines` 헬퍼로 분리 |
+| 2 | 회귀 문서 TC 번호와 테스트 이름 불일치 | **처리** — 테스트 이름을 `TC-418-06`·`TC-418-07`로 정합, 신규 TC-418-20~22 문서 등재 |
+| 3 | 미리보기 통화별 환율 이중 조회 | **이번 PR 미처리** — IMP 제안 Issue 대상으로 남깁니다(계산 경로 영향 없음) |
+
+### 수치 통일
+
+- 전체 회귀(이 PR 최종): `2 failed | 334 passed | 1 skipped`(337 files) / **2544 passed**, 테스트 실패 0건. 파일 실패 2건은 기준 브랜치에서도 같은 현상인 `task-b360-*` beforeAll 타임아웃(로컬 지연). **CI(head `3cf2c58f0`) 8/8 pass가 최종 기준**.

@@ -256,7 +256,8 @@
 `previewUpsSettlement`·`saveUpsSettlementDraft`·`finalizeUpsSettlement` 3개 액션은 **관리자 3역할 전용**이며, run 저장·tier 금액·부가항목 payload·환율 기준일·오류 코드 상세는 [Ds_11_11B §11.20](./Ds_11_11B_UPS_Agency_Actuals.md)에 기재했습니다. 이 장에서는 재무 정산 관점의 계약만 요약합니다.
 
 - **금액 원천**: `estimateUpsFreightCore`의 대리점·화주 tier 금액(없으면 플랫폼 폴백) + 부가항목(항목별 2자리 반올림). `zen_order_costs`·`UPS_ACTUAL_COST_ADJ`는 생성하지 않습니다.
-- **환율**: `getOrderReleasedDate`가 반환한 출고확정일 기준. 유효 환율이 없으면 fallback 없이 `currency_conversion_failed`로 실패합니다.
+- **환율**: `getOrderReleasedDate`가 반환한 출고확정일 기준. 유효 환율이 없으면 fallback 없이 `currency_conversion_failed`로 실패합니다(임시저장·확정). **미리보기만** TASK-B-418(#1663)부터 부분 결과(`missingRates`·행별 `krw=null`)를 반환하고 화면은 `-(환율없음)`으로 표시합니다.
+- **화면 표시(TASK-B-418)**: 「시스템 등록값」 열은 입력 통화와 무관하게 **KRW 고정**, 「UPS 청구서값」 행은 서버가 계산한 **행별 적용 환율·환율 기준일·원화**를 표시합니다. 확정 후에는 저장된 `applied_exchange_rates`로 표시합니다(신규 환율 조회 없음).
 - **정산마감**: `finalize_ups_settlement_run` RPC 1회로 run+amounts+charges+오더 `SETTLED`를 원자 처리합니다. 같은 입력 재호출은 기존 run을 멱등 반환하고, 다른 입력은 `already_settled`입니다.
 - **청구서 연계**: `billing_items_amounts`는 최신 run만 사용하므로, run이 없는 UPS 오더 청구는 `settlement_run_missing`으로 차단됩니다.
 
