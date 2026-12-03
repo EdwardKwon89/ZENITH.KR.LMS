@@ -51,7 +51,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
 | [#1662](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1662) | [발견 이슈] 화주 계열을 SHIPPER 1종으로만 판정하는 지점 전수 — 범위 밖 3건 (TASK-B-415, R-18) | - | - | - | 미배정 | 2026-12-03 |
-| [#1657](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1657) | [Team B] TASK-B-417: 화주 청구서 화면에 CORPORATE 역할 이용 허용 (EPIC #1364, 설계 의견부터) | b | p2 | draft | 미배정 | 2026-12-03 |
+| [#1657](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1657) | [Team B] TASK-B-417: 화주 청구서 화면에 CORPORATE 역할 이용 허용 (EPIC #1364, 설계 의견부터) | b | p2 | ready | 미배정 | 2026-12-03 |
 | [#1654](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1654) | [IMP 제안] lint 게이트 도입 및 오류 점진 해소 (CI 미연동 · no-explicit-any 3,074건) | - | - | - | 미배정 | 2026-12-03 |
 | [#1652](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1652) | [Team B] TASK-B-416: SHXK 품목 단가 화폐구분(invoice_currencycode) 추가 — USD·RMB·EUR, 등록 화면 제한·실테스트 | b | p1 | review | 미배정 | 2026-12-03 |
 | [#1651](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1651) | [Team B] TASK-B-415: 오더 상세 정산 확정 섹션 추가 + 관리자 플랫폼 운임 탭 제거 (12/3 시연 전) | b | p1 | in-progress | 미배정 | 2026-12-03 |
