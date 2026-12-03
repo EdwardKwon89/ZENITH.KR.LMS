@@ -86,10 +86,11 @@ export default function SettledConfirmationSection({
       </div>
 
       {/* UPS 실비 원가 — 관리자 응답에만 필드가 포함된다(대리점·화주에게는 키 자체가 없음)
-          값 출처: zen_ups_actual_cost.total_cost_krw (정산에서 입력한 실비 — 등록 시점 스냅샷 아님) */}
+          값 출처: zen_ups_actual_cost.total_cost_krw (정산에서 입력한 실비 — 등록 시점 스냅샷 아님)
+          단위는 값의 컬럼 단위인 KRW로 고정 표기한다(run 통화와 무관 — Aiden IMP-222 권고 2) */}
       {typeof data.costTotalPrice === 'number' && (
         <div className="text-xs text-slate-500 border-t border-emerald-200 dark:border-emerald-900 pt-2">
-          UPS 실비 원가(정산 확정): <span className="font-mono font-semibold">{fmt(data.costTotalPrice)} {currency}</span>
+          UPS 실비 원가(정산 확정): <span className="font-mono font-semibold">{fmt(data.costTotalPrice)} KRW</span>
         </div>
       )}
     </section>
