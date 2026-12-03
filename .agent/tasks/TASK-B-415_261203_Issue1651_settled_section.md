@@ -1,0 +1,40 @@
+# TASK-B-415 | 오더 상세 정산 확정 섹션 추가 + 관리자 플랫폼 운임 탭 제거
+
+| 항목 | 내용 |
+|:-----|:-----|
+| **Issue** | [#1651](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1651) (type:feat, priority:p1) |
+| **담당 / 검증** | Worker: Mike · Auditor: Jaison(범위·병합), Aiden(압축 R-01) |
+| **착수 / 완료** | 2026-12-03 11:47 KST / 2026-12-03 12:34 KST |
+| **브랜치** | `feature/teamb-task-b415-settled-section` (origin/TeamB_Dev `12e406db8` 기준) |
+| **수정 코드 커밋** | `a8bf0de18` (Jaison #1653 수정 2건 — 원가 실비·직접 오더 화주 계층 제외) / 초기 구현 `083bc8a6d` |
+| **변경 파일** | 신규 2(`settled-confirmation.ts`·`SettledConfirmationSection.tsx`) + 수정 2(ups-detail page·`UpsOrderBreakdownCard`) + Ds-11 + regression-items + 테스트 |
+
+## 배경 (JSJung 결정, 2026-12-03)
+
+오더정산마감에서 변경·추가한 값이 오더 상세에 나오지 않는다(오더 상세는 등록 시점 스냅샷만 읽음). 선택안 1번: **오더 상세에 "정산 확정" 섹션 추가**. 스냅샷은 갱신하지 않는다. 아울러 **관리자에게도 플랫폼 운임 탭을 표시하지 않는다**.
+
+## 구현
+
+1. **서버 액션** `getOrderSettlementConfirmed(orderId)` — 정산 런의 **최신 version** 조회 + 자기 tier만 select (관리자 = 두 tier, 화주 = SHIPPER, 대리점 = ADMIN_TO_AGENCY, 그 외 permission_denied). **원가 `costTotalPrice`는 `isAdmin`일 때만 키 포함**(대리점·화주 응답에는 키 자체 없음). 미확정 = `settled:false`(정상, 섹션 없음). 실패 지점마다 `logger.error/warn`.
+2. **섹션 컴포넌트** — 확정 청구중량(등록 시점과 나란히)·기본·유류·급증·기타·부가운임 줄(**0이어도 표시** — 청구서 상세 동일 규칙)·합계. 금액은 서버 응답값만(**클라이언트 재계산 없음**).
+3. **ups-detail page** — 액션 호출, SETTLED에만 섹션 렌더, 등록 청구중량 전달, 기존 카드 제목에 **"등록 시점 예상"** 표기(정산 확정값과 구분).
+4. **플랫폼 탭 제거** — `pickBlocks`가 `['agency','shipper']` 우선, **둘 다 없으면 platform fallback**(빈 화면 방지). 서버 필터 `snapshot-role-filter.ts` **변경 없음**.
+
+## 검증 (DoD)
+
+| # | 항목 | 결과 |
+|:-:|:-----|:-----|
+| 1 | 정산 확정 오더에 청구중량·부가운임 줄·금액 표시 | 단위 테스트 TC-415-S1 통과 (로컬 신규 오더 라이브 확인은 DoD 6에 따라 Jaison·JSJung 몫) |
+| 2 | 미확정 오더 섹션 없음 | TC-415-S2 통과 (settled=false/success=false → 렌더 없음) |
+| 3 | 대리점·화주에 원가·타 계층 금액 미노출 | TC-415-R1·R2 통과 — **응답에 `costTotalPrice` 키 자체 미포함** + `.in("tier")` 필터 |
+| 4 | 전체 회귀 + 회귀 등재 + Ds-11 | PR 본문에 원문 기재 / `regression-items/TASK-B-415_*.md` + `check:lrtm` OK / `Ds_11_04` §4.9 신규 액션 기재(함수명·경로·권한·입력·출력·오류) |
+| 5 | 관리자 플랫폼 탭 없음 + Zone·상품·중량 유지 + 플랫폼만 오더 표시 | TC-415-E1·E2·E3 통과 |
+| 6 | 라이브 UI 확인 | 지시에 따라 **병합 후 Jaison·JSJung이 로컬에서 수행**(담당 Agent 요구 없음) |
+| 7 | Jaison #1653 수정 1: 원가를 정산 실비에서 | **반영** — `zen_ups_actual_cost.total_cost_krw`에서 읽음(스냅샷 아님), 행 없으면 키 없음, 라벨 "(정산 확정)" — 테스트 실비 vs 스냅샷 단언 |
+| 8 | Jaison #1653 수정 2: 직접 오더 화주 계층 제외 | **반영** — `isAgencyDirectOrder()` 공용 헬퍼(tisa.ts 복제 교체), 직접 오더+관리자 = ADMIN_TO_AGENCY만 — 테스트 2건 |
+| — | 마이그레이션 / 운영 DB / R-21 | **없음 / 접근 없음 / branch A=0·B=0** |
+
+## 후속
+
+- Aiden 압축 R-01 → Jaison이 Regression Tests 통과 확인 후 병합
+- 병합 후 Jaison·JSJung의 라이브 UI 확인(DoD 6)

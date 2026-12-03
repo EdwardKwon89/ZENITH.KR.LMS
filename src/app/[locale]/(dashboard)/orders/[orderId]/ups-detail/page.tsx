@@ -16,6 +16,8 @@ import UpsOrderStatusStepper from '@/components/ups/UpsOrderStatusStepper';
 import UpsDetailBackToListButton from '@/components/ups/UpsDetailBackToListButton';
 import UpsPackageItemsModal from '@/components/ups/UpsPackageItemsModal';
 import UpsOrderBreakdownCard from '@/components/ups/UpsOrderBreakdownCard';
+import SettledConfirmationSection from '@/components/finance/SettledConfirmationSection';
+import { getOrderSettlementConfirmed } from '@/app/actions/finance/settled-confirmation';
 import UpsOrderEditHistoryPanel from '@/components/ups/UpsOrderEditHistoryPanel';
 import UpsTrackingEventsList from '@/components/tracking/UpsTrackingEventsList';
 import { resolveDestCountryCode } from '@/lib/ups/order-helpers';
@@ -65,6 +67,12 @@ export default async function UpsOrderDetailPage({ params }: UpsOrderDetailPageP
 
   // Fetch Rate Snapshot
   const snapshot = await getOrderRateSnapshot(orderId);
+
+  // TASK-B-415: 정산 확정(SETTLED) 오더만 섹션 데이터 — 미확정은 settled=false(현행 유지)
+  const settledData = await getOrderSettlementConfirmed(orderId);
+  const registeredChargeWeightKg =
+    (snapshot as any)?.metadata?.platform?.breakdown?.billingWeightKg ??
+    (snapshot as any)?.metadata?.platform?.billingWeightKg ?? null;
 
   // Fetch Finance Costs & Invoice
   const { data: costs } = await supabase
@@ -150,7 +158,7 @@ export default async function UpsOrderDetailPage({ params }: UpsOrderDetailPageP
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                운임 및 화물 구성 (Breakdown & Packages)
+                운임 및 화물 구성 (등록 시점 예상 · Breakdown &amp; Packages)
               </span>
               <div className="flex items-center gap-4">
                 <ItemsTotalSummary packages={order.packages || []} className="text-right" />
@@ -165,6 +173,8 @@ export default async function UpsOrderDetailPage({ params }: UpsOrderDetailPageP
               cargoDetails={order.cargo_details as any}
               packages={order.packages || []}
             />
+            {/* TASK-B-415: 정산 확정 오더에만 표시 (미확정은 내부에서 null 반환 — 현행 유지) */}
+            <SettledConfirmationSection data={settledData} registeredChargeWeightKg={registeredChargeWeightKg} />
           </div>
 
           {/* 3. 배송 기본 정보 — TASK-B-309: 화주/수령인 카드 분리 + 좌우 배치 */}
