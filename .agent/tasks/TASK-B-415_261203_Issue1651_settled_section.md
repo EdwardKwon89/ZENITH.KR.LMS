@@ -6,8 +6,8 @@
 | **담당 / 검증** | Worker: Mike · Auditor: Jaison(범위·병합), Aiden(압축 R-01) |
 | **착수 / 완료** | 2026-12-03 11:47 KST / 2026-12-03 12:34 KST |
 | **브랜치** | `feature/teamb-task-b415-settled-section` (origin/TeamB_Dev `12e406db8` 기준) |
-| **PR #1653** | MERGED (2026-12-03 12:52 KST, squash ) — Aiden R-01 승인 권고 |
-| **보강 커밋** |  (IMP-222 반영) — 별도 PR  |
+| **PR #1653** | MERGED (2026-12-03 12:52 KST, squash `0fc218bc4`) — Aiden R-01 승인 권고 |
+| **보강 커밋** | `1dff1c92b` (IMP-222 반영) — 별도 PR `feature/teamb-task-b415-imp222` |
 | **수정 코드 커밋** | `a8bf0de18` (Jaison #1653 수정 2건 — 원가 실비·직접 오더 화주 계층 제외) / 초기 구현 `083bc8a6d` |
 | **변경 파일** | 신규 2(`settled-confirmation.ts`·`SettledConfirmationSection.tsx`) + 수정 2(ups-detail page·`UpsOrderBreakdownCard`) + Ds-11 + regression-items + 테스트 |
 
@@ -33,7 +33,7 @@
 | 5 | 관리자 플랫폼 탭 없음 + Zone·상품·중량 유지 + 플랫폼만 오더 표시 | TC-415-E1·E2·E3 통과 |
 | 6 | 라이브 UI 확인 | 지시에 따라 **병합 후 Jaison·JSJung이 로컬에서 수행**(담당 Agent 요구 없음) |
 | 7 | Jaison #1653 수정 1: 원가를 정산 실비에서 | **반영** — `zen_ups_actual_cost.total_cost_krw`에서 읽음(스냅샷 아님), 행 없으면 키 없음, 라벨 "(정산 확정)" — 테스트 실비 vs 스냅샷 단언 |
-| 9 | Aiden IMP-222 비차단 1~3 보강 | **반영(커밋 )** — ① 액션을 ···로 분리(ZEN_A4) ② 원가 표시 단위 **KRW 고정**(가 KRW) ③  →  |
+| 9 | Aiden IMP-222 비차단 1~3 보강 | **반영(커밋 `1dff1c92b`)** — ① 액션을 `resolveSettledTiers`·`fetchLatestRun`·`fetchRunAmountsAndCharges`·`fetchActualCostKrw`로 분리(ZEN_A4) ② 원가 표시 단위 **KRW 고정**(`total_cost_krw`가 KRW) ③ `supabase: any` → `SupabaseClient` |
 | 8 | Jaison #1653 수정 2: 직접 오더 화주 계층 제외 | **반영** — `isAgencyDirectOrder()` 공용 헬퍼(tisa.ts 복제 교체), 직접 오더+관리자 = ADMIN_TO_AGENCY만 — 테스트 2건 |
 | — | 마이그레이션 / 운영 DB / R-21 | **없음 / 접근 없음 / branch A=0·B=0** |
 
