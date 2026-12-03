@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
 import { STATEMENT_ROUTES, guardStatementRoute } from '@/components/finance/statements/page-helpers';
 import { requireAuth, checkPermission } from '@/lib/auth/guards';
 import { redirect } from 'next/navigation';
-import { USER_ROLES, STATIC_PERMISSIONS, SHIPPER_FAMILY_ROLES } from '@/lib/auth/rbac';
+import { USER_ROLES, STATIC_PERMISSIONS, SHIPPER_FAMILY_ROLES, ALL_RESOURCE_PATHS } from '@/lib/auth/rbac';
 
 describe('TC-417-1: 화주 청구서 화면 이용 역할 — 코드 기본값 (설계 §6 #1)', () => {
   it('STATEMENT_ROUTES.shipper.roles에 CORPORATE가 포함된다', () => {
@@ -50,17 +50,15 @@ describe('TC-417-1: 화주 청구서 화면 이용 역할 — 코드 기본값 (
     expect(checkPermission('CORPORATE', '/shipper/invoices', dbAllowed)).toBe(false);
   });
 
-  it('권한 설정 화면 카탈로그(ALL_RESOURCE_PATHS) 미등재는 이번 범위 밖 — 경로가 없음을 확인만 한다', () => {
-    // Aiden 확정: 이번 범위 제외(후속). 등재되면 이 단언이 깨지므로 후속 IMP 시 정리 필요.
-    const flat = Object.values(STATIC_PERMISSIONS).flat();
-    expect(Array.isArray(flat)).toBe(true);
-    // ALL_RESOURCE_PATHS가 export되어 있으면 경로 부재를, 없으면 존재하지 않음을 확인
-    const mod = { ALL_RESOURCE_PATHS: undefined } as Record<string, unknown>;
-    if (Array.isArray(mod.ALL_RESOURCE_PATHS)) {
-      expect(mod.ALL_RESOURCE_PATHS).not.toContain('/shipper/statements');
-    } else {
-      expect(mod.ALL_RESOURCE_PATHS).toBeUndefined();
-    }
+  it('권한 설정 화면 카탈로그(ALL_RESOURCE_PATHS)에 /shipper/statements가 등재돼 있다 (Aiden R-01 필수 2 — 저장 시 소실 방지)', () => {
+    // 실제 상수를 import해 단언한다 — 이전의 "미등재 확인"은 항상 참인 단언이었다(항목 미참조).
+    // 저장(통째 대체) 시 카탈로그에 없으면 CORPORATE 행이 사라질 수 있다.
+    expect(Array.isArray(ALL_RESOURCE_PATHS)).toBe(true);
+    const paths = ALL_RESOURCE_PATHS.map((r) => r.path);
+    expect(paths).toContain('/shipper/statements');
+    // 라벨도 함께 등재된다
+    const row = ALL_RESOURCE_PATHS.find((r) => r.path === '/shipper/statements');
+    expect(row?.label).toBeTruthy();
   });
 });
 
@@ -74,7 +72,7 @@ describe('TC-417-2: 페이지 가드 — CORPORATE 진입 허용 / 비대상 역
 
   it('CORPORATE 프로필로 guardStatementRoute("shipper")가 redirect를 호출하지 않는다', async () => {
     
-    requireAuth.mockResolvedValue({ profile: { role: USER_ROLES.CORPORATE, org_id: 'org-1' } });
+    (requireAuth as any).mockResolvedValue({ profile: { role: USER_ROLES.CORPORATE, org_id: 'org-1' } });
     (checkPermission as any).mockImplementation((role: string, path: string) => {
       // CORPORATE의 static 경로가 /shipper/statements 한정이라는 계약으로 판정
       if (role === USER_ROLES.CORPORATE) return path === '/shipper/statements';
@@ -87,7 +85,7 @@ describe('TC-417-2: 페이지 가드 — CORPORATE 진입 허용 / 비대상 역
 
   it('비대상 역할(예: OPERATOR)은 redirect("/dashboard")로 이동한다', async () => {
     
-    requireAuth.mockResolvedValue({ profile: { role: 'OPERATOR', org_id: 'org-2' } });
+    (requireAuth as any).mockResolvedValue({ profile: { role: 'OPERATOR', org_id: 'org-2' } });
     (checkPermission as any).mockReturnValue(false);
     
     await guardStatementRoute('shipper');
