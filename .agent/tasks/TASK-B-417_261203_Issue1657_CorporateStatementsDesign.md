@@ -8,7 +8,8 @@
 | **브랜치** | `feature/teamb-task-b417-corporate-statements-design` (origin/TeamB_Dev `e7c865d31` 기준) |
 | **워크트리** | `agent-worktree-init.sh baker`가 생성한 전용 워크트리 |
 | **설계 커밋** | `c5ddc2ea1` (설계 의견·task file) |
-| **상태** | 🔔 검토 요청 (설계 의견 제출 — Aiden 설계 확정 대기) |
+| **수정 커밋** | `92f23ae11` (Jaison 검토 반영 — 요청 3건·권고 1건) |
+| **상태** | 🔔 검토 요청 (수정 반영 완료 — Aiden 설계 확정 대기) |
 | **단계 범위** | **설계 의견만.** Aiden 확정(`status:ready`) 전 구현 코드 작성 금지 |
 
 ## 채번 메모
@@ -51,7 +52,7 @@
 - [x] 11. Jaison 수정 요청 2 — `ON CONFLICT` 설계 판단 명시 (§1-2)
 - [x] 12. Jaison 수정 요청 3 — R-21 §2 축약 + `r21 text` 재점검: **A=0 / B=0** (§1·§2·§3·§5·§7·§9, [작업 결과])
 - [x] 13. Jaison 권고 4 — 타 조직 상세 응답 형태 전제 명시 (§6 #4)
-- [ ] 14. 수정 반영 커밋 head를 PR 코멘트로 회신 — 커밋·푸시 직후 갱신
+- [x] 14. 수정 반영 커밋 head를 PR 코멘트로 회신 — 반영 커밋 `92f23ae11`, PR 코멘트에 최종 head 기재
 
 ## [설계 의견]
 
@@ -253,7 +254,7 @@ WHERE role_code = 'CORPORATE' AND path = '/shipper/statements';
 - **권장안**: CORPORATE에 `/shipper`가 아니라 **`/shipper/statements`** 경로만 부여합니다. 코드 2파일(가드 `roles`·`permission`, `STATIC_PERMISSIONS[CORPORATE]`) + 신규 마이그레이션 1행입니다.
 - **변경 없음 판정**: 사이드바 컴포넌트·레이아웃 주입·미들웨어·조회/변형 서버 액션·Excel 라우트·RLS·공용 컴포넌트 (근거 §3).
 - **검증**: 이번 단계는 **설계 문서 단계**이므로 구현 코드·테스트 실행은 없습니다. 설계 근거는 전수 검색 결과로 §3·§8에 기재했습니다. R-21 `text` 점검: 수정 후 **A=0 / B=0**.
-- **수정 반영**: Jaison 요청 3건·권고 1건 — [Jaison 검토 반영] 표. 반영 커밋은 PR head에 기재.
+- **수정 반영**: Jaison 요청 3건·권고 1건 — [Jaison 검토 반영] 표. 반영 커밋 `92f23ae11`.
 - **다음 단계**: Aiden 설계 확정(`status:ready`) 후 구현 PR에서 코드 2파일 + 마이그레이션 1건 + 단위·통합·E2E 테스트를 반영하고 Ds-11 §4.3에 한 줄 보강합니다.
 - **하지 않은 것**: 구현 코드·마이그레이션 파일 생성·기존 화면 수정 없음.
 
