@@ -55,35 +55,36 @@ function validPayload(currency?: string): ShxkPayloadShape {
 const CURRENCY_ERRORS = (errors: string[]) => errors.filter((e) => e.includes('화폐 코드'));
 
 describe('TASK-B-416 허용 화폐 정본', () => {
-  it('TC-416-01: 허용 목록은 USD·RMB·EUR 3종이고 기본값은 USD', () => {
-    expect([...ITEM_CURRENCIES]).toEqual(['USD', 'RMB', 'EUR']);
+  it('TC-416-01: 허용 목록은 USD·EUR·JPY 3종이고 기본값은 USD', () => {
+    expect([...ITEM_CURRENCIES]).toEqual(['USD', 'EUR', 'JPY']);
     expect(DEFAULT_ITEM_CURRENCY).toBe('USD');
     expect(normalizeItemCurrency(undefined)).toBe('USD');
     expect(normalizeItemCurrency('')).toBe('USD');
     expect(normalizeItemCurrency('usd')).toBe('USD');
-    expect(normalizeItemCurrency('CNY')).toBe('RMB');
+    expect(normalizeItemCurrency('RMB')).toBeNull();
+    expect(normalizeItemCurrency('CNY')).toBeNull();
     expect(normalizeItemCurrency('KRW')).toBeNull();
-    expect(toShxkInvoiceCurrencyCode('CNY')).toBe('RMB');
+    expect(toShxkInvoiceCurrencyCode('RMB')).toBe('RMB');
     expect(toShxkInvoiceCurrencyCode('KRW')).toBe('KRW');
   });
 });
 
 describe('TASK-B-416 buildInvoiceFromItems — invoice_currencycode 전송값', () => {
-  it('TC-416-02: USD·RMB·EUR 각각 코드가 그대로 실린다', () => {
+  it('TC-416-02: USD·EUR·JPY 각각 코드가 그대로 실린다', () => {
     expect(invoiceOf('USD')[0].invoice_currencycode).toBe('USD');
-    expect(invoiceOf('RMB')[0].invoice_currencycode).toBe('RMB');
     expect(invoiceOf('EUR')[0].invoice_currencycode).toBe('EUR');
+    expect(invoiceOf('JPY')[0].invoice_currencycode).toBe('JPY');
   });
 
-  it('TC-416-03: 화폐가 비어 있으면 USD, 레거시 CNY는 RMB로 변환된다', () => {
+  it('TC-416-03: 화폐가 비어 있으면 USD로 채운다', () => {
     expect(invoiceOf(undefined)[0].invoice_currencycode).toBe('USD');
     expect(invoiceOf('')[0].invoice_currencycode).toBe('USD');
-    expect(invoiceOf('CNY')[0].invoice_currencycode).toBe('RMB');
   });
 
   it('TC-416-04: 허용 밖 값은 조용히 USD로 대체하지 않고 원문을 실어 검증에서 차단되게 한다', () => {
     expect(invoiceOf('KRW')[0].invoice_currencycode).toBe('KRW');
-    expect(invoiceOf('JPY')[0].invoice_currencycode).toBe('JPY');
+    expect(invoiceOf('RMB')[0].invoice_currencycode).toBe('RMB');
+    expect(invoiceOf('CNY')[0].invoice_currencycode).toBe('CNY');
   });
 
   it('TC-416-05: 품목이 없을 때 폴백도 invoice_currencycode=USD를 포함한다', () => {
@@ -93,21 +94,19 @@ describe('TASK-B-416 buildInvoiceFromItems — invoice_currencycode 전송값', 
 });
 
 describe('TASK-B-416 validateShxkPayload — 전송 직전 차단', () => {
-  it('TC-416-06: USD·RMB·EUR는 화폐 오류가 없다', () => {
-    for (const code of ['USD', 'RMB', 'EUR']) {
+  it('TC-416-06: USD·EUR·JPY는 화폐 오류가 없다', () => {
+    for (const code of ['USD', 'EUR', 'JPY']) {
       expect(CURRENCY_ERRORS(validateShxkPayload(validPayload(code)))).toEqual([]);
     }
   });
 
-  it('TC-416-07: 레거시 CNY는 통과(간주)하고, KRW·JPY는 명확한 오류로 차단한다', () => {
-    expect(CURRENCY_ERRORS(validateShxkPayload(validPayload('CNY')))).toEqual([]);
-
-    const krw = CURRENCY_ERRORS(validateShxkPayload(validPayload('KRW')));
-    expect(krw).toHaveLength(1);
-    expect(krw[0]).toContain('품목 1: 화폐 코드 KRW');
-    expect(krw[0]).toContain('허용되지 않습니다');
-
-    expect(CURRENCY_ERRORS(validateShxkPayload(validPayload('JPY')))).toHaveLength(1);
+  it('TC-416-07: 허용 밖 값(RMB·CNY·KRW)은 명확한 오류로 차단한다', () => {
+    for (const code of ['RMB', 'CNY', 'KRW']) {
+      const errors = CURRENCY_ERRORS(validateShxkPayload(validPayload(code)));
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain(`품목 1: 화폐 코드 ${code}`);
+      expect(errors[0]).toContain('허용되지 않습니다');
+    }
   });
 });
 
@@ -116,16 +115,16 @@ describe('TASK-B-416 orderItemSchema — 화면·서버·엑셀 공통 거부', 
 
   it('TC-416-08: 허용 3종은 통과하고 기본값은 USD', () => {
     expect(orderItemSchema.parse({ ...base }).currency).toBe('USD');
-    expect(orderItemSchema.parse({ ...base, currency: 'RMB' }).currency).toBe('RMB');
     expect(orderItemSchema.parse({ ...base, currency: 'EUR' }).currency).toBe('EUR');
+    expect(orderItemSchema.parse({ ...base, currency: 'JPY' }).currency).toBe('JPY');
   });
 
-  it('TC-416-09: 레거시 CNY는 RMB로 정규화해 저장한다', () => {
-    expect(orderItemSchema.parse({ ...base, currency: 'CNY' }).currency).toBe('RMB');
+  it('TC-416-09: 허용 3종은 대소문자 정규화 없이 대문자 코드로 저장한다', () => {
+    expect(orderItemSchema.parse({ ...base, currency: 'usd' }).currency).toBe('USD');
   });
 
   it('TC-416-10: 허용 밖 값은 자동 변환 없이 거부된다(대량 등록 행 오류와 동일 경로)', () => {
-    for (const code of ['KRW', 'JPY', 'GBP']) {
+    for (const code of ['RMB', 'CNY', 'KRW', 'GBP']) {
       const result = orderItemSchema.safeParse({ ...base, currency: code });
       expect(result.success).toBe(false);
       if (!result.success) {
@@ -136,16 +135,17 @@ describe('TASK-B-416 orderItemSchema — 화면·서버·엑셀 공통 거부', 
 });
 
 describe('TASK-B-416 화폐 표시', () => {
-  it('TC-416-11: RMB는 CNY 서식으로 숫자를 만들고 라벨은 RMB를 유지한다', () => {
-    expect(formatCurrencyAmount(1234.5, 'RMB')).toBe('1,234.50 RMB');
+  it('TC-416-11: USD·EUR은 소수 2자리, JPY는 표준 소수 0자리로 표시한다', () => {
     expect(formatCurrencyAmount(1234.5, 'USD')).toBe('1,234.50 USD');
+    expect(formatCurrencyAmount(1234.5, 'EUR')).toBe('1,234.50 EUR');
+    expect(formatCurrencyAmount(1234.5, 'JPY')).toBe('1,235 JPY');
   });
 
-  it('TC-416-12: 합계 집계에서 레거시 CNY와 RMB는 같은 화폐로 묶인다', () => {
+  it('TC-416-12: 합계 집계는 통화 코드별로 분리한다', () => {
     const totals = sumItemAmountByCurrency([
-      { items: [{ quantity: 2, unit_price: 10, currency: 'CNY' }] },
-      { items: [{ quantity: 1, unit_price: 5, currency: 'RMB' }] },
+      { items: [{ quantity: 2, unit_price: 10, currency: 'USD' }] },
+      { items: [{ quantity: 1, unit_price: 5, currency: 'JPY' }] },
     ]);
-    expect(totals).toEqual({ RMB: 25 });
+    expect(totals).toEqual({ USD: 20, JPY: 5 });
   });
 });

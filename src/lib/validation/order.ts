@@ -12,9 +12,9 @@ export const orderItemSchema = z.object({
     .regex(/^[A-Za-z0-9\s.,\-()&'"/#%+:]*$/, 'Item name must be in English (letters, numbers, and common symbols only)'),
   quantity: z.number().int().positive('Quantity must be at least 1'),
   unit_price: z.number().nonnegative('Unit price cannot be negative').default(0),
-  // TASK-B-416 (Issue #1652): 품목 화폐는 USD·RMB·EUR 3종만 허용한다(JSJung 2026-12-03 결정).
-  //   빈 값은 USD, 레거시 CNY는 RMB로 정규화해 저장·전송 코드를 SHXK와 1:1로 맞춘다.
-  //   허용 밖 값(KRW·JPY 등)은 조용히 USD로 대체하지 않고 검증 오류로 거부한다
+  // TASK-B-416 (Issue #1652): 품목 화폐는 USD·EUR·JPY 3종만 허용한다(JSJung 2026-12-03 최종 확정).
+  //   빈 값은 USD로 채워 저장·전송 코드를 SHXK와 1:1로 맞춘다.
+  //   허용 밖 값(RMB·CNY·KRW 등)은 조용히 USD로 대체하지 않고 검증 오류로 거부한다
   //   — 화면·서버 액션·엑셀(대량 등록)이 모두 이 스키마를 거치므로 한 곳에서 차단된다.
   currency: z.string()
     .default('USD')

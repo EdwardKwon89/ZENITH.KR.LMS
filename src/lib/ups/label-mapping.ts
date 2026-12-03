@@ -44,8 +44,8 @@ export function buildInvoiceFromItems(packages: Record<string, unknown>[]): Reco
         invoice_enname:    item.item_name || 'General Merchandise',
         invoice_quantity:  String(item.quantity ?? 1),
         invoice_unitcharge: String(item.unit_price ?? '1.00'),
-        // TASK-B-416 (Issue #1652): 품목 단가 화폐. 비면 USD, 레거시 CNY는 RMB로 변환한다.
-        // 허용 밖 값(KRW·JPY 등)은 원문을 그대로 실어 `validateShxkPayload`가 전송 직전에 차단한다
+        // TASK-B-416 (Issue #1652): 품목 단가 화폐(USD·EUR·JPY). 비면 USD.
+        // 허용 밖 값(RMB·CNY·KRW 등)은 원문을 그대로 실어 `validateShxkPayload`가 전송 직전에 차단한다
         // (여기서 조용히 USD로 대체하지 않는다).
         invoice_currencycode: toShxkInvoiceCurrencyCode(item.currency),
         unit_code:         resolveShxkUnitCode(item.item_packing_unit as string),

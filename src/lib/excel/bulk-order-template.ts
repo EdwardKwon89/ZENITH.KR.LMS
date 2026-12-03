@@ -49,8 +49,8 @@ export const BULK_ITEM_HEADERS = [
   'item_seq', 'package_seq', 'item_name', 'quantity', 'unit_price', 'currency', 'hs_code',
   'item_packing_unit', 'sku_code',
 ];
-// TASK-B-416 (Issue #1652): `currency` 허용값은 USD·RMB·EUR(기본 USD)뿐이다.
-// 허용 밖 값(예: KRW·JPY)은 자동 변환하지 않고 행 오류로 거부한다(orderItemSchema).
+// TASK-B-416 (Issue #1652): `currency` 허용값은 USD·EUR·JPY(기본 USD)뿐이다.
+// 허용 밖 값(예: RMB·CNY·KRW)은 자동 변환하지 않고 행 오류로 거부한다(orderItemSchema).
 
 // UPS는 HS 코드 필수·품명 35자 이내(영문) — 샘플은 실제 HS 코드.
 export const BULK_ITEM_SAMPLE = [

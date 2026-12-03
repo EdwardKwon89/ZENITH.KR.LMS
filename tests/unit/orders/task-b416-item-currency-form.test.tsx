@@ -73,30 +73,33 @@ function currencySelect(container: HTMLElement): HTMLSelectElement | null {
 afterEach(() => cleanup());
 
 describe('TASK-B-416 등록·수정 화면 통화 선택지', () => {
-  it('TC-416-13: 선택지는 USD·RMB·EUR 3종이고 기본값은 USD', () => {
+  it('TC-416-13: 선택지는 USD·EUR·JPY 3종이고 기본값은 USD', () => {
     const { container } = renderForm(defaults());
     const select = currencySelect(container);
     expect(select).not.toBeNull();
     const values = Array.from(select!.options).map((o) => o.value);
-    expect(values).toEqual(['USD', 'RMB', 'EUR']);
+    expect(values).toEqual(['USD', 'EUR', 'JPY']);
     expect(select!.value).toBe('USD');
   });
 
   it('TC-416-14: 기존 오더의 허용 밖 값은 보존 표시되고 선택 불가(전송 차단)', () => {
-    const { container } = renderForm(defaults('KRW'));
-    const select = currencySelect(container)!;
-    const legacy = Array.from(select.options).find((o) => o.value === 'KRW');
-    expect(legacy).toBeTruthy();
-    expect(legacy!.disabled).toBe(true);
-    expect(legacy!.textContent).toContain('허용 외');
-    expect(select.value).toBe('KRW');
+    for (const code of ['RMB', 'KRW']) {
+      const { container } = renderForm(defaults(code));
+      const select = currencySelect(container)!;
+      const legacy = Array.from(select.options).find((o) => o.value === code);
+      expect(legacy).toBeTruthy();
+      expect(legacy!.disabled).toBe(true);
+      expect(legacy!.textContent).toContain('허용 외');
+      expect(select.value).toBe(code);
+      cleanup();
+    }
   });
 
-  it('TC-416-15: 레거시 CNY는 RMB 전송 안내로 표시된다', () => {
+  it('TC-416-15: 제거된 CNY도 허용 외 값으로 표시된다', () => {
     const { container } = renderForm(defaults('CNY'));
     const select = currencySelect(container)!;
     const legacy = Array.from(select.options).find((o) => o.value === 'CNY');
     expect(legacy).toBeTruthy();
-    expect(legacy!.textContent).toContain('RMB로 전송');
+    expect(legacy!.textContent).toContain('허용 외');
   });
 });

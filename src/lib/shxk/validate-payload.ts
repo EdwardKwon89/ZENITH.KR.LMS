@@ -81,9 +81,9 @@ function checkInvoiceItems(invoice: Record<string, unknown>[] | undefined, error
     if (isEmpty(item.invoice_unitcharge)) errors.push(`품목 ${idx}: 단가 누락`);
     if (isEmpty(item.hs_code)) errors.push(`품목 ${idx}: HS 코드 누락`);
     else if (String(item.hs_code).trim().length > HS_CODE_MAX) errors.push(`품목 ${idx}: HS 코드 ${HS_CODE_MAX}자 초과`);
-    // TASK-B-416 (Issue #1652): 단가 화폐는 USD·RMB·EUR만 허용한다(레거시 CNY는 RMB로 간주).
-    // buildInvoiceFromItems가 CNY→RMB 변환·빈 값 USD를 채우므로 정상 경로에서는 걸리지 않는 방어선이다.
-    // 허용 밖 값(KRW·JPY 등)은 조용히 USD로 대체하지 않고 전송 직전에 명확한 오류로 차단한다.
+    // TASK-B-416 (Issue #1652): 단가 화폐는 USD·EUR·JPY만 허용한다.
+    // buildInvoiceFromItems가 빈 값 USD를 채우므로 정상 경로에서는 걸리지 않는 방어선이다.
+    // 허용 밖 값(RMB·CNY·KRW 등)은 조용히 USD로 대체하지 않고 전송 직전에 명확한 오류로 차단한다.
     if (!isEmpty(item.invoice_currencycode) && normalizeItemCurrency(item.invoice_currencycode) === null) {
       errors.push(`품목 ${idx}: ${itemCurrencyErrorMessage(item.invoice_currencycode)}`);
     }

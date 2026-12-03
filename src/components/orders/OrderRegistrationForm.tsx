@@ -208,7 +208,7 @@ const NestedItems: React.FC<{
                   {...register(`packages.${nestIndex}.items.${k}.currency`)}
                   className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg"
                 >
-                  {/* TASK-B-416 (Issue #1652): 허용 화폐는 USD·RMB·EUR 3종(기본 USD). */}
+                  {/* TASK-B-416 (Issue #1652): 허용 화폐는 USD·EUR·JPY 3종(기본 USD). */}
                   {ITEM_CURRENCIES.map((code) => (
                     <option key={code} value={code}>{code}</option>
                   ))}
@@ -219,7 +219,7 @@ const NestedItems: React.FC<{
                     const raw = String(current).trim().toUpperCase();
                     return (
                       <option value={current} disabled>
-                        {raw === 'CNY' ? 'CNY (RMB로 전송)' : `${raw} (허용 외 — 전송 차단)`}
+                        {`${raw} (허용 외 — 전송 차단)`}
                       </option>
                     );
                   })()}
