@@ -46,7 +46,7 @@
 - [x] 6. 검증 계획(다른 화면 역할 불변 확인, 거부 케이스 단언, 필터 제거 시 FAIL 되돌리기) — §6
 - [x] 7. R-20 GitNexus 시도·staleness 기재 — §8 (도구 미가용, 전수 검색 대체)
 - [x] 8. R-21 `text` A=0, 커밋 해시 실제값 기재, task file 상태 🔔 전환 — A=0 / B=2(마이그레이션 파일명 인용 2줄, 문맥 확인), `c5ddc2ea1`
-- [ ] 9. `check-R17-DoD` ❌ 0건, PR 생성(base `TeamB_Dev`, `Refs #1657`), `status:draft` — PR 생성 직후 갱신
+- [x] 9. `check-R17-DoD` ❌ 0건, PR 생성(base `TeamB_Dev`, `Refs #1657`), `status:draft` — PR [#1660](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1660) 생성, Issue 라벨 `status:draft` 전환(설계 확정 대기)
 
 ## [설계 의견]
 
