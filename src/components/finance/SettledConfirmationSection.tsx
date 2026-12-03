@@ -22,27 +22,27 @@ function TierBlock({ label, amount, currency, charges }: {
     <div className="rounded-2xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4">
       <h4 className="text-sm font-bold text-slate-800 dark:text-zinc-100 mb-3">{label}</h4>
       <dl className="text-sm space-y-1.5">
-        <div className="flex justify-between"><dt className="text-slate-500">기본운임</dt><dd className="font-mono font-semibold">{fmt(amount.baseFreight)}</dd></div>
-        <div className="flex justify-between"><dt className="text-slate-500">유류할증료</dt><dd className="font-mono font-semibold">{fmt(amount.fuelSurcharge)}</dd></div>
-        <div className="flex justify-between"><dt className="text-slate-500">급증수수료</dt><dd className="font-mono font-semibold">{fmt(amount.surgeFee)}</dd></div>
-        <div className="flex justify-between"><dt className="text-slate-500">기타 부가운임</dt><dd className="font-mono font-semibold">{fmt(amount.otherCharges)}</dd></div>
+        <div className="flex justify-between"><dt className="text-slate-600 dark:text-zinc-300">기본운임</dt><dd className="font-mono font-semibold text-slate-900 dark:text-zinc-100">{fmt(amount.baseFreight)}</dd></div>
+        <div className="flex justify-between"><dt className="text-slate-600 dark:text-zinc-300">유류할증료</dt><dd className="font-mono font-semibold text-slate-900 dark:text-zinc-100">{fmt(amount.fuelSurcharge)}</dd></div>
+        <div className="flex justify-between"><dt className="text-slate-600 dark:text-zinc-300">급증수수료</dt><dd className="font-mono font-semibold text-slate-900 dark:text-zinc-100">{fmt(amount.surgeFee)}</dd></div>
+        <div className="flex justify-between"><dt className="text-slate-600 dark:text-zinc-300">기타 부가운임</dt><dd className="font-mono font-semibold text-slate-900 dark:text-zinc-100">{fmt(amount.otherCharges)}</dd></div>
         {amount.freightAdjustment !== 0 && (
-          <div className="flex justify-between"><dt className="text-slate-500">운임 조정</dt><dd className="font-mono font-semibold">{fmt(amount.freightAdjustment)}</dd></div>
+          <div className="flex justify-between"><dt className="text-slate-600 dark:text-zinc-300">운임 조정</dt><dd className="font-mono font-semibold text-slate-900 dark:text-zinc-100">{fmt(amount.freightAdjustment)}</dd></div>
         )}
         {amount.settlementChargesTotal !== 0 && (
-          <div className="flex justify-between"><dt className="text-slate-500">정산 부가 합계</dt><dd className="font-mono font-semibold">{fmt(amount.settlementChargesTotal)}</dd></div>
+          <div className="flex justify-between"><dt className="text-slate-600 dark:text-zinc-300">정산 부가 합계</dt><dd className="font-mono font-semibold text-slate-900 dark:text-zinc-100">{fmt(amount.settlementChargesTotal)}</dd></div>
         )}
         {/* 부가운임 줄 — 청구서 상세와 같은 규칙: line이 있으면 0이어도 표시 */}
         {charges
           .filter((c) => c.tier === amount.tier)
           .map((c) => (
-            <div key={c.lineNo} className="flex justify-between pl-3 text-slate-400">
+            <div key={c.lineNo} className="flex justify-between pl-3 text-slate-600 dark:text-zinc-400">
               <dt>· {c.name}</dt><dd className="font-mono">{fmt(c.amount)}</dd>
             </div>
           ))}
         <div className="flex justify-between pt-2 mt-1 border-t border-slate-200 dark:border-zinc-700 text-base font-extrabold">
-          <dt className="text-amber-600 dark:text-amber-400">합계</dt>
-          <dd className="font-mono text-amber-600 dark:text-amber-400">{fmt(amount.lineTotal)} {currency}</dd>
+          <dt className="text-amber-700 dark:text-amber-300">합계</dt>
+          <dd className="font-mono text-amber-700 dark:text-amber-300">{fmt(amount.lineTotal)} {currency}</dd>
         </div>
       </dl>
     </div>
@@ -68,12 +68,12 @@ export default function SettledConfirmationSection({
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <h3 className="text-base font-extrabold text-emerald-800 dark:text-emerald-300">정산 확정 (Settled)</h3>
         <div className="flex items-center gap-4 text-sm">
-          <div className="text-slate-600 dark:text-zinc-300">
-            <span className="text-slate-500">등록 시점 청구중량</span>{' '}
-            <span className="font-mono font-bold">{registeredChargeWeightKg != null ? `${registeredChargeWeightKg} kg` : '—'}</span>
+          <div className="text-slate-500">
+            <span className="text-slate-600 dark:text-zinc-300">등록 시점 청구중량</span>{' '}
+            <span className="font-mono font-bold text-slate-600 dark:text-zinc-300">{registeredChargeWeightKg != null ? `${registeredChargeWeightKg} kg` : '—'}</span>
           </div>
           <div className="text-emerald-800 dark:text-emerald-300 font-bold">
-            <span className="text-slate-500">확정 청구중량</span>{' '}
+            <span className="text-slate-600 dark:text-zinc-300">확정 청구중량</span>{' '}
             <span className="font-mono">{fmt(data.chargeWeightKg)} kg</span>
           </div>
         </div>
@@ -89,7 +89,7 @@ export default function SettledConfirmationSection({
           값 출처: zen_ups_actual_cost.total_cost_krw (정산에서 입력한 실비 — 등록 시점 스냅샷 아님)
           단위는 값의 컬럼 단위인 KRW로 고정 표기한다(run 통화와 무관 — Aiden IMP-222 권고 2) */}
       {typeof data.costTotalPrice === 'number' && (
-        <div className="text-xs text-slate-500 border-t border-emerald-200 dark:border-emerald-900 pt-2">
+        <div className="text-xs text-slate-600 dark:text-zinc-400 border-t border-emerald-200 dark:border-emerald-900 pt-2">
           UPS 실비 원가(정산 확정): <span className="font-mono font-semibold">{fmt(data.costTotalPrice)} KRW</span>
         </div>
       )}
