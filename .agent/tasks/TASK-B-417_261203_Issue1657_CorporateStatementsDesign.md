@@ -291,6 +291,7 @@ WHERE role_code = 'CORPORATE' AND path = '/shipper/statements';
 
 ## [작업 결과] (구현 — TASK-B-417, Mike)
 
+- **정리 코드 커밋**: `73fe55509` (Jaison 소소한 정리 2건 — ALL_RESOURCE_PATHS 중복 주석 1줄 삭제 + regression-items TC-417-4b 재번호, 2026-12-04 01:43 KST)
 - **정정 코드 커밋**: `a66dc0896` (Aiden R-01 정정 — 카탈로그 등재 + 실제 상수 단언 교체 + regression-items)
 - **코드 커밋**: `f0fa2b95c`(코드 2파일+마이그레이션+단위 테스트 2+regression-items+Ds-11) → `6f304211a`(통합 테스트 추가) — 문서 커밋과 분리
 - **완료 시각**: `2026-12-03 23:17 KST`
