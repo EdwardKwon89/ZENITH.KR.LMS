@@ -3,7 +3,7 @@
 import { logger } from "@/lib/logger";
 import { validateUserAction, checkPermission } from "@/lib/auth/guards";
 import { createAdminClient } from "@/utils/supabase/server";
-import { filterSnapshotMetaForRole } from "@/lib/ups/snapshot-role-filter";
+import { filterSnapshotMetaForRole, isAgencyDirectOrder } from "@/lib/ups/snapshot-role-filter";
 
 export interface TisaSnapshotResult {
   id: string;
@@ -96,7 +96,7 @@ export async function getOrderRateSnapshot(orderId: string): Promise<TisaSnapsho
     const shipperOwner = !!order?.shipper_id && order.shipper_id === profile.org_id;
     const isAgencyRole = profile.role === "AGENCY" && agencyOwner;
     const isShipperRole = shipperOwner;
-    const agencyDirect = !!order?.agency_org_id && order.shipper_id === order.agency_org_id;
+    const agencyDirect = isAgencyDirectOrder(order); // 공용 헬퍼 (PR-E·PR-B-415 동일 판정)
     const canExpose = isAdmin || (!!order && (agencyOwner || shipperOwner));
     const filteredMeta = canExpose
       ? filterSnapshotMetaForRole(

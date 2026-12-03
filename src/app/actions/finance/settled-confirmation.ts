@@ -5,6 +5,7 @@ import { createAdminClient } from "@/utils/supabase/server";
 import { logger } from "@/lib/logger";
 import { trError } from '@/lib/i18n/action-error';
 import { USER_ROLES } from "@/lib/auth/rbac";
+import { isAgencyDirectOrder } from "@/lib/ups/snapshot-role-filter";
 
 // TASK-B-415 (Issue #1651, JSJung 결정 2026-12-03):
 // 오더 상세의 "정산 확정" 섹션 데이터 — 정산 런(zero_ups_settlement_runs*)의 **최신 버전**을
@@ -100,8 +101,13 @@ export async function getOrderSettlementConfirmed(
 
     // 3) 자기 tier 결정 (선례: additional-charges.ts) — 거부는 permission_denied
     const tiers: SettledTier[] = [];
+    // TASK-B-415 수정 2 (Jaison PR #1653): 대리점 직접 오더의 화주 계층 처리 —
+    // 운임 카드의 agencyDirect 규칙(snapshot-role-filter 공용 헬퍼)과 동일하게,
+    // 직접 오더는 화주 계층(SHIPPER)이 의미 없으므로 관리자에게도 ADMIN_TO_AGENCY만 반환한다.
+    const agencyDirect = isAgencyDirectOrder(order);
     if (isAdmin) {
-      tiers.push("ADMIN_TO_AGENCY", "SHIPPER");
+      tiers.push("ADMIN_TO_AGENCY");
+      if (!agencyDirect) tiers.push("SHIPPER");
     } else if (role === USER_ROLES.SHIPPER && profile.org_id && order.shipper_id === profile.org_id) {
       tiers.push("SHIPPER");
     } else if (
@@ -159,19 +165,25 @@ export async function getOrderSettlementConfirmed(
     }
 
     // 7) 원가(UPS 실비) — 관리자에게만 필드 포함 (대리점·화주 응답에는 키 자체가 없음)
+    // TASK-B-415 수정 1 (Jaison PR #1653): **정산에서 입력한 실비**를 쓴다.
+    //   스냅샷의 metadata.platform.totalCostPrice는 "등록 시점 예상 원가"라 섹션 제목("정산 확정")과
+    //   어긋나 오해를 준다. 실비는 zen_ups_actual_cost.total_cost_krw(order_id UNIQUE)에 저장된다.
     let costTotalPrice: number | undefined;
     if (isAdmin) {
       const admin = await createAdminClient();
-      const { data: snap } = await admin
-        .from("zen_order_rate_snapshots")
-        .select("metadata")
+      const { data: actualCost, error: costError } = await admin
+        .from("zen_ups_actual_cost")
+        .select("total_cost_krw")
         .eq("order_id", orderId)
-        .order("snapshot_at", { ascending: false })
-        .limit(1)
         .maybeSingle();
-      const total = snap?.metadata?.platform?.totalCostPrice;
-      if (typeof total === "number") costTotalPrice = total;
-      // 스냅샷이 없으면 키를 아예 넣지 않는다(응답 최소화)
+      if (costError) {
+        // 원가는 보조 표시 — 실패해도 섹션 본체는 유지하되 관측성은 남긴다
+        logger.error("[getOrderSettlementConfirmed] actual cost lookup failed", costError);
+      } else {
+        const total = actualCost?.total_cost_krw;
+        // 행이 없거나 값이 없으면 키를 아예 넣지 않는다(응답 최소화)
+        if (total !== null && total !== undefined) costTotalPrice = Number(total);
+      }
     }
 
     return {
