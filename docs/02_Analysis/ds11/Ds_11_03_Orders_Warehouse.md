@@ -36,6 +36,21 @@
   - 적용 경로: `placeShxkOrder()`(실제 `createorder`)·`previewShxkPayload()`(CREATEORDER 미리보기) 모두 동일 계약(`src/app/actions/operations/ups-labels.ts`).
   - 200자 출처(수취인 기준 유추 **추정**)는 실호출 근거가 확인되면 갱신한다. 발송인 회사명 환경변수 제거(사용·warn·정의·테스트·본 명세 서술 포함)는 **PR2에서 완료**했다. 사전검증(`validateShxkPayload`)은 **구조 방어(공백·길이)만** 담당하며, **구조 방어(공백·길이) 이관**도 PR2에서 처리했다(수기 누락 차단은 모드를 아는 ① 클라이언트 Zod·② 서버 액션 담당). 실제 회사명은 코드·문서·로그에 기재하지 않는다(R-21).
 
+- **주요 Input 필드 — 품목(Invoice)**: `buildInvoiceFromItems()`(`src/lib/ups/label-mapping.ts`)가 SHXK createorder `invoice[]`로 매핑한다. TASK-B-416(#1652)에서 **품목 단가 화폐 `invoice_currencycode`** 를 추가했다(JSJung 2026-12-03 결정: 허용 USD·RMB·EUR, 기본 USD).
+
+  | 필드 | 타입 | 필수 | SHXK 매핑 | 비고 |
+  | :--- | :--- | :-- | :--- | :--- |
+  | `item_name` | string | Y | `invoice[].invoice_enname` | 영문 품명. 폼(zod)에서 영문·기호만 허용 |
+  | `quantity` | number | Y | `invoice[].invoice_quantity` | 문자열로 변환해 전송 |
+  | `unit_price` | number | Y | `invoice[].invoice_unitcharge` | 소수 2자리 |
+  | `currency` | `'USD' \| 'RMB' \| 'EUR'` | N (기본 `USD`) | `invoice[].invoice_currencycode` | 허용 목록 정본은 `src/lib/orders/item-currency.ts`. 빈 값은 `USD`, 레거시 `CNY`는 `RMB`로 변환. 허용 밖 값(KRW·JPY 등)은 등록·수정 화면 선택지에 없고, zod(`orderItemSchema`)·대량 등록(엑셀 행 오류)·전송 직전(`validateShxkPayload`)이 **명확한 오류로 차단**한다(조용히 USD 대체 금지) |
+  | `hs_code` | string | Y (UPS) | `invoice[].hs_code` | 최대 30자 |
+  | `item_packing_unit` | string | N | `invoice[].unit_code` | 선언단위 그대로 전송, 목록 밖·빈 값은 `PCE` (TASK-B-337) |
+
+  - 저장 컬럼: `zen_order_items.currency`(기본 `USD`). 저장값과 전송 코드는 1:1로 맞춘다(레거시 `CNY`는 저장 시 `RMB`로 정규화).
+  - 금액 표시: 상세·품목 모달·합계는 통화별 합계를 유지하며, `RMB`는 `Intl` 통화 코드 제약 때문에 `CNY` 서식으로 숫자를 만들고 라벨은 `RMB`를 유지한다(`ItemsTotalSummary.formatCurrencyAmount`).
+  - 마이그레이션: 없음(값 제약은 애플리케이션 계층에서 강제).
+
 - **DB 컬럼**: `zen_orders.recipient_company` (text, nullable) — 마이그레이션 `20261113090000_task_b346_recipient_company.sql`로 추가. `create_order_atomic` v7이 `p_payload->>'recipient_company'`를 저장.
 - **신규 DB 컬럼**: `zen_orders.shipper_company` (text, nullable) — 마이그레이션 `20261130090000_task_b399_shipper_company.sql`로 추가(백필·DEFAULT 없음, 값 유무로 모드 추론). `create_order_atomic` v8이 `NULLIF(BTRIM(p_payload->>'shipper_company', E' \t\n\r\u00A0\u3000'), '')`를 저장한다 — 앞뒤 ASCII 공백·탭·개행·NBSP·전각 공백을 제거하고 비면 NULL.
 - **레거시 참고**: `zen_orders.recipient_contact` 컬럼은 조회 전용 레거시로, 본 명세의 수하인 입력/전송 경로에서는 사용하지 않는다.

@@ -151,7 +151,8 @@ appToken={token}&appKey={key}&serviceMethod={method}&paramsJson={json}
 | `invoice[].invoice_cnname` | string | 500 | 조건 | 중문 품명 |
 | `invoice[].invoice_quantity` | string | 6 | **Y** | 수량 |
 | `invoice[].unit_code` | string | | | 단위: `PCE`(件) / `SET`(套) / `MTR`(米) / `PCS`(个) / `EA`(套) / `YDS`(码) / `KG`(千克), 기본 PCE. (출처: `getdeclareunit` 실측 2026-10-13 · TASK-B-337 v2: 코드 그대로 전송. 주의: `EA` 중국어 명칭 "套") |
-| `invoice[].invoice_unitcharge` | string | 12,2 | **Y** | 단가(USD), 소수2자리 |
+| `invoice[].invoice_unitcharge` | string | 12,2 | **Y** | 단가, 소수2자리 (화폐는 `invoice_currencycode`로 지정 — TASK-B-416, #1652) |
+| `invoice[].invoice_currencycode` | string | 3 | | 품목 단가 화폐 코드. 앱 허용값은 `USD`·`RMB`·`EUR`(기본 `USD`) — JSJung 2026-12-03 결정, TASK-B-416(#1652). 레거시 `CNY`는 `RMB`로 전송 |
 | `invoice[].hs_code` | string | 30 | | HS코드 |
 | `invoice[].register_code` | string | 30 | | HTS번호 (미국용) |
 | `invoice[].invoice_note` | string | 255 | | 배송메모 |

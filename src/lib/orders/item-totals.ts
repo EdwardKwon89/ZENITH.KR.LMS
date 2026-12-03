@@ -1,3 +1,5 @@
+import { normalizeItemCurrency } from './item-currency';
+
 export interface ItemAmountInput {
   quantity?: number | null;
   unit_price?: number | null;
@@ -17,6 +19,9 @@ function toNonNegativeNumber(value: unknown): number {
 }
 
 function normalizeCurrency(value: unknown): string {
+  // TASK-B-416 (Issue #1652): 레거시 CNY는 RMB와 같은 화폐로 묶는다(저장·전송 정본 코드 기준).
+  const normalized = normalizeItemCurrency(value);
+  if (normalized) return normalized;
   if (typeof value === 'string' && value.trim().length > 0) {
     return value.trim().toUpperCase();
   }

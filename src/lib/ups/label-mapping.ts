@@ -2,6 +2,7 @@
 import { Country, State } from 'country-state-city';
 import { stripNonDigits } from '@/lib/validation/shxk-limits';
 import { isShxkDeclareUnit } from '@/lib/shxk/declare-units';
+import { DEFAULT_ITEM_CURRENCY, toShxkInvoiceCurrencyCode } from '@/lib/orders/item-currency';
 
 // TASK-B-307 (Issue #1137): state/country 원시코드→이름 변환 유틸
 export function resolveRegionName(stateCode: string, countryCode: string): string {
@@ -43,13 +44,17 @@ export function buildInvoiceFromItems(packages: Record<string, unknown>[]): Reco
         invoice_enname:    item.item_name || 'General Merchandise',
         invoice_quantity:  String(item.quantity ?? 1),
         invoice_unitcharge: String(item.unit_price ?? '1.00'),
+        // TASK-B-416 (Issue #1652): 품목 단가 화폐. 비면 USD, 레거시 CNY는 RMB로 변환한다.
+        // 허용 밖 값(KRW·JPY 등)은 원문을 그대로 실어 `validateShxkPayload`가 전송 직전에 차단한다
+        // (여기서 조용히 USD로 대체하지 않는다).
+        invoice_currencycode: toShxkInvoiceCurrencyCode(item.currency),
         unit_code:         resolveShxkUnitCode(item.item_packing_unit as string),
         ...(item.sku_code ? { sku: item.sku_code } : {}),
         ...(item.hs_code ? { hs_code: item.hs_code } : {}),
       });
     }
   }
-  return items.length > 0 ? items : [{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', unit_code: 'PCE' }];
+  return items.length > 0 ? items : [{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', invoice_currencycode: DEFAULT_ITEM_CURRENCY, unit_code: 'PCE' }];
 }
 
 // TASK-B-337 (Issue #1251 v2): 변환 없이 SHXK 정본 목록의 코드를 그대로 전송한다.

@@ -8,9 +8,12 @@ interface ItemsTotalSummaryProps {
 
 export function formatCurrencyAmount(amount: number, currency: string): string {
   try {
+    // TASK-B-416 (Issue #1652): 저장·전송 코드는 RMB지만 Intl 통화 코드는 CNY만 지원한다.
+    // 숫자 서식은 CNY 기준으로 만들고, 라벨은 저장 코드(RMB)를 유지한다.
+    const intlCurrency = currency.toUpperCase() === 'RMB' ? 'CNY' : currency;
     const parts = new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency,
+      currency: intlCurrency,
       currencyDisplay: 'code',
     }).formatToParts(amount);
     const number = parts

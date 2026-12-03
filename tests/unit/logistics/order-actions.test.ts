@@ -129,7 +129,8 @@ describe('ZENITH Logistics: Order Creation Logic', () => {
             item_name: 'Electronics', 
             quantity: 5, 
             unit_price: 200,
-            currency: 'KRW',
+            // TASK-B-416 (Issue #1652): 품목 화폐는 USD·RMB·EUR만 허용 — 이 테스트는 화폐와 무관하므로 USD 사용
+            currency: 'USD',
             item_packing_unit: 'PCS'
           }]
         }
