@@ -54,7 +54,7 @@
 |:-:|:--|:--|
 | A | 시스템 등록값 열은 **KRW 고정**. `convertKrwToCurrency`(TASK-B-410 환산 헬퍼)와 그 호출 3곳·테스트 3건을 **삭제/갱신** | 목표 1. 환산은 이제 청구서 값 쪽에서만 서버가 수행 |
 | B | 청구서 행별 원화는 **미리보기 응답에 행 단위 환산 라인을 추가**해 그대로 표시 | 목표 3·4. 현행 응답에는 항목 합계 원화만 있고 **행별 통화·적용환율·원화가 없음**(실측, §2) |
-| C | 환율 없음: **미리보기 모드만** 행별 `—` + 안내를 위해 부분 결과를 반환. **임시저장·정산확정은 현행처럼 `SettlementCurrencyError`로 실패** | 목표 5. 미리보기가 통째로 실패하면 행별 `—`를 그릴 수 없음 |
+| C | 환율 없음: **미리보기 모드만** 부분 결과를 반환하고, 환율 없는 행의 원화 칸과 **합계·계층 금액도 `-(환율없음)`** 으로 통일 표기. **임시저장·정산확정은 현행처럼 `SettlementCurrencyError`로 실패** | 목표 5 + JSJung 확정(2026-12-03). 미리보기가 통째로 실패하면 행별 표기를 그릴 수 없음 |
 | D | 출고확정일 헬퍼: **대체 순서 유지**(출고확정 이력 → 오더 등록일 → 오늘). 단 **최후 대체 날짜를 KST**로 정정하고, 이력 없음은 화면에 안내로 표시 | §5 판정 참조. 등록일 단계를 삭제하면 **UPS 47건 중 41건(확정 10건)**의 기준일이 바뀌어 목표 6과 충돌 |
 
 ### 1. 변경 파일 목록
@@ -108,6 +108,16 @@ interface SettlementCostLine {
 
 - **미리보기**: 통화별 `resolveRateOrNull`로 계산해 `lines[].krw=null`, `missingRates=[통화…]`를 반환한다. 금액 합계(`totalCostKrw`)·계층 금액(`amounts`)은 **환산이 불가능하므로 null**로 두고 화면은 `—`와 안내를 표시한다.
 - **임시저장·정산확정**: 현행 `computeSettlementCost`(throw) 경로 그대로 → `currency_conversion_failed`로 차단. fallback 환율 없음.
+
+**표기 확정(JSJung 2026-12-03)**: 환율이 없는 행의 원화 칸은 `-(환율없음)`이다. 환율이 없어 계산할 수 없는 **합계·계층 금액도 같은 표기**로 통일한다. 번역 키 문구:
+
+| 키 | ko | en | ja |
+|:--|:--|:--|:--|
+| `rateMissingValue` | `-(환율없음)` | `-(no rate)` | `-(為替レートなし)` |
+| `rateMissingNotice` | `환율이 없어 원화로 표시할 수 없습니다. 환율 등록 후 다시 확인하세요. 저장·정산 확정은 차단됩니다.` | `No exchange rate is available, so KRW values cannot be shown. Register a rate and retry. Save and settlement are blocked.` | `為替レートがないため円換算(ウォン)表示ができません。レート登録後に再確認してください。保存・精算確定はブロックされます。` |
+| `rateBasisFallbackNotice` | `출고확정 이력이 없어 등록일을 환율 기준일로 사용합니다.` | `No release-confirmation history; the order date is used as the rate basis date.` | `出庫確定履歴がないため、登録日をレート基準日として使用します。` |
+
+- 로케일 정합: `ja.json`·`zh.json`도 존재하므로 **ko/en/ja/zh 4개 로케일에 동일 키를 추가**한다. `errors-key-sync` 테스트는 **`Errors` 네임스페이스 한정**이므로 본 화면 키는 대상이 아니며, 전역 `check:i18n`은 기존 ja 누락(DEF-B-156)으로 상시 FAIL이라 키 추가 후에도 판정 기준으로 쓰지 않는다(실측).
 - 영향 테스트: `tests/integration/task-b381-ups-settlement-actions.test.ts`의 "환율 실패 — 알 수 없는 통화는 `currency_conversion_failed`" TC가 **미리보기**를 호출하고 있어, 미리보기는 성공+`missingRates`·**저장/확정은 실패**로 단언을 분리 갱신해야 한다(계산·차단 정책 자체는 불변).
 
 ### 4. 시스템 등록값 KRW 고정 범위 (목표 1)
@@ -139,7 +149,7 @@ interface SettlementCostLine {
 
 현행 헬퍼(`src/lib/orders/order-released-date.ts`): `RELEASED` 이력 → 없으면 `created_at` 날짜(UTC 슬라이스) → 없으면 오늘(UTC). 사용처 2곳(페이지·정산마감 `build.ts`), 테스트 mock 1곳.
 
-**판정: 대체 순서(등록일 단계)를 유지하고, 최후 대체만 KST로 정정한다.**
+**판정: 대체 순서(등록일 단계)를 유지하고, 최후 대체만 KST로 정정한다.** — **JSJung 수용(2026-12-03)** 으로 확정됨. Aiden 결정 요청 사항이 아니며, 설계 확정(R-01)만 요청한다.
 
 - 등록일 단계를 삭제하고 "없으면 오늘(KST)"로 바꾸면, 이력 없는 **41건(확정 10건)**의 환산 기준일이 오늘로 이동한다. 미확정 31건은 앞으로의 정산 금액이, 확정 10건은 **되돌리기 후 재확정 시** 금액이 달라질 수 있어 **목표 6(계산 결과 불변)**과 충돌한다. 표시와 저장이 같은 헬퍼를 쓰므로 표시만 따로 두는 안(화면만 오늘)은 "표시=저장 기준 일치"를 깨뜨려 채택하지 않는다.
 - 최후 대체(오늘)만 UTC→KST로 정정: `created_at`이 없는 오더가 **0건**이므로 **현재 산출값 변화 0건**. 결정 문구("없으면 오늘(KST)")를 문자 그대로 만족한다.
@@ -158,7 +168,8 @@ interface SettlementCostLine {
 | `tests/unit/ups/settlement-engine.test.ts`·`p7-agency-settlement.test.ts`·`task-b367-unmark-cost-settled.test.ts` | 계산·가드 불변 → 영향 없음(실행 확인만) |
 | `tests/unit/i18n/errors-key-sync.test.ts` | 신규 키 추가 시 ko/en 동기 확인 |
 
-번역 키(추가 제안): `colKrwValue`(원화 환산), `labelRateBasisDate`(환율 기준일), `rateMissingNotice`(환율 없음 — 원화 표시 불가), `rateBasisFallbackNotice`(출고확정 이력 없음 — 등록일 기준). 기존 `labelExchangeRate` 문구 일반화(ko/en 동시).
+번역 키(확정 반영): `colKrwValue`(원화 환산), `labelRateBasisDate`(환율 기준일), `rateMissingValue`·`rateMissingNotice`(환율 없음), `rateBasisFallbackNotice`(출고확정 이력 없음 — 등록일 기준). 기존 `labelExchangeRate` 문구 일반화. **ko/en/ja/zh 4개 로케일 동일 키** 추가(문구 표는 §3).
+- `errors-key-sync`는 `Errors` 네임스페이스 한정이라 본 키는 대상 아님(실측). 전역 `check:i18n`은 기존 ja 누락(DEF-B-156)으로 상시 FAIL — 판정 기준으로 쓰지 않음.
 
 ### 7. 역할별 허용/거부 결과표 (변경 후 — 목표 상태)
 
@@ -170,7 +181,7 @@ interface SettlementCostLine {
 | SUB_ADMIN | 거부(대시보드) | 거부 | 거부 | 거부 |
 | AGENCY / SHIPPER 계열 / CORPORATE / OPERATOR / CARRIER 등 | 거부 | 거부 | 거부 | 거부 |
 
-- 근거: 페이지 가드 `ADMIN_ROLES`(3역할) + 액션 가드 `hasAdminOrManagerRole`(3역할) — **이번 변경으로 손대지 않는다**(목표 7).
+- 권한 동작: **변경 없음, 상세 비공개**(R-21 §2).
 
 ### 8. 검증 계획 (R-09/R-10)
 
@@ -183,7 +194,7 @@ interface SettlementCostLine {
 ### 9. 테스트 데이터 계획
 
 - **환율**: 로컬 `zen_exchange_rates`에 HKD·USD 각 **2건 이상(서로 다른 `rate_date`)**이 필요하다. 현행 로컬은 각 1건(`2026-12-01`)뿐 → **로컬 전용 시드**(`scripts/seed-local.ts`, CI 미실행)로 **가상 값** 2건씩 추가하는 안을 제안한다(운영·실데이터 아님).
-- **오더**: ① 확정 전 R-10용 — 로컬에서 UPS 오더를 등록·입고·출고확정까지 진행해 `RELEASED` 이력을 만든 뒤 정산 전 상태로 둔다. ② 확정 후 R-10용 — 기존 확정 오더(출고확정 이력 보유 6건 중) 재사용.
+- **오더**: ① 확정 전 R-10용 — 로컬에서 UPS 오더를 등록·입고·출고확정까지 진행해 **`RELEASED` 이력을 DB에 등록**한 뒤 정산 전 상태로 둔다(JSJung 지시: 출고확정일은 있어야 하고 테스트 데이터는 DB에 등록). ② 확정 후 R-10용 — 기존 확정 오더(출고확정 이력 보유 6건 중) 재사용.
 - **CI**: 통합 테스트는 자기완결 fixture(오더·이력·환율 행 생성/정리)로 검증하며 시드에 의존하지 않는다.
 
 ### 10. R-20 (GitNexus) — 시도와 대체
