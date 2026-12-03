@@ -70,7 +70,7 @@ export default function SettledConfirmationSection({
         <div className="flex items-center gap-4 text-sm">
           <div className="text-slate-500">
             <span className="text-slate-600 dark:text-zinc-300">등록 시점 청구중량</span>{' '}
-            <span className="font-mono font-bold">{registeredChargeWeightKg != null ? `${registeredChargeWeightKg} kg` : '—'}</span>
+            <span className="font-mono font-bold text-slate-600 dark:text-zinc-300">{registeredChargeWeightKg != null ? `${registeredChargeWeightKg} kg` : '—'}</span>
           </div>
           <div className="text-emerald-800 dark:text-emerald-300 font-bold">
             <span className="text-slate-600 dark:text-zinc-300">확정 청구중량</span>{' '}
@@ -89,7 +89,7 @@ export default function SettledConfirmationSection({
           값 출처: zen_ups_actual_cost.total_cost_krw (정산에서 입력한 실비 — 등록 시점 스냅샷 아님)
           단위는 값의 컬럼 단위인 KRW로 고정 표기한다(run 통화와 무관 — Aiden IMP-222 권고 2) */}
       {typeof data.costTotalPrice === 'number' && (
-        <div className="text-xs text-slate-400 border-t border-emerald-200 dark:border-emerald-900 pt-2">
+        <div className="text-xs text-slate-600 dark:text-zinc-400 border-t border-emerald-200 dark:border-emerald-900 pt-2">
           UPS 실비 원가(정산 확정): <span className="font-mono font-semibold">{fmt(data.costTotalPrice)} KRW</span>
         </div>
       )}
