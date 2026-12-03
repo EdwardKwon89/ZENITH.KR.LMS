@@ -49,6 +49,30 @@ async function resolveRate(supabase: any, currency: string, date: string): Promi
   return rate;
 }
 
+/** 표시 라인 생성 — `buildSettlementDisplay` 50줄 한도 유지용 분리. */
+function buildDisplayLines(
+  computed: ReturnType<typeof computeUpsActualCostDisplay>,
+  rates: SettlementCostDisplay['rates'],
+): SettlementCostDisplayLine[] {
+  const rateDateOf = (line: { currency: string; rate: number | null }): string | null =>
+    line.rate == null ? null : rates[line.currency]?.rateDate ?? null;
+  return [
+    { key: 'base', amount: computed.base.amount, currency: computed.base.currency, rate: computed.base.rate, krw: computed.base.krw, rateDate: rateDateOf(computed.base) },
+    { key: 'fuel', amount: computed.fuel.amount, currency: computed.fuel.currency, rate: computed.fuel.rate, krw: computed.fuel.krw, rateDate: rateDateOf(computed.fuel) },
+    { key: 'surge', amount: computed.surge.amount, currency: computed.surge.currency, rate: computed.surge.rate, krw: computed.surge.krw, rateDate: rateDateOf(computed.surge) },
+    ...computed.otherCharges.map((line, index) => ({
+      key: 'other' as const,
+      lineNo: index + 1,
+      name: line.name,
+      amount: line.amount,
+      currency: line.currency,
+      rate: line.rate,
+      rateDate: rateDateOf(line),
+      krw: line.krw,
+    })),
+  ];
+}
+
 /**
  * TASK-B-418 (Issue #1663): 화면 표시용 행별 환율·원화.
  *
@@ -109,24 +133,7 @@ export async function buildSettlementDisplay(
   const ratesForCalc: Record<string, number> = {};
   for (const [currency, row] of Object.entries(rates)) if (row.rate != null) ratesForCalc[currency] = row.rate;
   const computed = computeUpsActualCostDisplay(amounts, { exchangeRates: ratesForCalc });
-  const withRateDate = (line: { currency: string; rate: number | null }): Pick<SettlementCostDisplayLine, 'rateDate'> => ({
-    rateDate: line.rate == null ? null : rates[line.currency]?.rateDate ?? null,
-  });
-  const lines: SettlementCostDisplayLine[] = [
-    { key: 'base', amount: computed.base.amount, currency: computed.base.currency, rate: computed.base.rate, krw: computed.base.krw, ...withRateDate(computed.base) },
-    { key: 'fuel', ...computed.fuel, ...withRateDate(computed.fuel) } as SettlementCostDisplayLine,
-    { key: 'surge', ...computed.surge, ...withRateDate(computed.surge) } as SettlementCostDisplayLine,
-    ...computed.otherCharges.map((line, index) => ({
-      key: 'other' as const,
-      lineNo: index + 1,
-      name: line.name,
-      amount: line.amount,
-      currency: line.currency,
-      rate: line.rate,
-      ...withRateDate(line),
-      krw: line.krw,
-    })),
-  ];
+  const lines = buildDisplayLines(computed, rates);
   const snapshot = (order.snapshot?.metadata ?? null) as Record<string, any> | null;
   const chargeWeightKg = round2(toNum(snapshot?.platform?.billingWeightKg) || toNum(input.actualWeightKg));
   return { display: { releasedDate, lines, missingRates: computed.missingRates, rates }, chargeWeightKg };

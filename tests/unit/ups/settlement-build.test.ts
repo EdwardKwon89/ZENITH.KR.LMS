@@ -270,7 +270,7 @@ describe('TASK-B-418 buildSettlementDisplay — 행별 원화·환율일·누락
     otherCharges: [{ name: '주소정정', amount: 20, currency: 'HKD' }],
   };
 
-  it('TC-418-B1: 행별 적용 환율·환율 기준일·원화를 서버에서 계산한다', async () => {
+  it('TC-418-06: 행별 적용 환율·환율 기준일·원화를 서버에서 계산한다', async () => {
     const client = displayRateClient({
       USD: { rate: 1350, rateDate: '2026-11-01' },
       HKD: { rate: 190, rateDate: '2026-11-10' },
@@ -288,7 +288,7 @@ describe('TASK-B-418 buildSettlementDisplay — 행별 원화·환율일·누락
     expect(chargeWeightKg).toBe(5);
   });
 
-  it('TC-418-B2: 환율이 없는 통화는 throw 없이 null·missingRates로 반환한다', async () => {
+  it('TC-418-07: 환율이 없는 통화는 throw 없이 null·missingRates로 반환한다', async () => {
     const client = displayRateClient({ USD: { rate: 1350, rateDate: '2026-11-01' } });
     const { display } = await buildSettlementDisplay(client as any, ORDER as any, DISPLAY_INPUT);
 

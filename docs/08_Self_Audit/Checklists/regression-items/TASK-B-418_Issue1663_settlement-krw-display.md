@@ -28,6 +28,9 @@
 | TC-418-17 | R-10 화면 확인(확정 전·후, 환율 없음) | 4개 항목 표시 | 수동(관리자 계정) | CI 미실행 (수동 R-10) |
 | TC-418-18 | 환율 없음 시 대체 환율 숫자를 화면에 표시하지 않음(Aiden 조건 ①) | 대체값 미표시 | `tests/unit/components/order-settlement/order-settlement-detail.test.tsx` | CI (vitest) |
 | TC-418-19 | 확정 상태에서 저장된 환율 맵에 누락이 있어도 저장 합계를 그대로 표시 | 합계 가림 없음 | `tests/unit/components/order-settlement/order-settlement-detail.test.tsx` | CI (vitest) |
+| TC-418-20 | 출고확정일 최후 대체는 오늘(KST) | KST 날짜 | `tests/unit/orders/order-released-date-kst.test.ts` | CI (vitest) |
+| TC-418-21 | 출고확정 이력이 있으면 그 날짜를 그대로 사용 | 기존 동작 유지 | `tests/unit/orders/order-released-date-kst.test.ts` | CI (vitest) |
+| TC-418-22 | 이력 없고 등록일이 있으면 등록일을 그대로 사용 | 기존 동작 유지 | `tests/unit/orders/order-released-date-kst.test.ts` | CI (vitest) |
 
 ## 비고
 
