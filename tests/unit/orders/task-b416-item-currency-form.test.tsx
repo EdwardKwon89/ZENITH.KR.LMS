@@ -1,5 +1,5 @@
 // TASK-B-416 (Issue #1652): 등록·수정 화면 품목 통화 선택지 검증
-// - 선택지는 USD·RMB·EUR 3종, 새 품목 기본 USD
+// - 선택지는 USD·EUR·JPY 3종, 새 품목 기본 USD
 // - 기존 오더의 허용 밖 값(KRW 등)은 USD로 덮어쓰지 않고 보존 표시 + 선택 불가(전송 차단)
 import { render, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
