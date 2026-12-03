@@ -68,7 +68,8 @@ export const STATIC_PERMISSIONS: Record<string, string[]> = {
   [USER_ROLES.AGENCY]: ['/orders', '/ups-rates', '/agency', '/tracking', '/settlement', '/voc', '/mypage', '/address-book', '/warehouse'],
   [USER_ROLES.AGENCY_SHIPPER]: ['/orders', '/shipper', '/ups-rates', '/tracking', '/voc', '/support', '/mypage', '/address-book'],
   [USER_ROLES.SHIPPER]: ['/orders', '/shipper', '/ups-rates', '/tracking', '/voc', '/support', '/mypage', '/address-book'],
-  [USER_ROLES.CORPORATE]: ['/orders', '/billing/invoice', '/tracking', '/finance', '/settlement', '/voc', '/support', '/mypage', '/address-book'],
+  // TASK-B-417 (Issue #1657): 화주 청구서 화면(목록·상세)만 추가 — 다른 /shipper 화면 경로는 추가하지 않는다(목표 5)
+  [USER_ROLES.CORPORATE]: ['/orders', '/billing/invoice', '/tracking', '/finance', '/settlement', '/voc', '/support', '/mypage', '/address-book', '/shipper/statements'],
   [USER_ROLES.INDIVIDUAL]: ['/orders', '/tracking', '/voc', '/support', '/mypage', '/address-book'],
   [USER_ROLES.USER]: ['/dashboard', '/mypage', '/support', '/address-book'],
 };

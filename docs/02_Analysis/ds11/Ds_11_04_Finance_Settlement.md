@@ -155,6 +155,8 @@
 
 공통: `validateUserAction()`의 **user-session client**로만 DB·RPC 호출(`service_role`은 #1397 RLS·트리거 우회 — 금지). 발행자 권한은 `issuer_org_id = 내 org`(조건 2), tier는 **서버가 도출**(조건 3, 클라이언트 미전달), 금액은 **DB 원천만**(조건 4 — `billing_items_amounts` 단일 원천). 실패 분기 전 `logger.warn/error`, 사용자 문구는 `Errors` 키 매핑(DB 원문 미노출).
 
+- **화주 화면 이용 역할(TASK-B-417 / Issue #1657, 2026-12-03)**: `STATEMENT_ROUTES.shipper.roles`(`page-helpers.ts`)에 `CORPORATE`를 포함하고 `permission`을 `/shipper/statements`로 한정 — 목록·상세·Excel **조회 전용**. API 계약(서버 액션 시그니처·출력) 변경 없음(R-11).
+
 #### listBillableOrders(input)
 - **Path**: `src/app/actions/finance/billing-statements.ts:231-330`
 - **설명**: 청구 후보 UPS 오더 조회 — `billedTarget`(`ORG{orgId}` | `ADHOC{shipperName,bizNo?}`), `dateBasis`(`DELIVERED`|`RELEASED`), 기간 **필수·역전 거부**. `UPS`+`DELIVERED`+대상 소속+**같은 tier 청구서 미포함**만 후보, `excludedUnsettled`(미정산 제외 건수)와 금액 스냅샷(`billing_items_amounts`)을 함께 반환. ADHOC은 `shipper_id=발행 대리점` + 화주명 **정규화 일치**(부분문자 아님).
