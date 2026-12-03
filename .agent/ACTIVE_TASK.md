@@ -50,7 +50,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 <!-- GH_ISSUES_SYNC:START -->
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
-| [#1657](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1657) | [Team B] TASK-B-417: 화주 청구서 화면에 CORPORATE 역할 이용 허용 (EPIC #1364, 설계 의견부터) | b | p2 | - | 미배정 | 2026-12-03 |
+| [#1657](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1657) | [Team B] TASK-B-417: 화주 청구서 화면에 CORPORATE 역할 이용 허용 (EPIC #1364, 설계 의견부터) | b | p2 | in-progress | 미배정 | 2026-12-03 |
 | [#1654](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1654) | [IMP 제안] lint 게이트 도입 및 오류 점진 해소 (CI 미연동 · no-explicit-any 3,074건) | - | - | - | 미배정 | 2026-12-03 |
 | [#1652](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1652) | [Team B] TASK-B-416: SHXK 품목 단가 화폐구분(invoice_currencycode) 추가 — USD·RMB·EUR, 등록 화면 제한·실테스트 | b | p1 | review | 미배정 | 2026-12-03 |
 | [#1651](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1651) | [Team B] TASK-B-415: 오더 상세 정산 확정 섹션 추가 + 관리자 플랫폼 운임 탭 제거 (12/3 시연 전) | b | p1 | in-progress | 미배정 | 2026-12-03 |
@@ -61,7 +61,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 | [#1633](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1633) | [Team B] TASK-B-412: 유류할증 계산 기준 변경(표시+계산)·대리점 직접 오더 대리점 청구액 저장 (12/3 시연 긴급) | b | p1 | in-progress | jungjs | 2026-12-03 |
 | [#1629](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1629) | TASK-B-411: 로컬 시드 할인율 조정 (대리점 50% · Global Shipper 25% · Shipper B 20%) | b | p1 | in-progress | jungjs | 2026-12-02 |
 | [#1625](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1625) | [Team B] TASK-B-410: 오더정산 상세 시스템 등록값 — admin 원가·치수 표시 (12/2 시연 필수) | b | p1 | - | jungjs | 2026-12-02 |
-| [#1622](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1622) | [Team B] TASK-B-409: 이번 기능 추가·수정 사용자 매뉴얼 — 청구서관리·UPS 오더·권한·계정 (역할별 3부+공통, 화면 캡처 포함) | b | p2 | - | jungjs | 2026-12-01 |
+| [#1622](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1622) | [Team B] TASK-B-409: 이번 기능 추가·수정 사용자 매뉴얼 — 청구서관리·UPS 오더·권한·계정 (역할별 3부+공통, 화면 캡처 포함) | b | p2 | - | jungjs | 2026-12-03 |
 | [#1595](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1595) | [Team B] TASK-B-408: 12/2 시연 계정 가입 절차서·로컬 리허설 (가입 담당 Mike, 실가입은 지시 후) | b | p1 | review | jungjs | 2026-12-02 |
 | [#1592](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1592) | [Team B] TASK-B-407: 12/2 시연용 UPS 오더 구성안 — 케이스표·로컬 흐름 확인 (EPIC #1364) | b | p1 | review | jungjs | 2026-11-29 |
 | [#1589](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1589) | [Team B] TASK-B-406: TASK-B-381 task file R-21 §2 해당 서술 정리 (통합 #1448 전, 대상은 비공개 전달) | b | p1 | review | jungjs | 2026-11-28 |
