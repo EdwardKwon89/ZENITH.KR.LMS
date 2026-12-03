@@ -16,8 +16,8 @@
 | TC-418-05 | 저장 환율 누락 통화는 null·목록 | null·목록 | `tests/unit/ups/task-b418-settlement-display.test.ts` | CI (vitest) |
 | TC-418-06 | `buildSettlementDisplay` — 행별 환율·환율일·원화 계산 | `rateDate`·`krw` 일치 | `tests/unit/ups/settlement-build.test.ts` | CI (vitest) |
 | TC-418-07 | `buildSettlementDisplay` — 환율 누락 시 부분 결과 | null·목록 | `tests/unit/ups/settlement-build.test.ts` | CI (vitest) |
-| TC-418-08 | 미리보기 응답 — 환율 누락 시 성공+`missingRates`(계산 필드 생략) | 부분 결과 | `tests/integration/task-b381-ups-settlement-actions.test.ts` | CI (vitest, 실DB) |
-| TC-418-09 | 임시저장 — 환율 누락 시 `currency_conversion_failed` | 차단 | `tests/integration/task-b381-ups-settlement-actions.test.ts` | CI (vitest, 실DB) |
+| TC-418-08 | 미리보기 응답 — 환율 누락 시 성공+`missingRates`(계산 필드 생략) / 정상 시 `totalCostKrw`·`amounts`·`charges` 값 불변 | 부분 결과·값 고정 | `tests/integration/task-b381-ups-settlement-actions.test.ts` | CI (vitest, 실DB) |
+| TC-418-09 | 임시저장·정산확정 — 환율 누락 시 `currency_conversion_failed` | 차단 | `tests/integration/task-b381-ups-settlement-actions.test.ts` | CI (vitest, 실DB) |
 | TC-418-10 | 시스템 등록값은 입력 통화와 무관하게 KRW 표시 | `47,728 KRW` 등 | `tests/unit/components/order-settlement/order-settlement-detail.test.tsx` | CI (vitest) |
 | TC-418-11 | 통화를 바꿔도 시스템 등록값은 KRW 그대로(환산 없음) | 환산값 미표시 | `tests/unit/components/order-settlement/order-settlement-detail.test.tsx` | CI (vitest) |
 | TC-418-12 | 환율 없는 행 `-(환율없음)` + 안내 | 표기·안내 | `tests/unit/components/order-settlement/order-settlement-detail.test.tsx` | CI (vitest) |
@@ -26,6 +26,8 @@
 | TC-418-15 | 통화 선택이 금액 입력보다 먼저 배치 | DOM 순서 | `tests/unit/components/order-settlement/order-settlement-detail.test.tsx` | CI (vitest) |
 | TC-418-16 | 출고확정 이력 없으면 안내 표시 | 안내 | `tests/unit/components/order-settlement/order-settlement-detail.test.tsx` | CI (vitest) |
 | TC-418-17 | R-10 화면 확인(확정 전·후, 환율 없음) | 4개 항목 표시 | 수동(관리자 계정) | CI 미실행 (수동 R-10) |
+| TC-418-18 | 환율 없음 시 대체 환율 숫자를 화면에 표시하지 않음(Aiden 조건 ①) | 대체값 미표시 | `tests/unit/components/order-settlement/order-settlement-detail.test.tsx` | CI (vitest) |
+| TC-418-19 | 확정 상태에서 저장된 환율 맵에 누락이 있어도 저장 합계를 그대로 표시 | 합계 가림 없음 | `tests/unit/components/order-settlement/order-settlement-detail.test.tsx` | CI (vitest) |
 
 ## 비고
 

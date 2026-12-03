@@ -66,9 +66,7 @@ function detail(savedCost: SavedActualCost | null, overrides: Partial<OrderSettl
     agencyName: '대리점A',
     upsProductCode: 'WW_SAVER_NONDOC',
     recipientCountryCode: 'US',
-    exchangeRate: 1,
     legacyInvoiced: false,
-    exchangeRates: { KRW: 1 },
     system: {
       actualWeightKg: 5,
       volumetricWeightKg: 5,
@@ -236,7 +234,7 @@ describe('TASK-B-381 PR-4a — 신규 정산마감 화면', () => {
   it('통화를 HKD로 바꿔도 시스템 등록값은 KRW 그대로다(환산하지 않음)', () => {
     render(
       <OrderSettlementDetail
-        detail={detail(saved(), { exchangeRates: { KRW: 1, HKD: 5 } })}
+        detail={detail(saved())}
         locale="ko"
       />,
     );
@@ -314,6 +312,47 @@ describe('TASK-B-381 PR-4a — 신규 정산마감 화면', () => {
     expect(select!.compareDocumentPosition(input!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('환율이 없으면 대체 환율 숫자를 표시하지 않는다(TASK-B-418, Aiden 조건 ①)', async () => {
+    actions.preview.mockResolvedValue({
+      success: true,
+      preview: {
+        releasedDate: '2026-11-15',
+        chargeWeightKg: 5,
+        missingRates: ['HKD'],
+        display: {
+          releasedDate: '2026-11-15',
+          lines: [{ key: 'base', amount: 10, currency: 'HKD', rate: null, rateDate: null, krw: null }],
+          missingRates: ['HKD'],
+          rates: { KRW: { rate: 1, rateDate: '2026-11-15' }, HKD: { rate: null, rateDate: null } },
+        },
+      },
+    });
+    render(<OrderSettlementDetail detail={detail(saved())} locale="ko" />);
+    await waitFor(() => expect(screen.getAllByText(/rateMissingValue/).length).toBeGreaterThan(0));
+
+    // 대체(fallback) 환율 숫자가 화면에 나오면 안 된다.
+    expect(screen.queryByText(/1,350/)).toBeNull();
+  });
+
+  it('확정 상태에서는 저장된 합계를 그대로 표시한다(저장 환율 누락이어도 합계 가림 없음, TASK-B-418)', () => {
+    render(
+      <OrderSettlementDetail
+        detail={detail(saved({ totalCostKrw: 1232 }), {
+          settlementStatus: 'SETTLED',
+          savedDisplay: {
+            releasedDate: '2026-11-15',
+            lines: [{ key: 'base', amount: 1000, currency: 'USD', rate: null, rateDate: null, krw: null }],
+            missingRates: ['USD'],
+            rates: { KRW: { rate: 1, rateDate: null } },
+          },
+        })}
+        locale="ko"
+      />,
+    );
+
+    expect(screen.getByText('previewTotal:1,232')).toBeTruthy();
+  });
+
   it('출고확정 이력이 없으면 등록일 기준 안내를 표시한다(TASK-B-418)', () => {
     render(<OrderSettlementDetail detail={detail(saved(), { releasedBasisFallback: true })} locale="ko" />);
     expect(screen.getByText('rateBasisFallbackNotice')).toBeTruthy();
@@ -347,7 +386,7 @@ describe('TASK-B-381 PR-4a — 신규 정산마감 화면', () => {
   it('스냅샷이 없는 오더는 시스템 등록값을 모두 —로 표시하고 화면이 유지된다', () => {
     render(
       <OrderSettlementDetail
-        detail={detail(saved(), { system: null, exchangeRates: { KRW: 1 } })}
+        detail={detail(saved(), { system: null })}
         locale="ko"
       />,
     );

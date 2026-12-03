@@ -128,6 +128,8 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
   // TASK-B-418 (Issue #1663): 행별 원화는 서버(미리보기) 또는 저장값(확정 후)만 표시한다 — 클라이언트 재계산 금지.
   const display = preview?.display ?? detail.savedDisplay ?? null;
   const missingRates = preview?.missingRates ?? display?.missingRates ?? [];
+  // 합계는 미리보기에서만 환산 불가가 될 수 있다. 확정 후에는 저장된 합계를 그대로 보여 준다.
+  const previewMissingRates = preview?.missingRates ?? [];
   const displayLine = (key: 'base' | 'fuel' | 'surge') => display?.lines.find((line) => line.key === key);
   const displayOther = (index: number) => display?.lines.find((line) => line.key === 'other' && line.lineNo === index + 1);
   const krwText = (line: SettlementCostDisplayLine | undefined) => {
@@ -444,7 +446,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
       <ZenCard className="space-y-3">
         <h2 className="font-semibold">{t('previewTitle')}</h2>
         <p className="text-lg font-semibold">
-          {missingRates.length > 0
+          {previewMissingRates.length > 0
             ? `${t('previewTitle')} ${t('rateMissingValue')}`
             : t('previewTotal', { amount: formatKrw(totalCostKrw ?? 0) })}
         </p>
@@ -456,7 +458,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
             <p className="text-stone-500">
               {t('labelReleasedAt')}: {formatKstDate(releasedDate)}
             </p>
-            {missingRates.length > 0 && (
+            {previewMissingRates.length > 0 && (
               <>
                 <p>{t('tierAgencySettlement')} — {t('rateMissingValue')}</p>
                 <p>{t('tierShipperSettlement')} — {t('rateMissingValue')}</p>

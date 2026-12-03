@@ -202,6 +202,12 @@ describe('TASK-B-381 PR-2 — UPS 정산마감 서버 액션 실DB (자기완결
     expect(res.success).toBe(true);
     expect(res.preview?.amounts).toHaveLength(2);
     expect(res.preview!.charges!.length).toBe(2);
+    // TASK-B-418: 표시 필드 추가 후에도 계산 결과(원가 합계)는 그대로다 — 값으로 고정한다.
+    expect(res.preview?.cost?.totalCostKrw).toBe(1250); // 1000×1.07 + 100 + 50 + 30
+    expect(res.preview?.cost?.baseCostKrw).toBe(1070);
+    expect(res.preview?.cost?.fuelCostKrw).toBe(100);
+    expect(res.preview?.cost?.surgeCostKrw).toBe(50);
+    expect(res.preview?.cost?.otherChargesCostKrw).toBe(30);
     // 부가항목은 KRW 고정 fixture — 값으로 단언한다.
     expect(res.preview!.charges!.map((c) => [c.tier, c.line_no, c.name, c.amount])).toEqual([
       ['ADMIN_TO_AGENCY', 1, '주소정정', 30],
@@ -393,6 +399,15 @@ describe('TASK-B-381 PR-2 — UPS 정산마감 서버 액션 실DB (자기완결
     const res = await saveUpsSettlementDraft({ orderId: O.curr, ...INPUT, otherCharges: [{ name: 'X', amount: 1, currency: 'ZZZ' }] });
     expect(res.success).toBe(false);
     expect(res.error).toBe('currency_conversion_failed');
+    expect(costCount(O.curr)).toBe(0);
+  }, 60000);
+
+  it('환율 없음 — 정산확정도 currency_conversion_failed로 차단한다', async () => {
+    asActor(admin);
+    const res = await finalizeUpsSettlement({ orderId: O.curr, ...INPUT, otherCharges: [{ name: 'X', amount: 1, currency: 'ZZZ' }] });
+    expect(res.success).toBe(false);
+    expect(res.error).toBe('currency_conversion_failed');
+    expect(runCount(O.curr)).toBe(0);
     expect(costCount(O.curr)).toBe(0);
   }, 60000);
 

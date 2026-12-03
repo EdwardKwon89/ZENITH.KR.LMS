@@ -112,9 +112,6 @@ export interface OrderSettlementDetailData {
   agencyName: string | null;
   upsProductCode: string | null;
   recipientCountryCode: string | null;
-  exchangeRate: number | null;
-  /** 통화별 KRW 환산 환율(1 KRW = rate × 통화). KRW는 1. 조회 실패 통화는 키 없음. */
-  exchangeRates: Record<string, number>;
   legacyInvoiced: boolean;
   system: SystemValues | null;
   revenueBaseline: { agencyTotal: number; shipperTotal: number };
