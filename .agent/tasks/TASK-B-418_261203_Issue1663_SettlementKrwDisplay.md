@@ -308,7 +308,7 @@ interface SettlementCostLine {
 2. **`check:lrtm` 기존 미등재 1건** — `tests/unit/finance/settled-confirmation.test.ts`는 TASK-B-415 병합분으로, 이번 PR에서 손대지 않았다(다른 Task 문서 오염 방지). 후속으로 해당 Task 문서에 등재 필요.
 3. **미리보기 계약 변경** — 환율 누락 시 미리보기가 부분 성공으로 바뀌어 기존 통합 TC 1건을 2건으로 분리 갱신했다(저장·확정 차단 정책 불변).
 
-## [작업 결과]
+## [구현 작업 결과]
 
 | 항목 | 값 |
 |:--|:--|
