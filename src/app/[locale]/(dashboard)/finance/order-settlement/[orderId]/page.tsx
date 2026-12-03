@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { requireAuth } from '@/lib/auth/guards';
 import { getUpsActualCost } from '@/app/actions/finance/ups-actual-cost';
 import { getOrderReleasedDate } from '@/lib/orders/order-released-date';
+import { buildSavedSettlementDisplay } from '@/lib/ups/settlement/display';
 import { getExchangeRate } from '@/lib/finance/exchange-rate';
 
 /**
@@ -98,13 +99,21 @@ export default async function FinanceOrderSettlementDetailPage({
   }
   if (!order || order.transport_mode !== 'UPS') notFound();
 
-  const [{ data: deliveredRow }, releasedAt, savedRow] = await Promise.all([
+  const [{ data: deliveredRow }, { data: releasedRow }, releasedAt, savedRow] = await Promise.all([
     supabase
       .from('order_status_history')
       .select('created_at')
       .eq('order_id', orderId)
       .eq('next_status', 'DELIVERED')
       .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    // TASK-B-418 (Issue #1663): 출고확정 이력 유무 — 없으면 등록일 기준 안내를 표시한다.
+    supabase
+      .from('order_status_history')
+      .select('order_id')
+      .eq('order_id', orderId)
+      .eq('next_status', 'RELEASED')
       .limit(1)
       .maybeSingle(),
     getOrderReleasedDate(supabase, orderId, order.created_at),
@@ -219,6 +228,23 @@ export default async function FinanceOrderSettlementDetailPage({
     })()
     : null;
 
+  // TASK-B-418: 확정 후 행별 원화는 저장된 적용 환율로만 구성한다(신규 환율 조회 없음).
+  const savedDisplay = savedRow
+    ? buildSavedSettlementDisplay({
+      baseFreight: { amount: toNum(savedRow.base_freight_hkd), currency: savedRow.base_freight_currency },
+      fuelSurcharge: { amount: toNum(savedRow.fuel_surcharge_hkd), currency: savedRow.fuel_surcharge_currency },
+      surgeFee: { amount: toNum(savedRow.surge_fee_hkd), currency: savedRow.surge_fee_currency },
+      otherCharges: (savedCharges ?? []).map((charge: any) => ({
+        name: charge.charge_name,
+        amount: Number(charge.amount) || 0,
+        currency: charge.currency || 'KRW',
+      })),
+      appliedExchangeRates: (savedRow as any).applied_exchange_rates ?? null,
+      surchargeRate: toNum((savedRow as any).cost_surcharge_rate),
+      releasedDate: releasedAt ?? '',
+    })
+    : null;
+
   const detail: OrderSettlementDetailData = {
     orderId: order.id,
     orderNo: order.order_no,
@@ -236,6 +262,8 @@ export default async function FinanceOrderSettlementDetailPage({
     system,
     revenueBaseline,
     savedCost,
+    releasedBasisFallback: releasedRow == null,
+    savedDisplay,
   };
 
   return <OrderSettlementDetail detail={detail} locale={locale} />;

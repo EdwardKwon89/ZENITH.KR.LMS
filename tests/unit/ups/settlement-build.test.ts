@@ -9,7 +9,7 @@ vi.mock('@/lib/ups/estimate-core', () => ({
 }));
 
 import { estimateUpsFreightCore } from '@/lib/ups/estimate-core';
-import { computeSettlementCost, buildSettlementPreview } from '@/lib/ups/settlement/build';
+import { computeSettlementCost, buildSettlementPreview, buildSettlementDisplay } from '@/lib/ups/settlement/build';
 import {
   SettlementCurrencyError,
   SettlementEstimateError,
@@ -234,5 +234,67 @@ describe('computeSettlementCost — 출고확정일 환율·원가 값', () => {
         { orderId: 'order-1', otherCharges: [{ name: 'X', amount: 1, currency: 'ZZZ' }] },
       ),
     ).rejects.toBeInstanceOf(SettlementCurrencyError);
+  });
+});
+
+describe('TASK-B-418 buildSettlementDisplay — 행별 원화·환율일·누락', () => {
+  /** 환율 행 날짜까지 돌려주는 최소 client. */
+  function displayRateClient(rows: Record<string, { rate: number; rateDate: string }>) {
+    return {
+      from() {
+        let base = '';
+        const chain: any = {
+          select: () => chain,
+          eq: (column: string, value: string) => {
+            if (column === 'base_currency') base = value;
+            return chain;
+          },
+          lte: () => chain,
+          order: () => chain,
+          limit: () => chain,
+          maybeSingle: async () => ({
+            data: base && rows[base] ? { rate: rows[base].rate, rate_date: rows[base].rateDate } : null,
+            error: null,
+          }),
+        };
+        return chain;
+      },
+    };
+  }
+
+  const DISPLAY_INPUT: UpsSettlementInput = {
+    orderId: 'order-1',
+    baseFreight: { amount: 100, currency: 'USD' },
+    fuelSurcharge: { amount: 10, currency: 'HKD' },
+    surgeFee: { amount: 5, currency: 'USD' },
+    otherCharges: [{ name: '주소정정', amount: 20, currency: 'HKD' }],
+  };
+
+  it('TC-418-B1: 행별 적용 환율·환율 기준일·원화를 서버에서 계산한다', async () => {
+    const client = displayRateClient({
+      USD: { rate: 1350, rateDate: '2026-11-01' },
+      HKD: { rate: 190, rateDate: '2026-11-10' },
+    });
+    const { display, chargeWeightKg } = await buildSettlementDisplay(client as any, ORDER as any, DISPLAY_INPUT);
+
+    expect(display.releasedDate).toBe('2026-11-20');
+    expect(display.missingRates).toEqual([]);
+    expect(display.rates.USD).toEqual({ rate: 1350, rateDate: '2026-11-01' });
+    expect(display.rates.KRW).toEqual({ rate: 1, rateDate: '2026-11-20' });
+    const base = display.lines.find((line) => line.key === 'base')!;
+    expect(base).toMatchObject({ currency: 'USD', rate: 1350, rateDate: '2026-11-01', krw: 144450 });
+    expect(display.lines.find((line) => line.key === 'fuel')).toMatchObject({ rate: 190, krw: 1900 });
+    expect(display.lines.find((line) => line.key === 'other')).toMatchObject({ name: '주소정정', krw: 3800 });
+    expect(chargeWeightKg).toBe(5);
+  });
+
+  it('TC-418-B2: 환율이 없는 통화는 throw 없이 null·missingRates로 반환한다', async () => {
+    const client = displayRateClient({ USD: { rate: 1350, rateDate: '2026-11-01' } });
+    const { display } = await buildSettlementDisplay(client as any, ORDER as any, DISPLAY_INPUT);
+
+    expect(display.missingRates).toEqual(['HKD']);
+    const fuel = display.lines.find((line) => line.key === 'fuel')!;
+    expect(fuel.krw).toBeNull();
+    expect(fuel.rateDate).toBeNull();
   });
 });

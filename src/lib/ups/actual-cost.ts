@@ -108,3 +108,61 @@ export function computeUpsActualCostKrw(
     appliedExchangeRates,
   };
 }
+
+/**
+ * TASK-B-418 (Issue #1663): 정산 화면 **표시 전용** 행별 환산.
+ *
+ * 계산 경로(`computeUpsActualCostKrw`)는 그대로 두고, 화면에 행별 `적용 환율·원화`를
+ * 보여 주기 위해 **환율이 없으면 throw하지 않고 null**로 남긴다(목표 5: `-(환율없음)`).
+ * 반올림·가산 규칙은 `computeUpsActualCostKrw`와 동일하다(항목별 `Math.round` 후 합산).
+ */
+export interface DisplayCostLine {
+  amount: number;
+  currency: string;
+  rate: number | null;
+  /** 매칭된 환율 행의 날짜. 표시 경로에서만 채운다(순수 함수는 null). */
+  rateDate: string | null;
+  krw: number | null;
+}
+
+export interface DisplayCostLines {
+  base: DisplayCostLine & { surchargeRate: number };
+  fuel: DisplayCostLine;
+  surge: DisplayCostLine;
+  otherCharges: Array<DisplayCostLine & { name: string }>;
+  missingRates: string[];
+}
+
+function resolveRateOrNull(currency: string, rates: Record<string, number>): number | null {
+  if (currency === 'KRW') return 1;
+  const rate = Number(rates?.[currency]);
+  if (!Number.isFinite(rate) || rate <= 0) return null;
+  return rate;
+}
+
+export function computeUpsActualCostDisplay(
+  amounts: UpsActualCostAmounts,
+  rates: UpsActualCostRates,
+): DisplayCostLines {
+  const surchargeRate = rates?.surchargeRate ?? UPS_COST_SURCHARGE_RATE;
+  const missingRates = new Set<string>();
+  const line = (item: CurrencyAmount): DisplayCostLine => {
+    const amount = toAmount(item?.amount);
+    const currency = String(item?.currency ?? 'KRW').toUpperCase();
+    const rate = resolveRateOrNull(currency, rates?.exchangeRates ?? {});
+    if (rate == null) missingRates.add(currency);
+    return { amount, currency, rate, rateDate: null, krw: rate == null ? null : Math.round(amount * rate) };
+  };
+  const base = line(amounts.baseFreight);
+  const baseKrw = base.rate == null ? null : Math.round(base.amount * base.rate * (1 + surchargeRate));
+  const fuel = line(amounts.fuelSurcharge);
+  const surge = line(amounts.surgeFee);
+  const otherCharges = (amounts.otherCharges ?? []).map((item) => ({ ...line(item), name: String(item?.name ?? '') }));
+  return {
+    base: { ...base, krw: baseKrw, surchargeRate },
+    fuel,
+    surge,
+    otherCharges,
+    missingRates: [...missingRates],
+  };
+}

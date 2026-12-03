@@ -15,9 +15,9 @@ import {
   finalizeUpsSettlement,
 } from '@/app/actions/finance/ups-settlement';
 import { unmarkOrderCostSettled } from '@/app/actions/finance/ups-actual-cost';
-import type { UpsSettlementInput, UpsSettlementPreview } from '@/lib/ups/settlement/types';
+import type { SettlementCostDisplayLine, UpsSettlementInput, UpsSettlementPreview } from '@/lib/ups/settlement/types';
 import type { CostSettlementStatus, OrderSettlementDetailData, SavedActualCost } from './types';
-import { convertKrwToCurrency, formatDecimal, formatKrw, formatKstDate, toNumberOrNull } from './types';
+import { formatDecimal, formatKrw, formatKstDate, toNumberOrNull } from './types';
 
 export interface OrderSettlementDetailProps {
   detail: OrderSettlementDetailData;
@@ -125,6 +125,18 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
 
+  // TASK-B-418 (Issue #1663): 행별 원화는 서버(미리보기) 또는 저장값(확정 후)만 표시한다 — 클라이언트 재계산 금지.
+  const display = preview?.display ?? detail.savedDisplay ?? null;
+  const missingRates = preview?.missingRates ?? display?.missingRates ?? [];
+  const displayLine = (key: 'base' | 'fuel' | 'surge') => display?.lines.find((line) => line.key === key);
+  const displayOther = (index: number) => display?.lines.find((line) => line.key === 'other' && line.lineNo === index + 1);
+  const krwText = (line: SettlementCostDisplayLine | undefined) => {
+    if (!line) return '—';
+    if (line.krw == null) return t('rateMissingValue');
+    const ratePart = line.rate == null ? '' : ` (${formatDecimal(line.rate)}${line.rateDate ? ` · ${line.rateDate}` : ''})`;
+    return `${formatKrw(line.krw)} KRW${ratePart}`;
+  };
+
   const filledCharges = useMemo(
     () => otherCharges.filter((charge) => charge.name.trim() !== '' && toNumberOrNull(charge.amount) != null),
     [otherCharges],
@@ -208,7 +220,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
       setFormError(res.error ?? t('actionFailed'));
       return;
     }
-    toast.success(t('saveSuccess', { amount: formatKrw(preview?.cost.totalCostKrw ?? saved?.totalCostKrw ?? 0) }));
+    toast.success(t('saveSuccess', { amount: formatKrw(preview?.cost?.totalCostKrw ?? saved?.totalCostKrw ?? 0) }));
     router.refresh();
   };
 
@@ -236,16 +248,10 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
 
   const listHref = `/${locale}/finance/order-settlement`;
   const releasedDate = preview?.releasedDate ?? detail.releasedAt;
-  const totalCostKrw = preview?.cost.totalCostKrw ?? saved?.totalCostKrw ?? null;
-  const agencyAmount = preview?.amounts.find((a) => a.tier === 'ADMIN_TO_AGENCY');
-  const shipperAmount = preview?.amounts.find((a) => a.tier === 'SHIPPER');
+  const totalCostKrw = preview?.cost?.totalCostKrw ?? saved?.totalCostKrw ?? null;
+  const agencyAmount = preview?.amounts?.find((a) => a.tier === 'ADMIN_TO_AGENCY');
+  const shipperAmount = preview?.amounts?.find((a) => a.tier === 'SHIPPER');
   const disabled = settled || saving;
-
-  // TASK-B-410 (Issue #1625): 시스템 등록값(스냅샷 KRW) → 행 입력 통화 환산 표시.
-  const systemRates = detail.exchangeRates ?? (detail.exchangeRate != null ? { HKD: detail.exchangeRate } : {});
-  const systemBaseFreight = convertKrwToCurrency(detail.system?.baseCostPriceKrw, baseCurrency, systemRates);
-  const systemFuelSurcharge = convertKrwToCurrency(detail.system?.fuelSurchargeCostKrw, fuelCurrency, systemRates);
-  const systemSurgeFee = convertKrwToCurrency(detail.system?.surgeFeeCostKrw, surgeCurrency, systemRates);
 
   return (
     <div className="flex-1 flex flex-col gap-6 p-4 md:p-8 max-w-6xl mx-auto w-full">
@@ -274,7 +280,8 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
           <span>{t('labelDestination')}: {detail.recipientCountryCode ?? '—'}</span>
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-stone-600">
-          <span>{t('labelExchangeRate')}: {preview ? Object.entries(preview.cost.exchangeRates).map(([c, r]) => `${c} ${formatDecimal(r)}`).join(' · ') : (Object.keys(systemRates).length > 0 ? Object.entries(systemRates).filter(([c]) => c !== 'KRW').map(([c, r]) => `${c} ${formatDecimal(r)}`).join(' · ') : '—')}</span>
+          <span>{t('labelRateBasisDate')}: {preview?.releasedDate ?? detail.releasedAt ?? '—'}</span>
+          <span>{t('labelExchangeRate')}: {display && Object.keys(display.rates).some((c) => c !== 'KRW') ? Object.entries(display.rates).filter(([c]) => c !== 'KRW').map(([c, r]) => `${c} ${r.rate == null ? t('rateMissingValue') : formatDecimal(r.rate)}`).join(' · ') : '—'}</span>
           {settled && detail.costSettledAt && <span>{t('labelSettledAt')}: {formatKstDate(detail.costSettledAt)}</span>}
         </div>
         {settled && (
@@ -284,6 +291,12 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
         )}
         {detail.legacyInvoiced && (
           <p className="rounded-xl bg-amber-50 p-3 text-amber-800" role="status">{t('legacyNotice')}</p>
+        )}
+        {detail.releasedBasisFallback && (
+          <p className="rounded-xl bg-stone-50 p-3 text-stone-700" role="status">{t('rateBasisFallbackNotice')}</p>
+        )}
+        {missingRates.length > 0 && (
+          <p className="rounded-xl bg-amber-50 p-3 text-amber-800" role="status">{t('rateMissingNotice')}</p>
         )}
         {saved && saved.calcVersion < 3 && (
           <p className="rounded-xl bg-stone-50 p-3 text-stone-700" role="status">{t('savedKrwNotice')}</p>
@@ -308,6 +321,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
               <tr className="border-b text-left text-stone-500">
                 <th className="py-2 px-1">{t('colItem')}</th>
                 <th className="py-2 px-1">{t('colSystemValue')}</th>
+                <th className="py-2 px-1">{t('colKrwValue')}</th>
                 <th className="py-2 px-1">{t('colInvoiceValue')}</th>
               </tr>
             </thead>
@@ -319,6 +333,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
                     ? `${formatDecimal(detail.system.chargeableWeightKg)} (${t('volumetricShort')} ${formatDecimal(detail.system.volumetricWeightKg)})`
                     : '—'}
                 </td>
+                <td className="py-2 px-1 text-stone-400">—</td>
                 <td className="py-2 px-1">
                   <ZenInput
                     aria-label={t('fieldActualWeight')}
@@ -331,17 +346,18 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
                 </td>
               </tr>
               {([
-                ['rowBaseFreight', 'fieldBaseFreight', baseFreight, setBaseFreight, baseCurrency, setBaseCurrency, systemBaseFreight],
-                ['rowFuelSurcharge', 'fieldFuelSurcharge', fuelSurcharge, setFuelSurcharge, fuelCurrency, setFuelCurrency, systemFuelSurcharge],
-                ['rowSurgeFee', 'fieldSurgeFee', surgeFee, setSurgeFee, surgeCurrency, setSurgeCurrency, systemSurgeFee],
-              ] as const).map(([rowKey, fieldKey, value, setter, currency, setCurrency, systemValue]) => (
+                ['rowBaseFreight', 'fieldBaseFreight', baseFreight, setBaseFreight, baseCurrency, setBaseCurrency, detail.system?.baseCostPriceKrw, 'base'],
+                ['rowFuelSurcharge', 'fieldFuelSurcharge', fuelSurcharge, setFuelSurcharge, fuelCurrency, setFuelCurrency, detail.system?.fuelSurchargeCostKrw, 'fuel'],
+                ['rowSurgeFee', 'fieldSurgeFee', surgeFee, setSurgeFee, surgeCurrency, setSurgeCurrency, detail.system?.surgeFeeCostKrw, 'surge'],
+              ] as const).map(([rowKey, fieldKey, value, setter, currency, setCurrency, systemKrw, lineKey]) => (
                 <tr className="border-b" key={rowKey}>
                   <td className="py-2 px-1">{t(rowKey)}</td>
-                  <td className="py-2 px-1 text-stone-600">{formatDecimal(systemValue)}</td>
+                  <td className="py-2 px-1 text-stone-600">{systemKrw == null ? '—' : `${formatKrw(systemKrw)} KRW`}</td>
+                  <td className="py-2 px-1 text-stone-700">{krwText(displayLine(lineKey))}</td>
                   <td className="py-2 px-1">
                     <div className="grid grid-cols-2 gap-2">
-                      <ZenInput aria-label={t(fieldKey)} type="number" step="0.01" value={value} onChange={(e) => setter(e.target.value)} disabled={disabled} />
                       <ZenSelect aria-label={`${t(fieldKey)} ${t('colChargeCurrency')}`} value={currency} onValueChange={setCurrency} options={CURRENCY_OPTIONS} />
+                      <ZenInput aria-label={t(fieldKey)} type="number" step="0.01" value={value} onChange={(e) => setter(e.target.value)} disabled={disabled} />
                     </div>
                   </td>
                 </tr>
@@ -351,10 +367,11 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
                 <td className="py-2 px-1 text-stone-600">
                   {detail.system && detail.system.otherChargeItems.length > 0
                     ? detail.system.otherChargeItems
-                      .map((item) => `${item.name} ${formatDecimal(item.amountKrw)} KRW`)
+                      .map((item) => `${item.name} ${formatKrw(item.amountKrw)} KRW`)
                       .join(' · ')
                     : '—'}
                 </td>
+                <td className="py-2 px-1 text-stone-400">—</td>
                 <td className="py-2 px-1 text-stone-400">—</td>
               </tr>
               <tr>
@@ -366,6 +383,7 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
                       .join(' / ')
                     : '—'}
                 </td>
+                <td className="py-2 px-1 text-stone-400">—</td>
                 <td className="py-2 px-1">
                   <div className="grid grid-cols-3 gap-2">
                     <ZenInput aria-label={t('fieldLength')} placeholder={t('fieldLength')} type="number" step="0.01" value={lengthCm} onChange={(e) => setLengthCm(e.target.value)} disabled={disabled} />
@@ -395,13 +413,14 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
                     <span className="block mb-1 text-xs text-stone-500">{t('colChargeName')}</span>
                     <ZenInput aria-label={`${t('colChargeName')} ${index + 1}`} value={charge.name} onChange={(e) => updateCharge(index, { name: e.target.value })} disabled={disabled} />
                   </div>
+                  <div className="md:col-span-2">
+                    <span className="block mb-1 text-xs text-stone-500">{t('colChargeCurrency')}</span>
+                    <ZenSelect aria-label={`${t('colChargeCurrency')} ${index + 1}`} value={charge.currency} onValueChange={(value) => updateCharge(index, { currency: value })} options={CURRENCY_OPTIONS} />
+                  </div>
                   <div className="md:col-span-3">
                     <span className="block mb-1 text-xs text-stone-500">{t('colChargeAmount')}</span>
                     <ZenInput aria-label={`${t('colChargeAmount')} ${index + 1}`} type="number" step="0.01" value={charge.amount} onChange={(e) => updateCharge(index, { amount: e.target.value })} disabled={disabled} />
-                  </div>
-                  <div className="md:col-span-3">
-                    <span className="block mb-1 text-xs text-stone-500">{t('colChargeCurrency')}</span>
-                    <ZenSelect aria-label={`${t('colChargeCurrency')} ${index + 1}`} value={charge.currency} onValueChange={(value) => updateCharge(index, { currency: value })} options={CURRENCY_OPTIONS} />
+                    <p className="mt-1 text-[11px] text-stone-500">{krwText(displayOther(index))}</p>
                   </div>
                   <div className="md:col-span-1">
                     <ZenButton type="button" variant="ghost" aria-label={`${t('removeCharge')} ${index + 1}`} onClick={() => setOtherCharges((prev) => prev.filter((_, i) => i !== index))} disabled={disabled}>
@@ -425,7 +444,9 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
       <ZenCard className="space-y-3">
         <h2 className="font-semibold">{t('previewTitle')}</h2>
         <p className="text-lg font-semibold">
-          {t('previewTotal', { amount: formatKrw(totalCostKrw ?? 0) })}
+          {missingRates.length > 0
+            ? `${t('previewTitle')} ${t('rateMissingValue')}`
+            : t('previewTotal', { amount: formatKrw(totalCostKrw ?? 0) })}
         </p>
         {hasAnyInput && totalCostKrw == null && !previewError && (
           <p className="text-sm text-stone-500">{t('previewPending')}</p>
@@ -435,6 +456,12 @@ export default function OrderSettlementDetail({ detail, locale }: OrderSettlemen
             <p className="text-stone-500">
               {t('labelReleasedAt')}: {formatKstDate(releasedDate)}
             </p>
+            {missingRates.length > 0 && (
+              <>
+                <p>{t('tierAgencySettlement')} — {t('rateMissingValue')}</p>
+                <p>{t('tierShipperSettlement')} — {t('rateMissingValue')}</p>
+              </>
+            )}
             {agencyAmount && (
               <div className="rounded-lg border border-stone-200 p-3">
                 <p className="font-medium">{t('tierAgencySettlement')} — {formatKrw(agencyAmount.line_total)}</p>

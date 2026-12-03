@@ -201,13 +201,13 @@ describe('TASK-B-381 PR-2 — UPS 정산마감 서버 액션 실DB (자기완결
     const res = await previewUpsSettlement({ orderId: O.preview, ...INPUT });
     expect(res.success).toBe(true);
     expect(res.preview?.amounts).toHaveLength(2);
-    expect(res.preview?.charges.length).toBe(2);
+    expect(res.preview!.charges!.length).toBe(2);
     // 부가항목은 KRW 고정 fixture — 값으로 단언한다.
-    expect(res.preview?.charges.map((c) => [c.tier, c.line_no, c.name, c.amount])).toEqual([
+    expect(res.preview!.charges!.map((c) => [c.tier, c.line_no, c.name, c.amount])).toEqual([
       ['ADMIN_TO_AGENCY', 1, '주소정정', 30],
       ['SHIPPER', 1, '주소정정', 30],
     ]);
-    for (const amount of res.preview!.amounts) {
+    for (const amount of res.preview!.amounts!) {
       expect(amount.settlement_charges_total).toBe(30);
       expect(amount.line_total).toBe(
         round2(
@@ -262,7 +262,7 @@ describe('TASK-B-381 PR-2 — UPS 정산마감 서버 액션 실DB (자기완결
     const totalBefore = Number(psql(`SELECT total_cost_krw FROM public.zen_ups_actual_cost WHERE order_id='${O.rt}'`));
     const preview = await previewUpsSettlement(restored);
     expect(preview.success).toBe(true);
-    expect(preview.preview!.cost.totalCostKrw).toBe(totalBefore);
+    expect(preview.preview!.cost!.totalCostKrw).toBe(totalBefore);
 
     await saveUpsSettlementDraft(restored);
     const totalAfter = Number(psql(`SELECT total_cost_krw FROM public.zen_ups_actual_cost WHERE order_id='${O.rt}'`));
@@ -306,7 +306,7 @@ describe('TASK-B-381 PR-2 — UPS 정산마감 서버 액션 실DB (자기완결
     // 저장된 run 금액이 미리보기 값과 일치하는지 값으로 단언한다.
     const stored = await latestRun(O.final);
     expect(stored.amounts).toHaveLength(2);
-    for (const expected of preview.preview!.amounts) {
+    for (const expected of preview.preview!.amounts!) {
       const row = stored.amounts.find((a) => a.tier === expected.tier)!;
       for (const key of AMOUNT_KEYS) expect(Number(row[key])).toBe(expected[key]);
       const tierCharges = stored.charges.filter((c) => c.tier === expected.tier);
@@ -373,12 +373,26 @@ describe('TASK-B-381 PR-2 — UPS 정산마감 서버 액션 실DB (자기완결
     expect(res.error).toBe('permission_denied');
   }, 60000);
 
-  it('환율 실패 — 알 수 없는 통화는 currency_conversion_failed', async () => {
+  // TASK-B-418 (Issue #1663): 미리보기는 환율 누락 시 부분 결과(행별 원화 null)를 반환하고,
+  // 저장·확정은 현행처럼 차단한다.
+  it('환율 없음 — 미리보기는 부분 결과(missingRates)로 반환한다', async () => {
     asActor(admin);
     const res = await previewUpsSettlement({ orderId: O.curr, ...INPUT, otherCharges: [{ name: 'X', amount: 1, currency: 'ZZZ' }] });
+    expect(res.success).toBe(true);
+    expect(res.preview?.missingRates).toContain('ZZZ');
+    expect(res.preview?.display?.missingRates).toContain('ZZZ');
+    expect(res.preview?.amounts).toBeUndefined();
+    const otherLine = res.preview?.display?.lines.find((line) => line.key === 'other' && line.name === 'X');
+    expect(otherLine?.krw).toBeNull();
+    expect(runCount(O.curr)).toBe(0);
+    expect(costCount(O.curr)).toBe(0);
+  }, 60000);
+
+  it('환율 없음 — 임시저장은 currency_conversion_failed로 차단한다', async () => {
+    asActor(admin);
+    const res = await saveUpsSettlementDraft({ orderId: O.curr, ...INPUT, otherCharges: [{ name: 'X', amount: 1, currency: 'ZZZ' }] });
     expect(res.success).toBe(false);
     expect(res.error).toBe('currency_conversion_failed');
-    expect(runCount(O.curr)).toBe(0);
     expect(costCount(O.curr)).toBe(0);
   }, 60000);
 

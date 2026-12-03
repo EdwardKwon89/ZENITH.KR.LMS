@@ -124,7 +124,7 @@
     "labelReleasedAt": "Released",
     "labelProduct": "UPS product",
     "labelDestination": "Destination",
-    "labelExchangeRate": "Applied rate (HKD→KRW)",
+    "labelExchangeRate": "Applied rate",
     "labelSettledAt": "Settled at",
     "settledNotice": "This order is settled. Unmark the settlement to edit costs.",
     "legacyNotice": "This order already has a per-order invoice and is not eligible for the new settlement flow.",
@@ -179,7 +179,12 @@
     "close": "Close",
     "saveSuccess": "Saved. Total cost ₩{amount}",
     "markSuccess": "Marked as settled.",
-    "unmarkSuccess": "Settlement unmarked."
+    "unmarkSuccess": "Settlement unmarked.",
+    "colKrwValue": "KRW conversion",
+    "labelRateBasisDate": "Rate basis date",
+    "rateMissingValue": "-(no rate)",
+    "rateMissingNotice": "No exchange rate is available, so KRW values cannot be shown. Register a rate and retry. Save and settlement are blocked.",
+    "rateBasisFallbackNotice": "No release-confirmation history; the order date is used as the rate basis date."
   },
   "Errors": {
     "withdraw_confirm_input": "Type 'Withdraw' exactly to confirm.",

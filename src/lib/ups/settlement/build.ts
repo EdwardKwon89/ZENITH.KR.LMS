@@ -2,16 +2,18 @@ import 'server-only';
 import { toKstDateString } from '@/lib/ups/pricing-engine';
 
 import { getOrderReleasedDate } from '@/lib/orders/order-released-date';
-import { computeUpsActualCostKrw, type UpsActualCostAmounts } from '@/lib/ups/actual-cost';
+import { computeUpsActualCostDisplay, computeUpsActualCostKrw, type UpsActualCostAmounts } from '@/lib/ups/actual-cost';
 import { estimateUpsFreightCore } from '@/lib/ups/estimate-core';
 import {
   SettlementCurrencyError,
   SettlementEstimateError,
+  type SettlementCostDisplay,
+  type SettlementCostDisplayLine,
   type SettlementCostSummary,
   type SettlementRunCharge,
   type SettlementRunTierAmount,
   type UpsSettlementInput,
-  type UpsSettlementPreview,
+  type SettlementPreviewFull,
 } from './types';
 
 const toNum = (value: unknown): number => {
@@ -45,6 +47,89 @@ async function resolveRate(supabase: any, currency: string, date: string): Promi
   const rate = Number((data as { rate?: number } | null)?.rate);
   if (!Number.isFinite(rate) || rate <= 0) throw new SettlementCurrencyError(code);
   return rate;
+}
+
+/**
+ * TASK-B-418 (Issue #1663): 화면 표시용 행별 환율·원화.
+ *
+ * 계산 경로(`computeSettlementCost`)와 같은 규칙(출고확정일 이전 최근 1건)을 쓰되,
+ * 환율이 없으면 throw하지 않고 `rate/krw=null`로 남긴다(화면 `-(환율없음)`).
+ * 저장·확정 경로는 이 함수를 사용하지 않는다.
+ */
+async function resolveRateRowOrNull(
+  supabase: any,
+  currency: string,
+  date: string,
+): Promise<{ rate: number | null; rateDate: string | null }> {
+  const code = String(currency || 'KRW').toUpperCase();
+  if (code === 'KRW') return { rate: 1, rateDate: date };
+  const { data, error } = await supabase
+    .from('zen_exchange_rates')
+    .select('rate, rate_date')
+    .eq('base_currency', code)
+    .eq('quote_currency', 'KRW')
+    .eq('is_active', true)
+    .lte('rate_date', date)
+    .order('rate_date', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) return { rate: null, rateDate: null };
+  const row = data as { rate?: number; rate_date?: string } | null;
+  const rate = Number(row?.rate);
+  if (!Number.isFinite(rate) || rate <= 0) return { rate: null, rateDate: null };
+  return { rate, rateDate: row?.rate_date ? String(row.rate_date).slice(0, 10) : null };
+}
+
+export async function buildSettlementDisplay(
+  supabase: any,
+  order: OrderForSettlement,
+  input: UpsSettlementInput,
+): Promise<{ display: SettlementCostDisplay; chargeWeightKg: number }> {
+  const releasedDate = await getOrderReleasedDate(supabase, order.id, order.created_at ?? undefined);
+  const amounts: UpsActualCostAmounts = {
+    baseFreight: { amount: toNum(input.baseFreight?.amount), currency: (input.baseFreight?.currency || 'KRW').toUpperCase() },
+    fuelSurcharge: { amount: toNum(input.fuelSurcharge?.amount), currency: (input.fuelSurcharge?.currency || 'KRW').toUpperCase() },
+    surgeFee: { amount: toNum(input.surgeFee?.amount), currency: (input.surgeFee?.currency || 'KRW').toUpperCase() },
+    otherCharges: (input.otherCharges ?? []).map((c) => ({
+      name: String(c.name ?? '').trim(),
+      amount: toNum(c.amount),
+      currency: (c.currency || 'KRW').toUpperCase(),
+    })),
+  };
+  const currencies = new Set<string>([
+    amounts.baseFreight.currency,
+    amounts.fuelSurcharge.currency,
+    amounts.surgeFee.currency,
+    ...amounts.otherCharges.map((c) => c.currency),
+    'KRW',
+  ]);
+  const rates: SettlementCostDisplay['rates'] = {};
+  for (const currency of currencies) rates[currency] = await resolveRateRowOrNull(supabase, currency, releasedDate);
+
+  const ratesForCalc: Record<string, number> = {};
+  for (const [currency, row] of Object.entries(rates)) if (row.rate != null) ratesForCalc[currency] = row.rate;
+  const computed = computeUpsActualCostDisplay(amounts, { exchangeRates: ratesForCalc });
+  const withRateDate = (line: { currency: string; rate: number | null }): Pick<SettlementCostDisplayLine, 'rateDate'> => ({
+    rateDate: line.rate == null ? null : rates[line.currency]?.rateDate ?? null,
+  });
+  const lines: SettlementCostDisplayLine[] = [
+    { key: 'base', amount: computed.base.amount, currency: computed.base.currency, rate: computed.base.rate, krw: computed.base.krw, ...withRateDate(computed.base) },
+    { key: 'fuel', ...computed.fuel, ...withRateDate(computed.fuel) } as SettlementCostDisplayLine,
+    { key: 'surge', ...computed.surge, ...withRateDate(computed.surge) } as SettlementCostDisplayLine,
+    ...computed.otherCharges.map((line, index) => ({
+      key: 'other' as const,
+      lineNo: index + 1,
+      name: line.name,
+      amount: line.amount,
+      currency: line.currency,
+      rate: line.rate,
+      ...withRateDate(line),
+      krw: line.krw,
+    })),
+  ];
+  const snapshot = (order.snapshot?.metadata ?? null) as Record<string, any> | null;
+  const chargeWeightKg = round2(toNum(snapshot?.platform?.billingWeightKg) || toNum(input.actualWeightKg));
+  return { display: { releasedDate, lines, missingRates: computed.missingRates, rates }, chargeWeightKg };
 }
 
 /** 원가 저장용 금액(항목별 통화 → KRW) — 출고확정일 환율. */
@@ -115,7 +200,7 @@ export async function buildSettlementPreview(
   order: OrderForSettlement,
   input: UpsSettlementInput,
   cost: SettlementCostSummary
-): Promise<UpsSettlementPreview> {
+): Promise<SettlementPreviewFull> {
   const snapshot = (order.snapshot?.metadata ?? null) as Record<string, any> | null;
   const productCode = order.ups_product_code || null;
   let productId = order.ups_product_id || null;
