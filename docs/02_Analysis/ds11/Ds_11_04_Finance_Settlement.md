@@ -281,3 +281,12 @@
 - **Output**: `{ success, finalizedCount, failedCount, skippedCount, errors? }` (`skippedCount` 신규)
 - **오류**: 권한 불충분(`permission_denied`), 인보이스/오더 조회 실패는 **fail-closed**(`generic{INVOICE_LOOKUP|ORDER_LOOKUP}` — 아무것도 마감하지 않음)
 - **부수효과**: 비UPS 인보이스만 `finalizeInvoice` 호출, `revalidatePath('/finance/daily-billing')`·`revalidatePath('/admin/ups-actual-charges')`
+
+### 4.9 오더 상세 정산 확정 조회 (`src/app/actions/finance/settled-confirmation.ts` — TASK-B-415 / Issue #1651)
+
+- **함수명 / 경로**: `getOrderSettlementConfirmed(orderId: string)` — 서버 액션(`'use server'`), `src/app/actions/finance/settled-confirmation.ts`
+- **권한**: `validateUserAction()` — 오더 소유 검증 포함. 관리자(`ADMIN`·`ZENITH_SUPER_ADMIN`·`MANAGER`) = tier 전체, 화주(`SHIPPER` + `order.shipper_id === profile.org_id`) = `SHIPPER`, 대리점(`AGENCY` + `order.agency_org_id === profile.org_id` 또는 활성 링크) = `ADMIN_TO_AGENCY`. 그 외는 `permission_denied` 반환(throw 아님).
+- **입력**: `orderId` (path 파라미터로 전달 — 추가 입력 없음)
+- **출력** (`OrderSettlementConfirmedResult`): `success`, `settled`(SETTLED 여부), `chargeWeightKg`(확정 청구중량), `currency`, `amounts[]`(자기 tier의 구성 항목 — 기본·유류·급증·기타·조정·부가합계·합계), `charges[]`(부가운임 항목명·금액), **`costTotalPrice`(관리자 역할일 때만 키 포함 — 대리점·화주 응답에는 키 자체가 없음)**
+- **데이터 기준**: `zen_ups_settlement_runs`의 **최신 `version`**(append-only, 재마감 = 새 version) + `_run_amounts`·`_run_charges` (자기 tier만 select). **클라이언트 재계산 없음 — 서버 응답값만 표시**
+- **오류**: `profile_not_found` / `order_not_found` / `permission_denied` / `generic{ORDER_LOOKUP·RUN_LOOKUP·RUN_MISSING·AMOUNTS_LOOKUP·CHARGES_LOOKUP·UNEXPECTED}` — 반환값 `error` 필드로 전달하고 실패 지점마다 `logger.error`·`logger.warn` 기록. `settled=false`(미확정)는 **정상 케이스**(오류 아님, 섹션 미표시).
