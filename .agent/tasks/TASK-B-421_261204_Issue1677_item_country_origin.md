@@ -49,12 +49,15 @@ ALTER TABLE public.zen_order_items
 - 한 번에 `NOT NULL + DEFAULT 'KOR'`을 붙이면 기존 행 백필과 신규 INSERT가 같은 문장으로 해결됩니다(테이블 재작성 없음, 소량 테이블이라 잠금 부담 미미).
 - 별도 `UPDATE ... SET country_origin='KOR'`을 돌리지 않아도 되지만, **백필 결과 건수를 기록**하기 위해 적용 후 `SELECT count(*) WHERE country_origin='KOR'`를 검증 로그로 남깁니다.
 
-**배포 순서 안전성 (핵심)**
-| 순서 | 상태 | 결과 |
+**배포 순서 안전성 (핵심 — 2026-12-04 Jaison 정정 반영)**
+| 단계 | 내용 | 결과 |
 |:--|:--|:--|
-| ① 마이그레이션 적용 | 구버전 앱·**구 v8 함수** 계속 동작 | v8은 컬럼을 지정하지 않으므로 **DB 기본값 `KOR`** 로 저장 → 실패 없음 |
-| ② 앱 배포 | 신버전이 명시 값 전송 | 정상 |
-| ③ RPC v9 배포 | v9가 `country_origin` 명시 INSERT | 정상 (시그니처 불변 → `CREATE OR REPLACE`) |
+| **A. DB 단계 (앱 배포 전)** | ① 컬럼 추가(`NOT NULL DEFAULT 'KOR'`) ② **RPC v9 배포** | 구버전 앱은 v8 시절 payload로 v9를 호출합니다(v9는 같은 이름으로 대체). `country_origin` 필드가 없는 호출은 NULL이 되므로 v9 INSERT에서 **`COALESCE(NULLIF(v_item.country_origin,''),'KOR')`** 로 처리 → `NOT NULL` 위반 없이 `KOR` 저장 |
+| **B. 앱 배포** | 신버전 앱이 사용자가 고른 값을 전송 | v9가 값을 그대로 저장 |
+
+- **정정 사유**: 종전 ①컬럼 → ②앱 → ③v9 순서에서는 ②와 ③ 사이의 신규 등록이 **v8에서 원산지 필드를 버려 `KOR`로 조용히 저장**됩니다. 컬럼과 v9를 **앱보다 먼저** 올려 그 구간을 없앱니다.
+- 컬럼만 먼저 있고 v9가 아직 v8인 구간이 있어도, v8은 컬럼을 지정하지 않으므로 DB 기본값으로 성공합니다(단 이 구간은 앱 배포 전이므로 사용자가 값을 고를 수 없습니다).
+- **DB 테스트로 두 경우를 단언**: (a) `country_origin` 없는 입력 → `KOR` 저장, (b) `country_origin='JPN'` 입력 → `JPN` 저장.
 
 - **DB 기본값 `KOR` 유지 여부**: 배포 창구간에는 필수입니다. 배포 완료 후에도 **유지**를 제안합니다.
   - 장점: 경로 누락(대량·신규 RPC·수동 운영 입력) 시에도 빈 값이 생기지 않아 요구사항 3(NULL 금지)이 DB 레벨에서 보장됩니다.
@@ -121,14 +124,15 @@ ALTER TABLE public.zen_order_items
 - 명세에는 **형식이 없고 길이만 문자열 50**입니다(본문). **alpha-3 수용 여부는 미확인**입니다.
 - **제안**: 저장·표시·전송 모두 **alpha-3 그대로** 전송하고, `validateShxkPayload`에는 **길이·비어있음 검사만** 추가합니다(형식 강제는 보류 — 상대가 alpha-2를 기대할 경우 전송이 막히지 않도록).
 - 실호출(JSJung 승인 후 1회)에서 거절되면 **전송 직전 한 곳에서 alpha-2로 변환**합니다: `buildInvoiceFromItems()` 안에서 `toAlpha2(item.country_origin)`. 저장·화면은 alpha-3 유지(요구사항 1·4 유지).
-- 변환 스위치를 `label-mapping.ts`의 단일 상수로 두어 **재배포 없이 되돌릴 수 있게** 합니다.
+- 변환 스위치는 `label-mapping.ts`의 단일 상수로 두되, **값을 바꾸려면 재배포가 필요**합니다(런타임 설정이 아님).
 - 기본 품목 폴백(품목 0건)에도 `country_origin: 'KOR'`을 넣습니다(요구사항 5).
 
 ### 6. 롤백
 
-1. **앱 롤백**: 직전 배포로 되돌립니다. 컬럼이 남아 있어도 구버전은 컬럼을 읽지 않으므로 동작에 영향 없습니다.
-2. **RPC 롤백**: v9 → v8 본문 재적용(`CREATE OR REPLACE`, 시그니처 동일). v9가 남긴 데이터는 그대로 유효합니다.
-3. **DB 롤백**(최후):
+배포와 **반대 순서**로 되돌립니다.
+1. **앱 롤백**(B): 직전 배포로 되돌립니다. 컬럼·v9가 남아 있어도 구버전 앱은 v9를 호출하며, v9의 `COALESCE`가 `KOR`로 저장하므로 실패하지 않습니다.
+2. **RPC 롤백**(A-②): v9 → v8 본문 재적용(`CREATE OR REPLACE`, 시그니처 동일). v9가 남긴 데이터는 그대로 유효합니다.
+3. **DB 롤백**(A-①, 최후):
 ```sql
 ALTER TABLE public.zen_order_items DROP CONSTRAINT IF EXISTS zen_order_items_country_origin_alpha3;
 ALTER TABLE public.zen_order_items DROP COLUMN IF EXISTS country_origin;
@@ -142,6 +146,7 @@ ALTER TABLE public.zen_order_items DROP COLUMN IF EXISTS country_origin;
 2. 스키마: `country_origin` 누락/빈 문자열/소문자/2자리/4자리 → **거부**, 정상 3자리 → 통과.
 3. 화면(실제 컴포넌트 렌더): 선택지에 **빈 옵션 없음**, 로케일별 초기 선택값, 수정 화면은 **저장값 선택**.
 4. DB: `zen_order_items` INSERT 시 빈 값 → **CHECK 위반**으로 실패, NULL → NOT NULL 위반.
+4-1. **RPC v9 두 경우**: `country_origin` **없는** 입력(구버전 앱 payload) → `KOR` 저장, **있는** 입력(`JPN`) → `JPN` 저장 (COALESCE 경로 단언).
 5. 저장 경로: 신규 등록·수정·대량 등록 각각 `country_origin` 저장 확인.
 6. SHXK payload: `invoice[].country_origin` 값 단언 + **기본 품목 폴백**에도 포함.
 7. 표시: 오더 상세·품목 모달·Commercial Invoice PDF에 코드 표시.
@@ -187,6 +192,15 @@ _구현 착수 후 작성(PR #1680 병합 뒤 최신 `TeamB_Dev`에서 시작)._
 
 **해석 확인 요청(코멘트에 함께 기재)**: 5번은 "ISO 전체(249)"로 해석했습니다. 6번은 "실호출은 JSJung 승인 후 1세트"로 해석했습니다.
 
+### 정정 반영 (Jaison 2026-12-04 22:59)
+
+| # | 정정 | 반영 위치 |
+|:-:|:--|:--|
+| 1 | 배포 순서: **컬럼 + RPC v9를 앱보다 먼저**. v9는 값 없는 호출도 성공해야 하므로 `COALESCE(NULLIF(값,''),'KOR')` 처리, "원산지 없는 입력 → KOR / 있는 입력 → 그 값" 두 경우 DB 테스트 단언 | §1 배포 순서 표(전면 교체), §6 롤백 순서(앱 → v8 → 컬럼), §7 테스트 계획(DB 2경우) |
+| 2 | "상수 하나로 재배포 없이 되돌릴 수 있게"는 코드 상수에 성립하지 않음 → **재배포 필요**로 서술 정정 | §5 |
+
+- GitNexus 미실행은 그대로 기록하며, **PR 본문에도 `impact 미실행`과 대체 확인 방법(grep·파일 실측 14개 지점)** 을 적습니다.
+
 ### 구현 착수 조건
-- **PR #1680(B-401) 병합 후** 최신 `origin/TeamB_Dev`로 rebase한 뒤 착수합니다(2026-12-04 22:32 기준 **#1680 OPEN** — 착수 불가).
+- **PR #1680(B-401) 병합 후** 최신 `origin/TeamB_Dev`로 rebase한 뒤 착수합니다(최종 head `8e5f8125e` CI 통과, Jaison 검토 대기 — 2026-12-04 22:59).
 - 착수 시 `status:in-progress`로 전환하고, `db reset`이 필요하면 **실행 전에 먼저 고지**합니다.
