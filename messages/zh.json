@@ -128,7 +128,7 @@
     "labelReleasedAt": "出库确认日",
     "labelProduct": "UPS 产品",
     "labelDestination": "目的国",
-    "labelExchangeRate": "适用汇率 (HKD→KRW)",
+    "labelExchangeRate": "适用汇率",
     "labelSettledAt": "结算日",
     "settledNotice": "该订单已结算。如需修改成本，请先取消结算。",
     "legacyNotice": "该订单已签发按订单发票，不属于新结算流程范围。",
@@ -183,7 +183,12 @@
     "close": "关闭",
     "saveSuccess": "已保存。成本合计 ₩{amount}",
     "markSuccess": "已标记为结算完成。",
-    "unmarkSuccess": "已取消结算。"
+    "unmarkSuccess": "已取消结算。",
+    "colKrwValue": "韩元换算",
+    "labelRateBasisDate": "汇率基准日",
+    "rateMissingValue": "-(无汇率)",
+    "rateMissingNotice": "没有可用汇率，无法显示韩元金额。请先登记汇率后重试。保存与结算确定将被阻止。",
+    "rateBasisFallbackNotice": "没有出库确认记录，使用订单日期作为汇率基准日。"
   },
   "Errors": {
     "withdraw_confirm_input": "请准确输入“退出”。",

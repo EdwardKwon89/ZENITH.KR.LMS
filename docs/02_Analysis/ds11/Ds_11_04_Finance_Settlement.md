@@ -155,6 +155,8 @@
 
 공통: `validateUserAction()`의 **user-session client**로만 DB·RPC 호출(`service_role`은 #1397 RLS·트리거 우회 — 금지). 발행자 권한은 `issuer_org_id = 내 org`(조건 2), tier는 **서버가 도출**(조건 3, 클라이언트 미전달), 금액은 **DB 원천만**(조건 4 — `billing_items_amounts` 단일 원천). 실패 분기 전 `logger.warn/error`, 사용자 문구는 `Errors` 키 매핑(DB 원문 미노출).
 
+- **화주 화면 이용 역할(TASK-B-417 / Issue #1657, 2026-12-03)**: `STATEMENT_ROUTES.shipper.roles`(`page-helpers.ts`)에 `CORPORATE`를 포함하고 `permission`을 `/shipper/statements`로 한정 — 목록·상세·Excel **조회 전용**. API 계약(서버 액션 시그니처·출력) 변경 없음(R-11).
+
 #### listBillableOrders(input)
 - **Path**: `src/app/actions/finance/billing-statements.ts:231-330`
 - **설명**: 청구 후보 UPS 오더 조회 — `billedTarget`(`ORG{orgId}` | `ADHOC{shipperName,bizNo?}`), `dateBasis`(`DELIVERED`|`RELEASED`), 기간 **필수·역전 거부**. `UPS`+`DELIVERED`+대상 소속+**같은 tier 청구서 미포함**만 후보, `excludedUnsettled`(미정산 제외 건수)와 금액 스냅샷(`billing_items_amounts`)을 함께 반환. ADHOC은 `shipper_id=발행 대리점` + 화주명 **정규화 일치**(부분문자 아님).
@@ -256,7 +258,8 @@
 `previewUpsSettlement`·`saveUpsSettlementDraft`·`finalizeUpsSettlement` 3개 액션은 **관리자 3역할 전용**이며, run 저장·tier 금액·부가항목 payload·환율 기준일·오류 코드 상세는 [Ds_11_11B §11.20](./Ds_11_11B_UPS_Agency_Actuals.md)에 기재했습니다. 이 장에서는 재무 정산 관점의 계약만 요약합니다.
 
 - **금액 원천**: `estimateUpsFreightCore`의 대리점·화주 tier 금액(없으면 플랫폼 폴백) + 부가항목(항목별 2자리 반올림). `zen_order_costs`·`UPS_ACTUAL_COST_ADJ`는 생성하지 않습니다.
-- **환율**: `getOrderReleasedDate`가 반환한 출고확정일 기준. 유효 환율이 없으면 fallback 없이 `currency_conversion_failed`로 실패합니다.
+- **환율**: `getOrderReleasedDate`가 반환한 출고확정일 기준. 유효 환율이 없으면 fallback 없이 `currency_conversion_failed`로 실패합니다(임시저장·확정). **미리보기만** TASK-B-418(#1663)부터 부분 결과(`missingRates`·행별 `krw=null`)를 반환하고 화면은 `-(환율없음)`으로 표시합니다.
+- **화면 표시(TASK-B-418)**: 「시스템 등록값」 열은 입력 통화와 무관하게 **KRW 고정**, 「UPS 청구서값」 행은 서버가 계산한 **행별 적용 환율·환율 기준일·원화**를 표시합니다. 확정 후에는 저장된 `applied_exchange_rates`로 표시합니다(신규 환율 조회 없음).
 - **정산마감**: `finalize_ups_settlement_run` RPC 1회로 run+amounts+charges+오더 `SETTLED`를 원자 처리합니다. 같은 입력 재호출은 기존 run을 멱등 반환하고, 다른 입력은 `already_settled`입니다.
 - **청구서 연계**: `billing_items_amounts`는 최신 run만 사용하므로, run이 없는 UPS 오더 청구는 `settlement_run_missing`으로 차단됩니다.
 
@@ -281,3 +284,12 @@
 - **Output**: `{ success, finalizedCount, failedCount, skippedCount, errors? }` (`skippedCount` 신규)
 - **오류**: 권한 불충분(`permission_denied`), 인보이스/오더 조회 실패는 **fail-closed**(`generic{INVOICE_LOOKUP|ORDER_LOOKUP}` — 아무것도 마감하지 않음)
 - **부수효과**: 비UPS 인보이스만 `finalizeInvoice` 호출, `revalidatePath('/finance/daily-billing')`·`revalidatePath('/admin/ups-actual-charges')`
+
+### 4.9 오더 상세 정산 확정 조회 (`src/app/actions/finance/settled-confirmation.ts` — TASK-B-415 / Issue #1651)
+
+- **함수명 / 경로**: `getOrderSettlementConfirmed(orderId: string)` — 서버 액션(`'use server'`), `src/app/actions/finance/settled-confirmation.ts`
+- **권한**: `validateUserAction()` — 오더 소유 검증 포함. 관리자(`ADMIN`·`ZENITH_SUPER_ADMIN`·`MANAGER`) = tier 전체, 화주(`SHIPPER` + `order.shipper_id === profile.org_id`) = `SHIPPER`, 대리점(`AGENCY` + `order.agency_org_id === profile.org_id` 또는 활성 링크) = `ADMIN_TO_AGENCY`. 그 외는 `permission_denied` 반환(throw 아님).
+- **입력**: `orderId` (path 파라미터로 전달 — 추가 입력 없음)
+- **출력** (`OrderSettlementConfirmedResult`): `success`, `settled`(SETTLED 여부), `chargeWeightKg`(확정 청구중량), `currency`, `amounts[]`(자기 tier의 구성 항목 — 기본·유류·급증·기타·조정·부가합계·합계), `charges[]`(부가운임 항목명·금액), **`costTotalPrice`(관리자 역할일 때만 키 포함 — 대리점·화주 응답에는 키 자체가 없음)**
+- **데이터 기준**: `zen_ups_settlement_runs`의 **최신 `version`**(append-only, 재마감 = 새 version) + `_run_amounts`·`_run_charges` (자기 tier만 select). **클라이언트 재계산 없음 — 서버 응답값만 표시**
+- **오류**: `profile_not_found` / `order_not_found` / `permission_denied` / `generic{ORDER_LOOKUP·RUN_LOOKUP·RUN_MISSING·AMOUNTS_LOOKUP·CHARGES_LOOKUP·UNEXPECTED}` — 반환값 `error` 필드로 전달하고 실패 지점마다 `logger.error`·`logger.warn` 기록. `settled=false`(미확정)는 **정상 케이스**(오류 아님, 섹션 미표시).

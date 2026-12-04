@@ -17,7 +17,14 @@ const BLOCK_LABEL: Record<RateBlockKey, string> = {
 
 function pickBlocks(meta: Record<string, any> | null | undefined): RateBlockKey[] {
   if (!meta) return [];
-  return (['platform', 'agency', 'shipper'] as RateBlockKey[]).filter((k) => !!meta[k]);
+  // TASK-B-415 (JSJung 결정 2026-12-03): 플랫폼 운임 탭은 **관리자에게도 표시하지 않는다** —
+  // 역할별 표시(PR-E) 이후 관리자도 대리점·화주 운임만 본다.
+  // 단, 플랫폼 블록 데이터 자체는 서버 응답에서 제거하지 않고(Zone·상품·청구중량이 이 블록을 읽는다),
+  // **agency·shipper가 하나도 없는 기존(플랫폼만) 오더**는 빈 화면이 되지 않도록 platform을
+  // fallback으로 남긴다. (서버 필터 snapshot-role-filter.ts는 변경하지 않는다)
+  const display = (['agency', 'shipper'] as RateBlockKey[]).filter((k) => !!meta[k]);
+  if (display.length > 0) return display;
+  return meta.platform ? ['platform'] : [];
 }
 
 interface UpsOrderBreakdownCardProps {
