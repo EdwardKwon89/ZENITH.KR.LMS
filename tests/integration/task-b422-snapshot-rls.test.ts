@@ -18,8 +18,14 @@ const MIGRATION_PATH = path.resolve(
 const SNAPSHOT = 'zen_role_permissions_b422_snapshot';
 
 describe('TASK-B-422 재검토 1: 스냅샷 테이블 접근 통제 (실DB · 트랜잭션 + ROLLBACK)', () => {
-  it('TC-B422-RLS-01: 적용 후 RLS 활성·권한 0·정책 0 → 롤백 후 잔존 없음', () => {
+  it('TC-B422-RLS-01: 적용 후 RLS 활성·권한 0·정책 0 → 롤백 후 잔존 여부가 적용 전과 같다', () => {
     const migrationSql = readFileSync(MIGRATION_PATH, 'utf-8');
+
+    // 스냅샷 테이블이 이미 존재하는 환경(CI/적용 완료)과 없는 환경(로컬 미적용)을 모두 수용한다:
+    // - 이미 존재: 트랜잭션 롤백으로 **그대로 유지**(적용 분은 롤백된다)
+    // - 없는 환경: 트랜잭션 안에서만 만들어지므로 롤백 후 남지 않는다
+    const existedBefore =
+      psql(`SELECT to_regclass('public.${SNAPSHOT}') IS NOT NULL;`).trim() === 't';
 
     const lines: string[] = [];
     const script = [
@@ -62,8 +68,8 @@ describe('TASK-B-422 재검토 1: 스냅샷 테이블 접근 통제 (실DB · �
     // ④ 정책 0건
     expect(lines).toContain('POLICIES|0');
 
-    // ⑤ ROLLBACK 후 스냅샷 테이블 잔존 없음 (DB 원상태)
+    // ⑤ 롤백 후 스냅샷 테이블 잔존 여부가 적용 전과 같다 (DB 원상태)
     const after = psql(`SELECT to_regclass('public.${SNAPSHOT}') IS NULL;`).trim();
-    expect(after).toBe('t');
+    expect(after).toBe(existedBefore ? 'f' : 't');
   });
 });

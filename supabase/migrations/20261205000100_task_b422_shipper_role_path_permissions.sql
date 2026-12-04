@@ -19,6 +19,9 @@
 --   보관한다. 스냅샷이 비어 있을 때만 넣는다 — 재실행해도 적용 전 값을 덮어쓰지 않는다.
 --   접근 통제: RLS 활성화 + PUBLIC·anon·authenticated 권한 회수(마이그레이션 재실행은
 --   소유자이므로 계속 가능 — FORCE RLS는 쓰지 않는다).
+--   ※ IMP-153("모든 public 테이블에 authenticated SELECT GRANT")과 의도적으로 충돌한다 —
+--     접근 통제가 목표인 일시 스냅샷이므로 해당 테스트에서 이 테이블만 제외했다
+--     (tests/unit/db/imp153-authenticated-grant-check.test.ts의 제외 주석 참조).
 --
 -- 롤백(적용 전 상태로 **정확히 복원** — 적용 전부터 있던 행도 그대로 되돌아온다):
 --   BEGIN;
