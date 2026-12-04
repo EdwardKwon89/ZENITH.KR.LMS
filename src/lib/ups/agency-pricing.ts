@@ -23,6 +23,12 @@ export interface AgencyFreightInput {
   discountRate: number;
   agencyOtherCharges: AgencyOtherChargeAmount[];
   currency: string;
+  // ── TASK-B-412 (Ds_07 §3.6 방향 ii·규칙 2) ─────────────────────────────
+  // v2에서만 쓰인다. v2는 유류를 "할인 후 기본 + 급증 순수"로 이 단계에서 자체 계산한다.
+  // v1은 fuelRate 미전달이거나 ruleV2가 거짓이면 기존 passthrough를 그대로 쓴다(현행 무변경).
+  ruleV2?: boolean;
+  fuelRate?: number;
+  surgePureSellingAmount?: number;
 }
 
 export function computeAgencyFreight(input: AgencyFreightInput): UpsAgencyFreightResult {
@@ -30,12 +36,19 @@ export function computeAgencyFreight(input: AgencyFreightInput): UpsAgencyFreigh
   const agencyChargesCostTotal = input.agencyOtherCharges.reduce((sum, c) => sum + c.costPrice, 0);
 
   const discountedBase = ceilByCurrency(input.baseSellingPrice * (1 - input.discountRate), input.currency);
-  const passthroughTotal = input.fuelSurchargeSellingAmount + input.otherChargesSellingTotal + input.surgeFeeSellingAmount;
-  const platformSellingTotal = input.baseSellingPrice + passthroughTotal;
+
+  // TASK-B-412: v2 유류 = (할인 후 기본 + 급증 순수) × 유류할증률 — 할인율을 아는 이 단계에서만 계산 가능.
+  // 급증은 v2에서 이미 순수값으로 들어오므로(surgeFeeSellingAmount) 그대로 쓴다.
+  const fuelSurcharge = input.ruleV2 && input.fuelRate != null
+    ? ceilByCurrency((discountedBase + (input.surgePureSellingAmount ?? 0)) * input.fuelRate, input.currency)
+    : input.fuelSurchargeSellingAmount;
+
+  const passthroughTotal = fuelSurcharge + input.otherChargesSellingTotal + input.surgeFeeSellingAmount;
+  const platformSellingTotal = input.baseSellingPrice + input.fuelSurchargeSellingAmount + input.otherChargesSellingTotal + input.surgeFeeSellingAmount;
 
   return {
     baseSellingPrice: discountedBase,
-    fuelSurchargeSellingAmount: input.fuelSurchargeSellingAmount,
+    fuelSurchargeSellingAmount: fuelSurcharge,
     otherChargesSellingTotal: input.otherChargesSellingTotal,
     surgeFeeSellingAmount: input.surgeFeeSellingAmount,
     platformSellingTotal,

@@ -2,6 +2,8 @@
 // 서버 액션 DTO(getOrdersForCostSettlement)와 구조적으로 동일한 로컬 타입을 사용한다.
 // 권한·금액 판정은 클라이언트에서 재계산하지 않고 서버 응답값만 표시한다.
 
+import type { SettlementCostDisplay } from '@/lib/ups/settlement/types';
+
 export type CostSettlementStatus = 'NOT_SETTLED' | 'SETTLED';
 
 export interface OrderSettlementRow {
@@ -25,12 +27,34 @@ export interface OrderSettlementFilter {
   q?: string;
 }
 
+export interface SystemOtherChargeItem {
+  name: string;
+  /** 등록 시 저장된 항목 원가(costBase). 유류할증 원가는 더하지 않으며 7% 가산도 없음. */
+  amountKrw: number;
+}
+
+export interface SystemPackageDimension {
+  lengthCm: number | null;
+  widthCm: number | null;
+  heightCm: number | null;
+}
+
 export interface SystemValues {
   actualWeightKg: number | null;
   volumetricWeightKg: number | null;
   chargeableWeightKg: number | null;
   billingWeightKg: number | null;
   totalSellingPrice: number | null;
+  /**
+   * TASK-B-410 (Issue #1625): 「시스템 등록값」 열에 표시할 admin 원가.
+   * 모두 오더 등록 시 저장된 스냅샷 값(KRW)이며, 화면에서 출고확정일 환율로 입력 통화 환산만 한다.
+   * 7% 가산은 기본운임(baseCostPrice)에 이미 반영된 저장값을 그대로 쓴다(재계산 금지).
+   */
+  baseCostPriceKrw: number | null;
+  fuelSurchargeCostKrw: number | null;
+  surgeFeeCostKrw: number | null;
+  otherChargeItems: SystemOtherChargeItem[];
+  packageDimensions: SystemPackageDimension[];
 }
 
 export interface SavedActualCost {
@@ -55,6 +79,28 @@ export interface SavedActualCost {
   krwBased: boolean;
 }
 
+/**
+ * TASK-B-410 (Issue #1625) 보완 — 스냅샷에서 기타 부가운임 원가 항목을 읽는다.
+ * - 원본 위치: `metadata.platform.breakdown.otherChargeItems`, 구형 스냅샷은 `platform.otherChargeItems` 보조.
+ * - 금액은 **항목 원가(costBase)만** 사용한다(유류할증 원가 미가산, 7% 가산 없음) — JSJung 확정.
+ */
+export function extractOtherChargeItems(
+  platform: Record<string, any> | null | undefined,
+): SystemOtherChargeItem[] {
+  const breakdown = platform?.breakdown as Record<string, any> | undefined;
+  const source = breakdown?.otherChargeItems ?? platform?.otherChargeItems;
+  if (!Array.isArray(source)) return [];
+  return (source as any[])
+    .map((item) => {
+      const raw = Number(item?.costBase);
+      return {
+        name: String(item?.chargeName ?? item?.name ?? '').trim(),
+        amountKrw: Number.isFinite(raw) ? raw : 0,
+      };
+    })
+    .filter((item) => item.name.length > 0);
+}
+
 export interface OrderSettlementDetailData {
   orderId: string;
   orderNo: string;
@@ -66,11 +112,14 @@ export interface OrderSettlementDetailData {
   agencyName: string | null;
   upsProductCode: string | null;
   recipientCountryCode: string | null;
-  exchangeRate: number | null;
   legacyInvoiced: boolean;
   system: SystemValues | null;
   revenueBaseline: { agencyTotal: number; shipperTotal: number };
   savedCost: SavedActualCost | null;
+  /** TASK-B-418: 출고확정 이력이 없어 등록일을 기준일로 쓴 경우 true(화면 안내). */
+  releasedBasisFallback: boolean;
+  /** TASK-B-418: 확정 후 상태의 행별 원화 표시(저장된 적용 환율 기준). */
+  savedDisplay?: SettlementCostDisplay | null;
 }
 
 const krwFormatter = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });

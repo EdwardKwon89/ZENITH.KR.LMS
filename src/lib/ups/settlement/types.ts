@@ -58,12 +58,49 @@ export interface SettlementRunCharge {
   amount: number;
 }
 
-export interface UpsSettlementPreview {
+/**
+ * TASK-B-418 (Issue #1663): 정산 화면 행별 원화 표시용.
+ * `rate`/`krw`가 null이면 환율이 없다는 뜻이며 화면은 `-(환율없음)`으로 표시한다.
+ */
+export interface SettlementCostDisplayLine {
+  key: 'base' | 'fuel' | 'surge' | 'other';
+  /** other 전용 */
+  lineNo?: number;
+  /** other 전용 */
+  name?: string;
+  amount: number;
+  currency: string;
+  rate: number | null;
+  rateDate: string | null;
+  krw: number | null;
+}
+
+export interface SettlementCostDisplay {
+  releasedDate: string;
+  lines: SettlementCostDisplayLine[];
+  missingRates: string[];
+  /** 통화 → 적용 환율·환율 행 날짜 */
+  rates: Record<string, { rate: number | null; rateDate: string | null }>;
+}
+
+export interface SettlementPreviewFull {
   releasedDate: string;
   chargeWeightKg: number;
   cost: SettlementCostSummary;
   amounts: SettlementRunTierAmount[];
   charges: SettlementRunCharge[];
+}
+
+/**
+ * 화면 응답용. 환율 누락 시 `cost/amounts/charges`가 없을 수 있다(TASK-B-418).
+ * 계산·확정 경로는 `SettlementPreviewFull`을 쓴다.
+ */
+export interface UpsSettlementPreview extends Partial<SettlementPreviewFull> {
+  releasedDate: string;
+  chargeWeightKg: number;
+  /** TASK-B-418: 표시 전용(저장·확정 경로는 사용하지 않는다) */
+  display?: SettlementCostDisplay;
+  missingRates?: string[];
 }
 
 export interface UpsSettlementActionResult {

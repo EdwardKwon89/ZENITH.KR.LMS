@@ -142,12 +142,12 @@ describe('UPS Labels Mapping Functions', () => {
 
     it('returns fallback when no items', () => {
       const result = buildInvoiceFromItems([{ items: [] }] as any);
-      expect(result).toEqual([{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', unit_code: 'PCE' }]);
+      expect(result).toEqual([{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', invoice_currencycode: 'USD', unit_code: 'PCE' }]);
     });
 
     it('handles packages with no items field', () => {
       const result = buildInvoiceFromItems([{}] as any);
-      expect(result).toEqual([{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', unit_code: 'PCE' }]);
+      expect(result).toEqual([{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', invoice_currencycode: 'USD', unit_code: 'PCE' }]);
     });
   });
 
@@ -356,7 +356,7 @@ describe('UPS Labels Mapping Functions', () => {
       expect(result.cargotype).toBe('W');
       expect(result.order_pieces).toBe(0);
       expect(result.order_weight).toBe(0);
-      expect((result.invoice as any[])).toEqual([{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', unit_code: 'PCE' }]);
+      expect((result.invoice as any[])).toEqual([{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', invoice_currencycode: 'USD', unit_code: 'PCE' }]);
     });
   });
 

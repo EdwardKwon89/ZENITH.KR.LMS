@@ -128,7 +128,7 @@
     "labelReleasedAt": "出庫確定日",
     "labelProduct": "UPS 商品",
     "labelDestination": "仕向国",
-    "labelExchangeRate": "適用為替 (HKD→KRW)",
+    "labelExchangeRate": "適用レート",
     "labelSettledAt": "精算日",
     "settledNotice": "このオーダーは精算済みです。原価を修正するには精算を戻してください。",
     "legacyNotice": "このオーダーは注文単位の請求書が発行済みのため、新しい精算フローの対象外です。",
@@ -183,7 +183,12 @@
     "close": "閉じる",
     "saveSuccess": "保存しました。原価合計 ₩{amount}",
     "markSuccess": "精算完了にしました。",
-    "unmarkSuccess": "精算を戻しました。"
+    "unmarkSuccess": "精算を戻しました。",
+    "colKrwValue": "ウォン換算",
+    "labelRateBasisDate": "レート基準日",
+    "rateMissingValue": "-(為替レートなし)",
+    "rateMissingNotice": "為替レートがないためウォン換算で表示できません。レート登録後に再確認してください。保存・精算確定はブロックされます。",
+    "rateBasisFallbackNotice": "出庫確定履歴がないため、登録日をレート基準日として使用します。"
   },
   "Errors": {
     "withdraw_confirm_input": "「退会」と正確に入力してください。",

@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { requireAuth } from '@/lib/auth/guards';
 import { getUpsActualCost } from '@/app/actions/finance/ups-actual-cost';
 import { getOrderReleasedDate } from '@/lib/orders/order-released-date';
-import { getExchangeRate } from '@/lib/finance/exchange-rate';
+import { buildSavedSettlementDisplay } from '@/lib/ups/settlement/display';
 import { logger } from '@/lib/logger';
 import { OrderSettlementDetail } from '@/components/finance/order-settlement';
 import type {
@@ -12,6 +12,7 @@ import type {
   SavedActualCost,
   SystemValues,
 } from '@/components/finance/order-settlement';
+import { extractOtherChargeItems } from '@/components/finance/order-settlement';
 
 const ADMIN_ROLES = ['ZENITH_SUPER_ADMIN', 'ADMIN', 'MANAGER'];
 
@@ -63,7 +64,7 @@ export default async function FinanceOrderSettlementDetailPage({
   }
   if (!order || order.transport_mode !== 'UPS') notFound();
 
-  const [{ data: deliveredRow }, releasedAt, savedRow] = await Promise.all([
+  const [{ data: deliveredRow }, { data: releasedRow }, releasedAt, savedRow] = await Promise.all([
     supabase
       .from('order_status_history')
       .select('created_at')
@@ -72,16 +73,17 @@ export default async function FinanceOrderSettlementDetailPage({
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    // TASK-B-418 (Issue #1663): 출고확정 이력 유무 — 없으면 등록일 기준 안내를 표시한다.
+    supabase
+      .from('order_status_history')
+      .select('order_id')
+      .eq('order_id', orderId)
+      .eq('next_status', 'RELEASED')
+      .limit(1)
+      .maybeSingle(),
     getOrderReleasedDate(supabase, orderId, order.created_at),
     getUpsActualCost(orderId),
   ]);
-
-  let exchangeRate: number | null = null;
-  try {
-    exchangeRate = await getExchangeRate('HKD', 'KRW', releasedAt, supabase);
-  } catch (err) {
-    logger.error('FinanceOrderSettlementDetailPage: exchange rate lookup failed', err);
-  }
 
   // 레거시 오더별 인보이스 — 조회 실패는 로그로 남기고, 최종 차단은 markOrderCostSettled가 재검증한다.
   const { data: legacyRows, error: legacyError } = await supabase
@@ -100,6 +102,24 @@ export default async function FinanceOrderSettlementDetailPage({
   const agency = metadata.agency as Record<string, any> | undefined;
   const shipper = metadata.shipper as Record<string, any> | undefined;
 
+  // TASK-B-410: 등록된 패키지 치수(화면 표시 전용) — 조회 실패는 로그만 남기고 빈 목록으로 둔다.
+  const { data: packageRows, error: packageError } = await supabase
+    .from('zen_order_packages')
+    .select('length, width, height')
+    .eq('order_id', orderId)
+    .order('created_at', { ascending: true });
+  if (packageError) {
+    logger.error('FinanceOrderSettlementDetailPage: package dimension lookup failed', packageError);
+  }
+  const packageDimensions = (packageRows ?? []).map((row: any) => ({
+    lengthCm: toNum(row.length),
+    widthCm: toNum(row.width),
+    heightCm: toNum(row.height),
+  }));
+
+  // TASK-B-410 보완: 스냅샷 breakdown.otherChargeItems(구형은 platform 직하)에서 항목 원가만 읽는다.
+  const otherChargeItems = extractOtherChargeItems(platform as Record<string, any> | undefined);
+
   const system: SystemValues | null = platform
     ? {
       actualWeightKg: toNum(platform.actualWeightKg),
@@ -107,6 +127,11 @@ export default async function FinanceOrderSettlementDetailPage({
       chargeableWeightKg: toNum(platform.chargeableWeightKg),
       billingWeightKg: toNum(platform.billingWeightKg),
       totalSellingPrice: toNum(platform.totalSellingPrice),
+      baseCostPriceKrw: toNum(platform.baseCostPrice),
+      fuelSurchargeCostKrw: toNum(platform.fuelSurchargeCostAmount),
+      surgeFeeCostKrw: toNum(platform.surgeFeeCostAmount),
+      otherChargeItems,
+      packageDimensions,
     }
     : null;
 
@@ -154,6 +179,23 @@ export default async function FinanceOrderSettlementDetailPage({
     })()
     : null;
 
+  // TASK-B-418: 확정 후 행별 원화는 저장된 적용 환율로만 구성한다(신규 환율 조회 없음).
+  const savedDisplay = savedRow
+    ? buildSavedSettlementDisplay({
+      baseFreight: { amount: toNum(savedRow.base_freight_hkd), currency: savedRow.base_freight_currency },
+      fuelSurcharge: { amount: toNum(savedRow.fuel_surcharge_hkd), currency: savedRow.fuel_surcharge_currency },
+      surgeFee: { amount: toNum(savedRow.surge_fee_hkd), currency: savedRow.surge_fee_currency },
+      otherCharges: (savedCharges ?? []).map((charge: any) => ({
+        name: charge.charge_name,
+        amount: Number(charge.amount) || 0,
+        currency: charge.currency || 'KRW',
+      })),
+      appliedExchangeRates: (savedRow as any).applied_exchange_rates ?? null,
+      surchargeRate: toNum((savedRow as any).cost_surcharge_rate),
+      releasedDate: releasedAt ?? '',
+    })
+    : null;
+
   const detail: OrderSettlementDetailData = {
     orderId: order.id,
     orderNo: order.order_no,
@@ -165,11 +207,12 @@ export default async function FinanceOrderSettlementDetailPage({
     agencyName: firstRelation(order.agency as any)?.name ?? null,
     upsProductCode: order.ups_product_code ?? null,
     recipientCountryCode: order.recipient_country_code ?? null,
-    exchangeRate,
     legacyInvoiced: !legacyError && (legacyRows?.length ?? 0) > 0,
     system,
     revenueBaseline,
     savedCost,
+    releasedBasisFallback: releasedRow == null,
+    savedDisplay,
   };
 
   return <OrderSettlementDetail detail={detail} locale={locale} />;

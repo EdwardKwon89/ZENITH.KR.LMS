@@ -424,8 +424,8 @@ const rateSnapshotFixtures: Record<string, { applied_unit_price: number; metadat
   'ZEN-2026-000001': {
     applied_unit_price: 430247.97,
     metadata: {
-      agency: { discountRate: 0.4, agencyCostPrice: 295207.97, agencySellingPrice: 295207.97, platformSellingTotal: 430247.97, agencyOtherChargesTotal: 0, baseSellingPrice: 202560, fuelSurchargeSellingAmount: 62456, surgeFeeSellingAmount: 191.97, otherChargesSellingTotal: 30000 },
-      shipper: { finalFreight: 430247.97, baseSellingPrice: 337600, shipperDiscountRate: 0, surgeFeeSellingAmount: 191.97, otherChargesSellingTotal: 30000, fuelSurchargeSellingAmount: 62456 },
+      agency: { discountRate: 0.5, agencyCostPrice: 261447.97, agencySellingPrice: 261447.97, platformSellingTotal: 430247.97, agencyOtherChargesTotal: 0, baseSellingPrice: 168800, fuelSurchargeSellingAmount: 62456, surgeFeeSellingAmount: 191.97, otherChargesSellingTotal: 30000 },
+      shipper: { finalFreight: 362727.97, baseSellingPrice: 270080, shipperDiscountRate: 0.20, surgeFeeSellingAmount: 191.97, otherChargesSellingTotal: 30000, fuelSurchargeSellingAmount: 62456 },
       platform: {
         currency: 'KRW',
         breakdown: { zone: { zone_code: 'Z2', zone_name: 'Zone 2 - East Asia (China/Japan)' }, product: { cargo_type: 'NON_DOC', product_code: 'WW_SAVER_NONDOC', product_name: 'UPS WorldWide Express Saver (비서류)' }, baseSellingPrice: 337600, otherChargeItems: [{ unit: 'LOT', costBase: 25000, chargeCode: 'DDP', chargeName: 'Delivery Duty Paid', sellingBase: 30000 }], billingWeightKg: 11, chargeableWeightKg: 10.8, surgeFeeSellingAmount: 191.97, otherChargesSellingTotal: 30000, fuelSurchargeSellingAmount: 62456 },
@@ -436,8 +436,8 @@ const rateSnapshotFixtures: Record<string, { applied_unit_price: number; metadat
   'ZEN-2026-000002': {
     applied_unit_price: 492385.39,
     metadata: {
-      agency: { discountRate: 0.4, agencyCostPrice: 338465.39, agencySellingPrice: 338465.39, platformSellingTotal: 492385.3884, agencyOtherChargesTotal: 0, baseSellingPrice: 230880, fuelSurchargeSellingAmount: 71188, surgeFeeSellingAmount: 6397.3884, otherChargesSellingTotal: 30000 },
-      shipper: { finalFreight: 492385.39, baseSellingPrice: 384800, shipperDiscountRate: 0, surgeFeeSellingAmount: 6397.3884, otherChargesSellingTotal: 30000, fuelSurchargeSellingAmount: 71188 },
+      agency: { discountRate: 0.5, agencyCostPrice: 299985.39, agencySellingPrice: 299985.39, platformSellingTotal: 492385.3884, agencyOtherChargesTotal: 0, baseSellingPrice: 192400, fuelSurchargeSellingAmount: 71188, surgeFeeSellingAmount: 6397.3884, otherChargesSellingTotal: 30000 },
+      shipper: { finalFreight: 415425.39, baseSellingPrice: 307840, shipperDiscountRate: 0.20, surgeFeeSellingAmount: 6397.3884, otherChargesSellingTotal: 30000, fuelSurchargeSellingAmount: 71188 },
       platform: {
         currency: 'KRW',
         breakdown: { zone: { zone_code: 'Z5', zone_name: 'Zone 5 - West Asia / Middle East' }, product: { cargo_type: 'NON_DOC', product_code: 'WW_SAVER_NONDOC', product_name: 'UPS WorldWide Express Saver (비서류)' }, baseSellingPrice: 384800, otherChargeItems: [{ unit: 'LOT', costBase: 25000, chargeCode: 'DDP', chargeName: 'Delivery Duty Paid', sellingBase: 30000 }], billingWeightKg: 8, chargeableWeightKg: 7.54, surgeFeeSellingAmount: 6397.3884, otherChargesSellingTotal: 30000, fuelSurchargeSellingAmount: 71188 },
@@ -448,8 +448,8 @@ const rateSnapshotFixtures: Record<string, { applied_unit_price: number; metadat
   'ZEN-2026-000003': {
     applied_unit_price: 174688.76,
     metadata: {
-      agency: { discountRate: 0.4, agencyCostPrice: 125848.76, agencySellingPrice: 125848.76, platformSellingTotal: 174688.7577375, agencyOtherChargesTotal: 0, baseSellingPrice: 73260, fuelSurchargeSellingAmount: 22588.5, surgeFeeSellingAmount: 0.2577375, otherChargesSellingTotal: 30000 },
-      shipper: { finalFreight: 174688.76, baseSellingPrice: 122100, shipperDiscountRate: 0, surgeFeeSellingAmount: 0.2577375, otherChargesSellingTotal: 30000, fuelSurchargeSellingAmount: 22588.5 },
+      agency: { discountRate: 0.5, agencyCostPrice: 113638.76, agencySellingPrice: 113638.76, platformSellingTotal: 174688.7577375, agencyOtherChargesTotal: 0, baseSellingPrice: 61050, fuelSurchargeSellingAmount: 22588.5, surgeFeeSellingAmount: 0.2577375, otherChargesSellingTotal: 30000 },
+      shipper: { finalFreight: 150268.76, baseSellingPrice: 97680, shipperDiscountRate: 0.20, surgeFeeSellingAmount: 0.2577375, otherChargesSellingTotal: 30000, fuelSurchargeSellingAmount: 22588.5 },
       platform: {
         currency: 'KRW',
         breakdown: { zone: { zone_code: 'Z4', zone_name: 'Zone 4 - Oceania' }, product: { cargo_type: 'DOC', product_code: 'WW_SAVER_DOC', product_name: 'UPS WorldWide Express Saver (서류)' }, baseSellingPrice: 122100, otherChargeItems: [{ unit: 'LOT', costBase: 25000, chargeCode: 'DDP', chargeName: 'Delivery Duty Paid', sellingBase: 30000 }], billingWeightKg: 1.5, chargeableWeightKg: 1.45, surgeFeeSellingAmount: 0.2577375, otherChargesSellingTotal: 30000, fuelSurchargeSellingAmount: 22588.5 },
@@ -460,7 +460,7 @@ const rateSnapshotFixtures: Record<string, { applied_unit_price: number; metadat
   'ZEN-2026-000004': {
     applied_unit_price: 263070.47,
     metadata: {
-      agency: { discountRate: 0.4, agencyCostPrice: 174270.47, agencySellingPrice: 174270.47, platformSellingTotal: 263070.47163, agencyOtherChargesTotal: 0, baseSellingPrice: 133200, fuelSurchargeSellingAmount: 41070, surgeFeeSellingAmount: 0.47163, otherChargesSellingTotal: 0 },
+      agency: { discountRate: 0.5, agencyCostPrice: 152070.47, agencySellingPrice: 152070.47, platformSellingTotal: 263070.47163, agencyOtherChargesTotal: 0, baseSellingPrice: 111000, fuelSurchargeSellingAmount: 41070, surgeFeeSellingAmount: 0.47163, otherChargesSellingTotal: 0 },
       shipper: { finalFreight: 207570.47, baseSellingPrice: 166500, shipperDiscountRate: 0.25, surgeFeeSellingAmount: 0.47163, otherChargesSellingTotal: 0, fuelSurchargeSellingAmount: 41070 },
       platform: {
         currency: 'KRW',
@@ -472,7 +472,7 @@ const rateSnapshotFixtures: Record<string, { applied_unit_price: number; metadat
   'ZEN-2026-000005': {
     applied_unit_price: 95155.58,
     metadata: {
-      agency: { discountRate: 0.4, agencyCostPrice: 63035.58, agencySellingPrice: 63035.58, platformSellingTotal: 95155.58058, agencyOtherChargesTotal: 0, baseSellingPrice: 48180, fuelSurchargeSellingAmount: 14855.5, surgeFeeSellingAmount: 0.08058, otherChargesSellingTotal: 0 },
+      agency: { discountRate: 0.5, agencyCostPrice: 55005.58, agencySellingPrice: 55005.58, platformSellingTotal: 95155.58058, agencyOtherChargesTotal: 0, baseSellingPrice: 40150, fuelSurchargeSellingAmount: 14855.5, surgeFeeSellingAmount: 0.08058, otherChargesSellingTotal: 0 },
       shipper: { finalFreight: 75080.58, baseSellingPrice: 60225, shipperDiscountRate: 0.25, surgeFeeSellingAmount: 0.08058, otherChargesSellingTotal: 0, fuelSurchargeSellingAmount: 14855.5 },
       platform: {
         currency: 'KRW',
@@ -484,7 +484,7 @@ const rateSnapshotFixtures: Record<string, { applied_unit_price: number; metadat
   'ZEN-2026-000006': {
     applied_unit_price: 328956.74,
     metadata: {
-      agency: { discountRate: 0.4, agencyCostPrice: 217916.74, agencySellingPrice: 217916.74, platformSellingTotal: 328956.74181, agencyOtherChargesTotal: 0, baseSellingPrice: 166560, fuelSurchargeSellingAmount: 51356, surgeFeeSellingAmount: 0.74181, otherChargesSellingTotal: 0 },
+      agency: { discountRate: 0.5, agencyCostPrice: 190156.74, agencySellingPrice: 190156.74, platformSellingTotal: 328956.74181, agencyOtherChargesTotal: 0, baseSellingPrice: 138800, fuelSurchargeSellingAmount: 51356, surgeFeeSellingAmount: 0.74181, otherChargesSellingTotal: 0 },
       shipper: { finalFreight: 259556.74, baseSellingPrice: 208200, shipperDiscountRate: 0.25, surgeFeeSellingAmount: 0.74181, otherChargesSellingTotal: 0, fuelSurchargeSellingAmount: 51356 },
       platform: {
         currency: 'KRW',
@@ -496,8 +496,8 @@ const rateSnapshotFixtures: Record<string, { applied_unit_price: number; metadat
   'ZEN-2026-000007': {
     applied_unit_price: 419574.85,
     metadata: {
-      agency: { discountRate: 0.4, agencyCostPrice: 286014.85, agencySellingPrice: 286014.85, platformSellingTotal: 419574.846, agencyOtherChargesTotal: 0, baseSellingPrice: 200340, fuelSurchargeSellingAmount: 61771.5, surgeFeeSellingAmount: 23903.346, otherChargesSellingTotal: 0 },
-      shipper: { finalFreight: 402879.85, baseSellingPrice: 317205, shipperDiscountRate: 0.05, surgeFeeSellingAmount: 23903.346, otherChargesSellingTotal: 0, fuelSurchargeSellingAmount: 61771.5 },
+      agency: { discountRate: 0.5, agencyCostPrice: 252624.85, agencySellingPrice: 252624.85, platformSellingTotal: 419574.846, agencyOtherChargesTotal: 0, baseSellingPrice: 166950, fuelSurchargeSellingAmount: 61771.5, surgeFeeSellingAmount: 23903.346, otherChargesSellingTotal: 0 },
+      shipper: { finalFreight: 352794.85, baseSellingPrice: 267120, shipperDiscountRate: 0.20, surgeFeeSellingAmount: 23903.346, otherChargesSellingTotal: 0, fuelSurchargeSellingAmount: 61771.5 },
       platform: {
         currency: 'KRW',
         breakdown: { zone: { zone_code: 'Z6', zone_name: 'Zone 6 - Europe Core' }, product: { cargo_type: 'NON_DOC', product_code: 'WW_SAVER_NONDOC', product_name: 'UPS WorldWide Express Saver (비서류)' }, baseSellingPrice: 333900, otherChargeItems: [], billingWeightKg: 5, chargeableWeightKg: 4.78, surgeFeeSellingAmount: 23903.346, otherChargesSellingTotal: 0, fuelSurchargeSellingAmount: 61771.5 },
@@ -548,28 +548,34 @@ async function seedDailyBillingMultiTierFixtures(supabase: any, shipperOrgId: st
   // IMP-157 조사 중 실측 반영된 Zone별 할인율 — 최초 20%/25% 조합은 화주 할인율이 대리점 자체
   // 할인율보다 높아 역마진이 발생하는 시나리오였음(IMP-155 검증용). DEF-B-031(2026-07-29,
   // invoice-generator.ts가 대리점 할인율을 전혀 반영 안 하던 버그) 수정 후 JSJung 지시로
-  // admin→agency 할인율을 20%→40%로 조정. 이후 DEF-B-033(2026-07-29, computeAgencyFreight()가
-  // 전체 판매가에 할인 적용하던 것을 기본운임에만 적용하도록 재설계) 수정에 맞춰 아래 오더 1~7번
-  // rateSnapshotFixtures의 agency.agencyCostPrice도 "기본운임만 40% 할인 + 부가운임 정가 pass-through"
-  // 공식으로 재계산됨 — 유류할증/급증수수료/기타부과금은 할인 미적용.
+  // admin→agency 할인율은 TASK-B-411(2026-12-02)에서 40%→50%로 조정. DEF-B-033(2026-07-29,
+  // computeAgencyFreight()가 전체 판매가에 할인 적용하던 것을 기본운임에만 적용하도록 재설계) 기준에 따라
+  // 아래 오더 1~7번 rateSnapshotFixtures도 "기본운임만 할인 + 부가운임 정가 pass-through" 공식으로 재계산 —
+  // 유류할증/급증수수료/기타부과금은 할인 미적용. 화주 할인은 화주별(Global 25% / Shipper B 20%).
+  // TASK-B-411 (Issue #1629, JSJung 지시 2026-12-02): 시연 재실행 전 할인율 정렬 —
+  // Admin→대리점 50%, 대리점→화주는 화주별로 다르게(Global 25% / Shipper B 20%). 모든 Zone 동일 적용.
   const { data: zonesForAgency } = await supabase.from('zen_ups_zones').select('id');
+  const shipperZoneDiscounts: Array<{ orgId: string; rate: number }> = [
+    { orgId: shipperOrgId, rate: 0.25 },
+    { orgId: shipperBOrg.id, rate: 0.20 },
+  ];
   for (const zone of zonesForAgency ?? []) {
     await supabase
       .from('zen_agency_pricing_policies')
       .upsert(
-        { agency_org_id: agencyOrg.id, zone_id: zone.id, discount_rate: 0.40, is_active: true },
-        { onConflict: 'agency_org_id,zone_id' },
+        { agency_org_id: agencyOrg.id, zone_id: zone.id, cargo_type: 'ALL', discount_rate: 0.50, is_active: true },
+        { onConflict: 'agency_org_id,zone_id,cargo_type' },
       );
-    for (const linkedShipperOrgId of [shipperOrgId, shipperBOrg.id]) {
+    for (const linked of shipperZoneDiscounts) {
       await supabase
         .from('zen_agency_shipper_zone_discounts')
         .upsert(
-          { agency_org_id: agencyOrg.id, shipper_org_id: linkedShipperOrgId, zone_id: zone.id, discount_rate: 0.25, is_active: true },
-          { onConflict: 'agency_org_id,shipper_org_id,zone_id' },
+          { agency_org_id: agencyOrg.id, shipper_org_id: linked.orgId, zone_id: zone.id, cargo_type: 'ALL', discount_rate: linked.rate, is_active: true },
+          { onConflict: 'agency_org_id,shipper_org_id,zone_id,cargo_type' },
         );
     }
   }
-  console.log(`  - Registered Admin->Zenith Agency Partners 40% + Agency->Shipper 25% zone discount policy (정상 마진 시나리오, ${zonesForAgency?.length ?? 0} zones)`);
+  console.log(`  - Registered Admin->Zenith Agency Partners 50% + Agency->Shipper (25% / 20% 화주별) zone discount policy (${zonesForAgency?.length ?? 0} zones)`);
 
   type CostRow = { cost_type: string; amount: number };
   type OrderFixture = {
@@ -593,30 +599,30 @@ async function seedDailyBillingMultiTierFixtures(supabase: any, shipperOrgId: st
       recipientCountry: 'JP', recipientState: '40', recipientCity: 'Buzen-shi', recipientName: 'brook shields',
       deliveryMethod: 'DIRECT', packageDims: { l: 60, w: 30, h: 30, kg: 8.63 },
       costs: [
-        { cost_type: 'BASE_FREIGHT', amount: 337600 }, { cost_type: 'FUEL_SURCHARGE', amount: 62456 },
+        { cost_type: 'BASE_FREIGHT', amount: 270080 }, { cost_type: 'FUEL_SURCHARGE', amount: 62456 },
         { cost_type: 'SURGE_FEE', amount: 191.97 }, { cost_type: 'OTHER_CHARGE', amount: 30000 },
       ],
-      adminToAgencyBreakdown: { baseFreight: 202560, fuelSurcharge: 62456, surgeFee: 191.97, otherCharges: 30000 },
+      adminToAgencyBreakdown: { baseFreight: 168800, fuelSurcharge: 62456, surgeFee: 191.97, otherCharges: 30000 },
     },
     {
       orderNo: 'ZEN-2026-000002', shipperKey: 'shipperB', status: 'DELIVERED', upsProduct: 'WW_SAVER_NONDOC',
       recipientCountry: 'US', recipientState: 'FL', recipientCity: 'Apopka', recipientName: 'james bonds',
       deliveryMethod: 'DIRECT', packageDims: { l: 35, w: 20, h: 10, kg: 2.69 },
       costs: [
-        { cost_type: 'BASE_FREIGHT', amount: 384800 }, { cost_type: 'FUEL_SURCHARGE', amount: 71188 },
+        { cost_type: 'BASE_FREIGHT', amount: 307840 }, { cost_type: 'FUEL_SURCHARGE', amount: 71188 },
         { cost_type: 'SURGE_FEE', amount: 6397.3884 }, { cost_type: 'OTHER_CHARGE', amount: 30000 },
       ],
-      adminToAgencyBreakdown: { baseFreight: 230880, fuelSurcharge: 71188, surgeFee: 6397.3884, otherCharges: 30000 },
+      adminToAgencyBreakdown: { baseFreight: 192400, fuelSurcharge: 71188, surgeFee: 6397.3884, otherCharges: 30000 },
     },
     {
       orderNo: 'ZEN-2026-000003', shipperKey: 'shipperB', status: 'DELIVERED', upsProduct: 'WW_SAVER_DOC',
       recipientCountry: 'AU', recipientState: 'NSW', recipientCity: 'Adamstown Heights', recipientName: 'bon jovi',
       deliveryMethod: 'PICKUP', packageDims: { l: 20, w: 15, h: 5, kg: 0.5 },
       costs: [
-        { cost_type: 'BASE_FREIGHT', amount: 122100 }, { cost_type: 'FUEL_SURCHARGE', amount: 22588.5 },
+        { cost_type: 'BASE_FREIGHT', amount: 97680 }, { cost_type: 'FUEL_SURCHARGE', amount: 22588.5 },
         { cost_type: 'SURGE_FEE', amount: 0.2577 }, { cost_type: 'OTHER_CHARGE', amount: 30000 },
       ],
-      adminToAgencyBreakdown: { baseFreight: 73260, fuelSurcharge: 22588.5, surgeFee: 0.2577, otherCharges: 30000 },
+      adminToAgencyBreakdown: { baseFreight: 61050, fuelSurcharge: 22588.5, surgeFee: 0.2577, otherCharges: 30000 },
     },
     {
       orderNo: 'ZEN-2026-000004', shipperKey: 'global', status: 'IN_TRANSIT', upsProduct: 'WW_SAVER_NONDOC',
@@ -626,7 +632,7 @@ async function seedDailyBillingMultiTierFixtures(supabase: any, shipperOrgId: st
         { cost_type: 'BASE_FREIGHT', amount: 166500 }, { cost_type: 'FUEL_SURCHARGE', amount: 41070 },
         { cost_type: 'SURGE_FEE', amount: 0.4716 },
       ],
-      adminToAgencyBreakdown: { baseFreight: 133200, fuelSurcharge: 41070, surgeFee: 0.47163, otherCharges: 0 },
+      adminToAgencyBreakdown: { baseFreight: 111000, fuelSurcharge: 41070, surgeFee: 0.47163, otherCharges: 0 },
     },
     {
       orderNo: 'ZEN-2026-000005', shipperKey: 'global', status: 'IN_TRANSIT', upsProduct: 'WW_SAVER_DOC',
@@ -636,7 +642,7 @@ async function seedDailyBillingMultiTierFixtures(supabase: any, shipperOrgId: st
         { cost_type: 'BASE_FREIGHT', amount: 60225 }, { cost_type: 'FUEL_SURCHARGE', amount: 14855.5 },
         { cost_type: 'SURGE_FEE', amount: 0.0806 },
       ],
-      adminToAgencyBreakdown: { baseFreight: 48180, fuelSurcharge: 14855.5, surgeFee: 0.08058, otherCharges: 0 },
+      adminToAgencyBreakdown: { baseFreight: 40150, fuelSurcharge: 14855.5, surgeFee: 0.08058, otherCharges: 0 },
     },
     {
       orderNo: 'ZEN-2026-000006', shipperKey: 'global', status: 'IN_TRANSIT', upsProduct: 'WW_SAVER_NONDOC',
@@ -646,17 +652,17 @@ async function seedDailyBillingMultiTierFixtures(supabase: any, shipperOrgId: st
         { cost_type: 'BASE_FREIGHT', amount: 208200 }, { cost_type: 'FUEL_SURCHARGE', amount: 51356 },
         { cost_type: 'SURGE_FEE', amount: 0.7418 },
       ],
-      adminToAgencyBreakdown: { baseFreight: 166560, fuelSurcharge: 51356, surgeFee: 0.74181, otherCharges: 0 },
+      adminToAgencyBreakdown: { baseFreight: 138800, fuelSurcharge: 51356, surgeFee: 0.74181, otherCharges: 0 },
     },
     {
       orderNo: 'ZEN-2026-000007', shipperKey: 'shipperB', status: 'IN_TRANSIT', upsProduct: 'WW_SAVER_NONDOC',
       recipientCountry: 'FR', recipientState: '09', recipientCity: 'Paris', recipientName: 'brook shields',
       deliveryMethod: 'DIRECT', packageDims: { l: 50, w: 35, h: 25, kg: 10 },
       costs: [
-        { cost_type: 'BASE_FREIGHT', amount: 317205 }, { cost_type: 'FUEL_SURCHARGE', amount: 61771.5 },
+        { cost_type: 'BASE_FREIGHT', amount: 267120 }, { cost_type: 'FUEL_SURCHARGE', amount: 61771.5 },
         { cost_type: 'SURGE_FEE', amount: 23903.346 },
       ],
-      adminToAgencyBreakdown: { baseFreight: 200340, fuelSurcharge: 61771.5, surgeFee: 23903.346, otherCharges: 0 },
+      adminToAgencyBreakdown: { baseFreight: 166950, fuelSurcharge: 61771.5, surgeFee: 23903.346, otherCharges: 0 },
     },
   ];
 
@@ -793,7 +799,7 @@ async function seedDailyBillingMultiTierFixtures(supabase: any, shipperOrgId: st
 
     const b = fx.adminToAgencyBreakdown;
     // DEF-B-034 수정 후 invoice-generator.ts와 동일하게 platform_breakdown 자체를 할인 반영값(기본운임만
-    // 40% 할인, 유류할증/급증수수료/기타부과금은 pass-through)으로 저장 — 합계와 상세 항목 합이 일치
+    // 50% 할인, 유류할증/급증수수료/기타부과금은 pass-through)으로 저장 — 합계와 상세 항목 합이 일치
     const agencyCostPriceFromSnapshot = rateSnapshotFixtures[fx.orderNo]?.metadata?.agency?.agencyCostPrice;
     const adminToAgencyTotal = typeof agencyCostPriceFromSnapshot === 'number'
       ? agencyCostPriceFromSnapshot
@@ -1308,6 +1314,34 @@ async function seedRateCards(supabase: any, carrierOrgId: string) {
   console.log(`  - Rate cards: ${created} created, ${skipped} already existed`);
 }
 
+/**
+ * TASK-B-418 (Issue #1663): 로컬 R-10 확인용 **환율 2건 이상(서로 다른 기준일)**.
+ * - 가상 값만 사용하고, 기존 행은 건드리지 않는다(이미 있으면 skip).
+ * - CI 테스트는 자기완결 fixture를 쓰며 이 시드에 의존하지 않는다.
+ */
+async function seedExchangeRatesForSettlement(supabase: any) {
+  console.log('\nSeeding zen_exchange_rates (TASK-B-418 local only)...');
+  const rows = [
+    { base_currency: 'HKD', quote_currency: 'KRW', rate: 175, rate_date: '2026-11-01', source: 'MANUAL', is_active: true },
+    { base_currency: 'HKD', quote_currency: 'KRW', rate: 182, rate_date: '2026-11-15', source: 'MANUAL', is_active: true },
+    { base_currency: 'USD', quote_currency: 'KRW', rate: 1300, rate_date: '2026-11-01', source: 'MANUAL', is_active: true },
+    { base_currency: 'USD', quote_currency: 'KRW', rate: 1325, rate_date: '2026-11-15', source: 'MANUAL', is_active: true },
+  ];
+  for (const row of rows) {
+    const { data: existing } = await supabase
+      .from('zen_exchange_rates')
+      .select('id')
+      .eq('base_currency', row.base_currency)
+      .eq('quote_currency', row.quote_currency)
+      .eq('rate_date', row.rate_date)
+      .maybeSingle();
+    if (existing) { console.log(`  - Exists: ${row.base_currency} ${row.rate_date}`); continue; }
+    const { error } = await supabase.from('zen_exchange_rates').insert(row);
+    if (error) console.error(`  - Failed: ${row.base_currency} ${row.rate_date}`, error.message);
+    else console.log(`  - Created: ${row.base_currency} ${row.rate_date}`);
+  }
+}
+
 async function seed() {
   if (!supabaseKey) {
     console.error('SUPABASE_SERVICE_ROLE_KEY is missing. Please run with the key.');
@@ -1317,6 +1351,9 @@ async function seed() {
   const supabase = createClient(supabaseUrl, supabaseKey);
 
   try {
+    // TASK-B-418: 정산 화면 R-10 확인용 환율(로컬 전용, 가상 값·추가만)
+    await seedExchangeRatesForSettlement(supabase);
+
     // 1. 기본 조직 생성 (플랫폼 운영사)
     const platformOrg = await getOrCreateOrg(supabase, 'Zenith Logistics', 'PLATFORM');
 

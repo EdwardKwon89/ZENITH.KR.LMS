@@ -6,7 +6,7 @@ import { hasAdminOrManagerRole } from '@/lib/auth/ups-rate-permissions';
 import { logger } from '@/lib/logger';
 import { trError } from '@/lib/i18n/action-error';
 import { notifyUpsSettlementAdmins } from '@/lib/ups/settlement/notify-admins.server';
-import { computeSettlementCost, buildSettlementPreview } from '@/lib/ups/settlement/build';
+import { computeSettlementCost, buildSettlementPreview, buildSettlementDisplay } from '@/lib/ups/settlement/build';
 import { SettlementCurrencyError, SettlementEstimateError, type UpsSettlementActionResult, type UpsSettlementInput } from '@/lib/ups/settlement/types';
 
 const ORDER_SELECT = `
@@ -154,9 +154,16 @@ async function runAction(
 
   try {
     if (mode === 'preview') {
+      // TASK-B-418 (Issue #1663): 표시용 행별 환율·원화. 환율이 없어도 부분 결과를 반환하고
+      // 화면은 `-(환율없음)`으로 표시한다(저장·확정은 아래 경로에서 현행대로 차단).
+      const { display, chargeWeightKg } = await buildSettlementDisplay(supabase, order, input);
+      if (display.missingRates.length > 0) {
+        logger.warn('ups-settlement: preview missing exchange rates', { orderId: input.orderId, missing: display.missingRates });
+        return { success: true, preview: { releasedDate: display.releasedDate, chargeWeightKg, missingRates: display.missingRates, display } };
+      }
       const { summary } = await computeSettlementCost(supabase, order, input);
       const preview = await buildSettlementPreview(supabase, order, input, summary);
-      return { success: true, preview };
+      return { success: true, preview: { ...preview, missingRates: [], display } };
     }
 
     if (mode === 'draft') {
