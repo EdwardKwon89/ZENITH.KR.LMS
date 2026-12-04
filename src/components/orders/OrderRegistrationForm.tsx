@@ -367,15 +367,28 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   // "내 정보 사용" 클릭 — affiliation 파생값 복원 + 비활성화
   // TASK-B-401 (Issue #1573) 안 1: 수정 모드에서 복원할 파생값이 하나도 없으면 전환을 막아
   // 저장된 화주 정보가 빈 값으로 덮어써지는 것을 차단한다 (신규 등록은 기존 동작 유지).
+  // JSJung 결정 (2026-12-04): 로그인 사용자 소속과 오더 화주 조직이 **조직 식별자로 다르면**
+  // 전환을 막아 두 조직의 화주 정보가 섞이지 않게 한다 (비교는 표시 이름이 아닌 식별자).
+  // - 조직 소속: affiliation.orgId ↔ 오더 shipper_id
+  // - 개인 화주: affiliation.dummyIndividualId(개인 화주 식별자) ↔ 오더 shipper_id
+  // - affiliation 미로드·식별자 없음: 불확실 시 차단
   const handleShipperAutoClick = useCallback(() => {
-    if (orderId && Object.keys(buildAutoShipperValues()).length === 0) {
-      toast.info(t('shipper_auto_restore_none'));
-      return;
+    if (orderId) {
+      const orderShipperId = (externalDefaults as any)?.shipper_id ?? watch('shipper_id');
+      const myShipperId = affiliation?.isIndividual ? affiliation?.dummyIndividualId : affiliation?.orgId;
+      if (!affiliation || !myShipperId || !orderShipperId || myShipperId !== orderShipperId) {
+        toast.info(t('shipper_auto_org_mismatch'));
+        return;
+      }
+      if (Object.keys(buildAutoShipperValues()).length === 0) {
+        toast.info(t('shipper_auto_restore_none'));
+        return;
+      }
     }
     setShipperToggled(true);
     setShipperNameMode('auto');
     restoreAutoShipperInfo();
-  }, [orderId, buildAutoShipperValues, restoreAutoShipperInfo, t]);
+  }, [orderId, affiliation, externalDefaults, watch, buildAutoShipperValues, restoreAutoShipperInfo, t]);
 
   // TASK-B-284 (Issue #1070): WAREHOUSED+UPS 부분 수정 — 잠긴 필드 헬퍼
   const lockTransportMode = !!editScope?.lockTransportMode;

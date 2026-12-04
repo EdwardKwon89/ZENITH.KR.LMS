@@ -20,6 +20,9 @@ vi.mock('next-intl', () => ({
       shipper_label: 'Shipper', submit: 'Submit', shipper_company: 'Shipper company',
       shipper_company_required: 'Shipper company is required.',
       contact_person: 'Contact', shipper_contact: 'Phone',
+      shipper_auto_restore_none: '복원할 내 정보가 없습니다. 기존 입력을 유지합니다.',
+      shipper_auto_org_mismatch: '다른 화주의 오더입니다. 내 정보를 사용할 수 없습니다.',
+      shipper_badge_no_info: '화주 정보 없음',
     };
     return map[key] ?? key;
   },
@@ -139,7 +142,8 @@ describe('TASK-B-401: 수정 모드 화주명 자동 모드 오인·전환 시 �
   });
 
   it('TC-B401-02 (문제 ②): 조직 정보가 비어 있는 오더에서 "내 정보 사용" 전환 시 저장값이 유지된다', async () => {
-    h.mockGetCurrentUserAffiliation.mockResolvedValue(affiliationEmptyOrg());
+    // 소속은 오더 화주와 **같은 조직**(전환 허용 조건)이지만 조직 정보가 비어 있는 케이스
+    h.mockGetCurrentUserAffiliation.mockResolvedValue({ ...affiliationEmptyOrg(), orgId: SHIPPER_ORG });
     const { container } = renderForm(
       {
         orderId: 'order-401',
@@ -165,7 +169,7 @@ describe('TASK-B-401: 수정 모드 화주명 자동 모드 오인·전환 시 �
     expect(emailInput.value).toBe('saved@test.kr');
   });
 
-  it('TC-B401-02b (문제 ②b): affiliation 로드 실패(복원할 값 없음) 시 전환을 막고 기존 입력을 유지한다', async () => {
+  it('TC-B401-02b (문제 ②b): affiliation 로드 실패(소속 판정 불가) 시 전환을 막고 기존 입력을 유지한다', async () => {
     h.mockGetCurrentUserAffiliation.mockRejectedValue(new Error('affiliation load failed'));
     const { container } = renderForm(
       {
@@ -183,8 +187,10 @@ describe('TASK-B-401: 수정 모드 화주명 자동 모드 오인·전환 시 �
 
     clickToggle(container, '내 정보 사용');
 
-    // 복원할 값이 없으면 전환 차단 + 토스트 안내 + 값 유지 + 모드 유지(manual)
-    await waitFor(() => expect(toast.info).toHaveBeenCalled());
+    // 소속 판정이 불가능하면(미로드) 불확실 시 차단 + 토스트 안내 + 값 유지 + 모드 유지(manual)
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('다른 화주의 오더입니다. 내 정보를 사용할 수 없습니다.'),
+    );
     expect(nameInput.disabled).toBe(false);
     expect(nameInput.value).toBe('Saved Custom Shipper');
     const contactInput = container.querySelector('input[name="shipper_contact_name"]') as HTMLInputElement;
@@ -200,18 +206,17 @@ describe('TASK-B-401: 수정 모드 화주명 자동 모드 오인·전환 시 �
     expect(screen.getAllByText(ORG_NAME).length).toBeGreaterThan(0);
   });
 
-  it('TC-B401-04 (코드 의견 2): 관리자·대리점이 다른 화주 오더를 수정하며 "내 정보 사용" 전환 — 빈 값 덮어쓰기 0건 + 빈 파생값 필드는 저장값 유지', async () => {
+  it('TC-B401-04 (코드 의견 2 · JSJung 결정): 다른 화주 오더에서 "내 정보 사용" 전환 차단 — 전체 값 불변', async () => {
     const CUSTOMER_ORG = '39900000-0000-4000-8000-000000000041';
-    // 로그인 계정은 관리자/대리점(다른 소속), 오더의 화주는 고객 조직.
-    // 소속의 주소·사업자번호 등은 비어 있고(빈 파생값), 화주명·담당자만 채워져 있다.
+    // 로그인 계정은 관리자/대리점(다른 소속), 오더의 화주는 고객 조직 → 조직 식별자 불일치
     h.mockGetCurrentUserAffiliation.mockResolvedValue(affiliationFull({
       orgId: '77777777-7777-4777-8777-777777777777',
       orgName: 'Admin Agency Co',
       userName: 'Admin Kim',
       userEmail: 'admin@fixture.invalid',
       userPhone: '010-7777-7777',
-      orgAddress: null, orgBizNo: null, orgAddressStreet: null,
-      orgAddressDetail: null, orgCity: null, orgStateProvince: null, orgZipcode: null,
+      orgAddress: 'Admin Street',
+      orgBizNo: '999-99-88888',
     }));
 
     const { container } = renderForm(
@@ -230,9 +235,10 @@ describe('TASK-B-401: 수정 모드 화주명 자동 모드 오인·전환 시 �
 
     const nameInput = container.querySelector('input[name="shipper_name"]') as HTMLInputElement;
     const contactInput = container.querySelector('input[name="shipper_contact_name"]') as HTMLInputElement;
+    const emailInput = container.querySelector('input[name="shipper_contact_email"]') as HTMLInputElement;
     const bizInput = container.querySelector('input[name="shipper_biz_no"]') as HTMLInputElement;
 
-    // 초기: 로그인 소속명('Admin Agency Co')과 저장 화주명이 다르므로 manual로 열리고 저장값 유지
+    // 초기: 로그인 소속명과 저장 화주명이 다르므로 manual로 열리고 저장값 유지
     await waitFor(() => expect(nameInput.disabled).toBe(false));
     expect(nameInput.value).toBe('Customer Saved Shipper');
     expect(contactInput.value).toBe('Customer Contact');
@@ -240,21 +246,49 @@ describe('TASK-B-401: 수정 모드 화주명 자동 모드 오인·전환 시 �
 
     clickToggle(container, '내 정보 사용');
 
-    // 파생값이 비어 있지 않은 필드는 버튼 의미대로 로그인 소속 값으로 바뀐다(의도된 교체)
-    await waitFor(() => expect(nameInput.value).toBe('Admin Agency Co'));
-    expect(contactInput.value).toBe('Admin Kim');
+    // 전환 차단 + 안내 (조직 식별자 불일치)
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('다른 화주의 오더입니다. 내 정보를 사용할 수 없습니다.'),
+    );
 
-    // 모드는 자동 판정(저장 화주명 ≠ 로그인 소속명)에 따라 manual로 남는다 — 값만 채워지고 편집 가능 상태 유지
-    expect(nameInput.disabled).toBe(false);
-
-    // 파생값이 비어 있는 필드(소속 사업자번호 없음)는 저장값이 그대로 유지된다 — 빈 값 덮어쓰기 0건
+    // **전체 값 불변** — 두 조직의 화주 정보가 섞이지 않는다
+    expect(nameInput.value).toBe('Customer Saved Shipper');
+    expect(contactInput.value).toBe('Customer Contact');
+    expect(emailInput.value).toBe('customer@fixture.invalid');
     expect(bizInput.value).toBe('123-45-67890');
+    // 소속 값이 유입되지 않았다
+    expect(nameInput.value).not.toBe('Admin Agency Co');
+    expect(contactInput.value).not.toBe('Admin Kim');
+    // 모드도 불변(manual 유지 — 편집 가능 상태)
+    expect(nameInput.disabled).toBe(false);
+    expect(contactInput.disabled).toBe(false);
+  });
 
-    // 어떤 화주 정보 값도 빈 값이 되지 않는다 (본문 목표 2: 저장값이 빈 값으로 덮이지 않음)
-    expect(nameInput.value.trim().length).toBeGreaterThan(0);
-    expect(contactInput.value.trim().length).toBeGreaterThan(0);
-    const emailInput = container.querySelector('input[name="shipper_contact_email"]') as HTMLInputElement;
-    expect(emailInput.value.trim().length).toBeGreaterThan(0);
-    expect(bizInput.value.trim().length).toBeGreaterThan(0);
+  it('TC-B401-05 (JSJung 결정): 소속이 같으면 "내 정보 사용" 전환이 허용된다 (현행 동작 유지)', async () => {
+    // 로그인 소속 = 오더 화주 조직(조직 식별자 동일)
+    h.mockGetCurrentUserAffiliation.mockResolvedValue(affiliationFull({ orgId: SHIPPER_ORG, orgName: ORG_NAME }));
+
+    const { container } = renderForm({
+      orderId: 'order-same-org',
+      defaultValues: defaults({
+        shipper_id: SHIPPER_ORG,
+        shipper_name: 'Saved Custom Shipper',
+        shipper_contact_name: 'Saved Contact',
+      }),
+    });
+
+    const nameInput = container.querySelector('input[name="shipper_name"]') as HTMLInputElement;
+    const contactInput = container.querySelector('input[name="shipper_contact_name"]') as HTMLInputElement;
+
+    // 저장값이 조직명과 다르므로 manual로 열림
+    await waitFor(() => expect(nameInput.disabled).toBe(false));
+    expect(nameInput.value).toBe('Saved Custom Shipper');
+
+    clickToggle(container, '내 정보 사용');
+
+    // 전환 허용 → 소속 값으로 복원된다 (차단 안내 없음)
+    await waitFor(() => expect(nameInput.value).toBe(ORG_NAME));
+    expect(toast.info).not.toHaveBeenCalled();
+    expect(contactInput.value).toBe('User Kim');
   });
 });

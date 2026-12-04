@@ -394,6 +394,7 @@
     "shipper_company": "発送者会社名",
     "shipper_company_required": "発送者会社名は必須入力です。",
     "shipper_auto_restore_none": "復元する個人情報がありません。現在の入力を維持します。",
+    "shipper_auto_org_mismatch": "別の荷主のオーダーです。自分の情報を使用できません。",
     "shipper_badge_no_info": "荷主情報なし",
     "ups_invoice": {
       "download_button": "インボイスPDFを出力",
