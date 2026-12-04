@@ -1,0 +1,171 @@
+# TASK-B-421 — 오더 품목 원산지(alpha-3) 추가 · SHXK `invoice[].country_origin` 연결
+
+| 항목 | 내용 |
+|:--|:--|
+| **Issue** | #1677 (고객 추가 요청) |
+| **브랜치** | `feature/teamb-task-b421-item-country-origin` (base `origin/TeamB_Dev`) |
+| **담당** | Dave (2026-12-04 21:49 Mike에서 변경) |
+| **검증** | Jaison |
+| **설계 확정** | JSJung (R-17 절차 예외 — Issue 본문 기록) |
+| **우선순위** | p1 · 완료 목표 2026-12-04 |
+| **착수** | 2026-12-04 21:50 KST |
+| **설계 의견 작성** | 2026-12-04 22:05 KST |
+
+## 요구사항 (본문 확정 + 추가 코멘트)
+
+| # | 내용 | 출처 |
+|:-:|:--|:--|
+| 1 | 오더 등록 품목에 **원산지** 추가, **ISO 3166-1 alpha-3**(`KOR`) | 본문 |
+| 2 | 화면 언어별 기본 선택: `ko`→KOR, `ja`→JPN, `zh`→CHN, `en`→USA | 본문 |
+| 3 | **어떤 경로로도 NULL·빈 문자열 불가** | 본문 |
+| 4 | 기존 품목은 `KOR`로 일괄 채움 | 본문 |
+| 5 | SHXK `createorder`의 `invoice[].country_origin`에 연결(품목이 없을 때의 **기본 품목 포함**) | 본문 |
+| 6 | 오더 상세 화면·Commercial Invoice PDF에도 표시 | 본문 |
+| 7 | **3자리 코드 선택 컨트롤**: 목록 선택만(타이핑 불가), **빈 선택지 없음**, `KOR - 국가명`처럼 **코드 우선** 표시, 수정 화면은 저장값 선택, 테스트로 값 단언 | 19:53 추가 |
+
+---
+
+## [설계 의견] (2026-12-04 22:05 KST) — JSJung 확정 요청
+
+### 0. 현재 상태 확인 (코드·DB 실측, `cd4696534`)
+
+- `zen_order_items` 현행 컬럼: `sku_code, item_name, quantity, unit_price, currency, weight, volume, package_id, hs_code, item_packing_unit` — **원산지 컬럼 없음**(DB 실측).
+- 오더 저장은 두 경로 모두 `zen_order_items`에 **명시 컬럼 INSERT**:
+  - RPC `create_order_atomic` **v8**(`20261130090100_task_b399_create_order_atomic_v8.sql`) — `jsonb_to_recordset(v_pkg.items) AS y(sku_code, item_name, quantity, unit_price, currency, hs_code, item_packing_unit)` 후 컬럼 지정 INSERT.
+  - 서버 액션 `updateOrder`(`src/app/actions/operations/orders.ts` 505~518행) → `orderRepo.insertItems()`.
+- 대량 등록은 `bulk-orders.ts`에서 `orderItemSchema.parse()`를 거쳐 같은 경로를 탑니다.
+
+### 1. 컬럼·제약·마이그레이션 + 배포 순서 안전성
+
+**제안**
+```sql
+ALTER TABLE public.zen_order_items
+  ADD COLUMN IF NOT EXISTS country_origin text NOT NULL DEFAULT 'KOR';
+
+ALTER TABLE public.zen_order_items
+  ADD CONSTRAINT zen_order_items_country_origin_alpha3
+  CHECK (country_origin ~ '^[A-Z]{3}$');
+```
+- 한 번에 `NOT NULL + DEFAULT 'KOR'`을 붙이면 기존 행 백필과 신규 INSERT가 같은 문장으로 해결됩니다(테이블 재작성 없음, 소량 테이블이라 잠금 부담 미미).
+- 별도 `UPDATE ... SET country_origin='KOR'`을 돌리지 않아도 되지만, **백필 결과 건수를 기록**하기 위해 적용 후 `SELECT count(*) WHERE country_origin='KOR'`를 검증 로그로 남깁니다.
+
+**배포 순서 안전성 (핵심)**
+| 순서 | 상태 | 결과 |
+|:--|:--|:--|
+| ① 마이그레이션 적용 | 구버전 앱·**구 v8 함수** 계속 동작 | v8은 컬럼을 지정하지 않으므로 **DB 기본값 `KOR`** 로 저장 → 실패 없음 |
+| ② 앱 배포 | 신버전이 명시 값 전송 | 정상 |
+| ③ RPC v9 배포 | v9가 `country_origin` 명시 INSERT | 정상 (시그니처 불변 → `CREATE OR REPLACE`) |
+
+- **DB 기본값 `KOR` 유지 여부**: 배포 창구간에는 필수입니다. 배포 완료 후에도 **유지**를 제안합니다.
+  - 장점: 경로 누락(대량·신규 RPC·수동 운영 입력) 시에도 빈 값이 생기지 않아 요구사항 3(NULL 금지)이 DB 레벨에서 보장됩니다.
+  - 단점: 호출자가 값을 빠뜨려도 **조용히 KOR이 들어갑니다**. 이를 상쇄하기 위해 **앱·RPC는 항상 명시 전송**하고, 누락 감지용 테스트를 둡니다.
+  - 대안(기본값 제거)은 모든 경로 배포가 끝난 뒤 별도 마이그레이션으로 가능하지만, 위 장점을 잃습니다. **JSJung 확정 필요.**
+
+**기본값 제거 시점안(참고)**: ②③ 완료 + 1주 관찰 후 `ALTER COLUMN DROP DEFAULT`. 제거 전까지는 "명시 전송" 규칙을 코드 리뷰 체크 항목으로 둡니다.
+
+### 2. alpha-3 목록·선택 UI·언어별 기본값 (요구사항 7 포함)
+
+**목록 출처**
+- `country-state-city`는 **alpha-2만 제공**합니다(코드 확인). 신규 의존성(`i18n-iso-countries` 등)은 Vendor Integrity·번들 비용이 발생하므로 **추가하지 않는 방향**을 제안합니다.
+- 대신 **`src/lib/orders/country-origin.ts` 한 파일**에 ① `alpha3 ↔ alpha2` 정적 표 ② `COUNTRY_ORIGIN_CODES`(alpha-3 정렬 배열) ③ `defaultOriginForLocale(locale)` ④ `formatCountryOrigin(code, locale)` ⑤ `toAlpha2(code)`를 모읍니다. **alpha-3 목록·변환·표시를 한 곳에 두는 요구**(본문 범위 항목)를 이 파일이 담당합니다.
+- 국가명은 `Intl.DisplayNames(locale, { type: 'region' })`에 **alpha-2**를 넣어 얻습니다(브라우저·Node 내장, 의존성 없음). 표시는 요구사항 7대로 **`KOR - 대한민국`**(코드 먼저).
+
+**선택 컨트롤**
+- 기존 **`ZenSelect`(네이티브 `<select>`)** 재사용을 제안합니다. 이미 품목의 `Currency`·`Packing Unit`이 같은 방식이라 화면 일관성이 있고, **빈 `<option value="">`를 넣지 않으면** "선택 안 함" 상태가 만들어지지 않습니다.
+- 직접 타이핑은 불가(select) → 요구사항 7 충족. 목록은 alpha-3 오름차순(찾기 쉽게 코드 우선).
+- 라벨: `Country of Origin *`(이 화면의 기존 라벨이 영문 하드코딩이므로 동일 방식). 옵션 텍스트만 로케일별 국가명.
+
+**언어별 기본값 적용 위치**
+- `defaultOriginForLocale(locale)`: `ko→KOR, ja→JPN, zh→CHN, en→USA`. **그 외 로케일은 `en`과 동일하게 `USA`** 제안(화면 기본 언어가 영문인 경우가 많음). → **JSJung 확정 필요.**
+- 적용 지점: ① 품목 **초기값**(`OrderRegistrationForm`의 `defaultValues` 3곳: 최초 행·행 추가·패키지 추가) ② **"아이템 추가"** 클릭 시 새 행.
+- **수정 화면은 저장값 유지**: `edit-defaults.ts`에서 `item.country_origin`을 그대로 싣고, **기본값으로 덮지 않습니다**. 저장값이 없는 구 데이터만 `KOR` 폴백.
+- 서버 액션은 클라이언트 값을 신뢰하지 않고 `orderItemSchema`에서 alpha-3 형식·존재 여부를 재검증합니다.
+
+### 3. 대량 등록 빈 칸 처리
+
+- 엑셀 템플릿 `BULK_ITEM_HEADERS`에 **`country_origin` 열 추가**, 샘플 값 `KOR`.
+- 빈 칸 처리 **두 안** 중 선택 요청:
+  - **(A) 빈 칸 → `KOR`로 채움** (서버 기본값과 동일, 업로드 실패 최소화) — **권장**
+  - (B) 빈 칸 → **행 오류**로 거부(명시성 우선, 기존 `currency`의 "조용히 대체하지 않음" 원칙과 일치)
+- 어느 쪽이든 **빈 문자열·NULL 저장은 없습니다**(요구사항 3). 값이 있으면 alpha-3 형식 검사, 위반 시 **행 번호와 함께 오류**(기존 대량 등록 오류 표기 방식 재사용).
+- `bulk-orders.ts`의 `orderItemSchema.parse()`에 값을 실어 보내므로 검증은 한 곳에서 끝납니다.
+
+### 4. 영향도 분석(GitNexus)과 기존 테스트
+
+**GitNexus 상태(정직 기록)**
+- 이 세션에는 **GitNexus MCP 도구가 연결되어 있지 않고**, 이 워크트리는 `gitnexus status` 기준 **"Repository not indexed"** 입니다(CLI 1.6.12 확인). 따라서 `gitnexus_impact` 결과를 제시할 수 없고, **인덱스 최신성도 확인 불가**입니다.
+- 대체: `grep` + 파일 직접 확인으로 영향 지점을 아래와 같이 전수 열거했습니다(R-20의 "재검증" 요구에 준해 실제 파일 기준). **구현 착수 시** JSJung이 인덱스를 최신화해 주면 그 결과로 다시 대조하겠습니다.
+
+**영향 지점(실측)**
+| 구분 | 파일 |
+|:--|:--|
+| DB | 신규 마이그레이션(컬럼·CHECK), `create_order_atomic` **v9**(v8 본문 복제 + `country_origin` 추가) |
+| 타입 | `src/types/supabase.ts`(Row/Insert/Update) |
+| 검증 | `src/lib/validation/order.ts`(item 스키마), `src/lib/shxk/validate-payload.ts`(전송 전 형식·길이) |
+| 저장 | `src/app/actions/operations/orders.ts`(수정 저장), `src/lib/repositories/order.repository.ts`(insert·select) |
+| 대량 | `src/lib/excel/bulk-order-template.ts`, `src/app/actions/operations/bulk-orders.ts` |
+| 화면 | `OrderRegistrationForm.tsx`(행 초기값·추가·입력), `edit-defaults.ts`, `ups/UpsPackageItemsModal.tsx`, `orders/[orderId]/page.tsx` |
+| 문서·PDF | `finance/invoice.ts`(select 목록), `components/documents/CommercialInvoicePDF.tsx` |
+| 전송 | `src/lib/ups/label-mapping.ts`(`buildInvoiceFromItems` + **기본 품목 폴백**) |
+| 시드·테스트 | `scripts/seed-local.ts`, 회귀 항목, 신규 단위/통합 테스트 |
+
+**영향 받는 기존 테스트(수정 필요 예상)**
+- `tests/unit/orders/task-b416-item-currency.test.ts` — 동일 스키마를 쓰므로 alpha-3 필드 기본값 추가 시 통과 확인 필요
+- `tests/unit/orders/edit-defaults.test.ts` — 수정 화면 프리필 필드 추가
+- `tests/unit/orders/iss1091-hscode-english-filter.test.tsx`류 폼 렌더 테스트 — 품목 행 DOM 변경
+- `tests/integration/**` 오더 생성 계열 — RPC v9 반영
+- 그 외 전수는 구현 후 `npm run test:regression`으로 확인하고 **최종 head 수치**를 보고합니다.
+
+### 5. SHXK `country_origin` 형식 리스크
+
+- 명세에는 **형식이 없고 길이만 문자열 50**입니다(본문). **alpha-3 수용 여부는 미확인**입니다.
+- **제안**: 저장·표시·전송 모두 **alpha-3 그대로** 전송하고, `validateShxkPayload`에는 **길이·비어있음 검사만** 추가합니다(형식 강제는 보류 — 상대가 alpha-2를 기대할 경우 전송이 막히지 않도록).
+- 실호출(JSJung 승인 후 1회)에서 거절되면 **전송 직전 한 곳에서 alpha-2로 변환**합니다: `buildInvoiceFromItems()` 안에서 `toAlpha2(item.country_origin)`. 저장·화면은 alpha-3 유지(요구사항 1·4 유지).
+- 변환 스위치를 `label-mapping.ts`의 단일 상수로 두어 **재배포 없이 되돌릴 수 있게** 합니다.
+- 기본 품목 폴백(품목 0건)에도 `country_origin: 'KOR'`을 넣습니다(요구사항 5).
+
+### 6. 롤백
+
+1. **앱 롤백**: 직전 배포로 되돌립니다. 컬럼이 남아 있어도 구버전은 컬럼을 읽지 않으므로 동작에 영향 없습니다.
+2. **RPC 롤백**: v9 → v8 본문 재적용(`CREATE OR REPLACE`, 시그니처 동일). v9가 남긴 데이터는 그대로 유효합니다.
+3. **DB 롤백**(최후):
+```sql
+ALTER TABLE public.zen_order_items DROP CONSTRAINT IF EXISTS zen_order_items_country_origin_alpha3;
+ALTER TABLE public.zen_order_items DROP COLUMN IF EXISTS country_origin;
+```
+- 주의: 이 경우 입력된 원산지 값이 **모두 사라집니다**(요구사항 4의 백필 값 포함). 실행 전 스냅샷 필요.
+- 마이그레이션 파일은 삭제하지 않고 그대로 두며, 롤백은 별도 SQL로 수행합니다(이력 보존).
+
+### 7. 테스트 계획 (DoD 2 대응, 값 단언)
+
+1. `country-origin` 유틸: alpha-3 목록에 **빈 값 없음**, alpha-2 변환 왕복, 4개 로케일 기본값, 미지원 로케일 폴백.
+2. 스키마: `country_origin` 누락/빈 문자열/소문자/2자리/4자리 → **거부**, 정상 3자리 → 통과.
+3. 화면(실제 컴포넌트 렌더): 선택지에 **빈 옵션 없음**, 로케일별 초기 선택값, 수정 화면은 **저장값 선택**.
+4. DB: `zen_order_items` INSERT 시 빈 값 → **CHECK 위반**으로 실패, NULL → NOT NULL 위반.
+5. 저장 경로: 신규 등록·수정·대량 등록 각각 `country_origin` 저장 확인.
+6. SHXK payload: `invoice[].country_origin` 값 단언 + **기본 품목 폴백**에도 포함.
+7. 표시: 오더 상세·품목 모달·Commercial Invoice PDF에 코드 표시.
+8. 회귀: `npm run test:regression`, `npm run build`, `check:lrtm`, `check:ds11`.
+
+### 8. JSJung 확정 요청 (구현 착수 전)
+
+1. **DB 기본값 `KOR` 유지** 여부(§1) — 유지 권장.
+2. **미지원 로케일 기본값**: `USA`(권장) / `KOR`.
+3. **대량 등록 빈 칸**: 채움(A, 권장) / 행 오류(B).
+4. **국가명 언어**: 화면 언어 따름(권장) / 영문 고정.
+5. alpha-3 **목록 범위**: ISO 전체 / 프로젝트 주요 국가만.
+6. SHXK 실호출 승인 시점(§5) — 승인 전 미실행.
+
+### 9. 미확인
+
+- SHXK가 `country_origin` alpha-3를 수용하는지(명세에 형식 없음).
+- GitNexus 영향도(도구 미연결·미인덱싱).
+- 운영 DB의 기존 데이터 분포(로컬 기준으로만 확인).
+
+## [발견 이슈]
+
+_없음_
+
+## [작업 결과]
+
+_구현 착수 후 작성(PR #1680 병합 뒤 최신 `TeamB_Dev`에서 시작)._
