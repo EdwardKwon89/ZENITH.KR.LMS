@@ -244,6 +244,9 @@ describe('TASK-B-401: 수정 모드 화주명 자동 모드 오인·전환 시 �
     await waitFor(() => expect(nameInput.value).toBe('Admin Agency Co'));
     expect(contactInput.value).toBe('Admin Kim');
 
+    // 모드는 자동 판정(저장 화주명 ≠ 로그인 소속명)에 따라 manual로 남는다 — 값만 채워지고 편집 가능 상태 유지
+    expect(nameInput.disabled).toBe(false);
+
     // 파생값이 비어 있는 필드(소속 사업자번호 없음)는 저장값이 그대로 유지된다 — 빈 값 덮어쓰기 0건
     expect(bizInput.value).toBe('123-45-67890');
 
