@@ -329,7 +329,7 @@ export async function getOrderDocumentData(orderNo: string) {
 
   const { data: items, error: itemsError } = await supabase
     .from('zen_order_items')
-    .select('id, order_id, package_id, item_name, quantity, unit_price, currency, hs_code, sku_code, weight, volume, item_packing_unit, created_at, updated_at')
+    .select('id, order_id, package_id, item_name, quantity, unit_price, currency, hs_code, sku_code, weight, volume, item_packing_unit, country_origin, created_at, updated_at')
     .eq('order_id', order.id)
     .order('created_at', { ascending: true });
 

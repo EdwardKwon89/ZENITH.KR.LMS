@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { HS_CODE_MAX, ITEM_NAME_MAX, PHONE_MAX_DIGITS, RECIPIENT_COMPANY_MAX, SHIPPER_COMPANY_MAX, CONSIGNEE_NAME_MAX, CONSIGNEE_PROVINCE_MAX, CONSIGNEE_CITY_MAX, CONSIGNEE_POSTCODE_MAX, CONSIGNEE_EMAIL_MAX, CONSIGNEE_TARIFF_MAX, stripNonDigits } from './shxk-limits';
 import { itemCurrencyErrorMessage, normalizeItemCurrency } from '@/lib/orders/item-currency';
+import { normalizeCountryOrigin } from '@/lib/orders/country-origin';
 
 /**
  * 오더 상세 항목(Item) 검증 스키마 (패킹 하위)
@@ -26,6 +27,19 @@ export const orderItemSchema = z.object({
     .transform((value) => normalizeItemCurrency(value) ?? value),
   hs_code: z.string().optional(), // B2C 선택, B2B 권장
   item_packing_unit: z.string().default('PCE'), // 아이템 소단위 — SHXK 신고단위 (TASK-B-337: 기본값 EA→PCE)
+  // TASK-B-421 (Issue #1677): 품목 원산지 ISO 3166-1 alpha-3.
+  //   - 화면은 빈 선택지가 없는 선택 컨트롤이므로 정상 경로에서 빈 값이 오지 않는다.
+  //   - 서버·대량 등록은 빈 값/미전달을 KOR로 채우고(JSJung 확정 3-A), 형식·목록 위반은 조용히 대체하지 않고 거부한다.
+  country_origin: z.preprocess(
+    (value) => {
+      if (value == null) return 'KOR';
+      const raw = String(value).trim();
+      return raw === '' ? 'KOR' : raw.toUpperCase();
+    },
+    z.string().refine((value) => normalizeCountryOrigin(value) !== null, {
+      message: '원산지는 ISO 3166-1 alpha-3 코드여야 합니다(예: KOR).',
+    }),
+  ),
 });
 
 /**

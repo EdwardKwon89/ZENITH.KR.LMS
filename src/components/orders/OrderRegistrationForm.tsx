@@ -2,7 +2,7 @@
 import { logger } from '@/lib/logger';
 
 import React, { useMemo, useEffect, useCallback, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useForm, useFieldArray, Control, useWatch } from 'react-hook-form';
@@ -26,6 +26,7 @@ import { USER_ROLES } from '@/lib/auth/rbac';
 import { orderRegistrationSchema, OrderRegistrationInput } from '@/lib/validation/order';
 import { HS_CODE_MAX, ITEM_NAME_MAX, SHIPPER_COMPANY_MAX, stripNonDigits } from '@/lib/validation/shxk-limits';
 import { resolveShipperAddressDefaults } from '@/lib/orders/edit-defaults';
+import { COUNTRY_ORIGIN_CODES, defaultOriginForLocale, formatCountryOrigin } from '@/lib/orders/country-origin';
 import type { OrderEditScope } from '@/lib/logistics/status-machine';
 import { estimateFreightCost, TransportMode } from '@/utils/logistics/freight-calculator';
 import { getAvailableServiceRates, getUsdKrwRate, getBaseCurrency, AvailableServiceRates } from '@/app/actions/operations/service-rates';
@@ -79,7 +80,10 @@ const NestedItems: React.FC<{
   hsLookupResultMap?: Record<string, { hs_code: string; confidence: 'high' | 'medium' | 'low' } | null>;
   onItemNameBlur?: (k: number) => void;
   onAcceptHsLookup?: (k: number) => void;
-}> = ({ nestIndex, control, register, errors, t, isUps = false, hsLookupLoadingMap = {}, hsLookupResultMap = {}, onItemNameBlur, onAcceptHsLookup }) => {
+  // TASK-B-421: 화면 언어별 원산지 기본값과 선택지(빈 값 없음)
+  defaultCountryOrigin: string;
+  countryOriginOptions: { value: string; label: string }[];
+}> = ({ nestIndex, control, register, errors, t, isUps = false, hsLookupLoadingMap = {}, hsLookupResultMap = {}, onItemNameBlur, onAcceptHsLookup, defaultCountryOrigin, countryOriginOptions }) => {
   const { fields, append, remove } = useFieldArray({
     control,
     name: `packages.${nestIndex}.items` as any
@@ -98,7 +102,7 @@ const NestedItems: React.FC<{
         </span>
         <button 
           type="button" 
-          onClick={() => append({ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT })}
+          onClick={() => append({ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT, country_origin: defaultCountryOrigin })}
           className="text-[10px] bg-blue-50 text-blue-600 px-2 py-1 rounded-md hover:bg-blue-100 transition-colors flex items-center gap-1"
         >
           <Plus size={10} /> {t('add_item')}
@@ -202,7 +206,7 @@ const NestedItems: React.FC<{
                   className="bg-white py-2 text-xs"
                 />
               </div>
-              <div className="col-span-3">
+              <div className="col-span-2">
                 <label className="text-[9px] font-bold text-slate-400 mb-1 block">Currency</label>
                 <select
                   {...register(`packages.${nestIndex}.items.${k}.currency`)}
@@ -225,7 +229,25 @@ const NestedItems: React.FC<{
                   })()}
                 </select>
               </div>
-              <div className="col-span-3 flex items-end justify-center pb-1">
+              <div className="col-span-3">
+                <label className="text-[9px] font-bold text-slate-400 mb-1 block">
+                  Country of Origin <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  {...register(`packages.${nestIndex}.items.${k}.country_origin`)}
+                  aria-label="Country of Origin"
+                  className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg"
+                >
+                  {/* TASK-B-421 (Issue #1677): 빈 선택지를 두지 않는다. 값은 alpha-3, 표시는 코드 우선. */}
+                  {countryOriginOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+                {errors?.packages?.[nestIndex]?.items?.[k]?.country_origin && (
+                  <p className="text-[9px] text-rose-500 mt-1">{errors.packages[nestIndex].items[k].country_origin?.message}</p>
+                )}
+              </div>
+              <div className="col-span-1 flex items-end justify-center pb-1">
                 <button 
                   type="button" 
                   onClick={() => remove(k)}
@@ -256,7 +278,7 @@ export const ORDER_REGISTRATION_DEFAULT_VALUES = {
       special_cargo_type: 'NONE',
       content_type: 'GENERAL',
       domestic_ref_no: '',
-      items: [{ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT }],
+      items: [{ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT, country_origin: 'KOR' }],
     },
   ],
 };
@@ -273,6 +295,13 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   const t = useTranslations('Orders');
   const te = useTranslations('Errors');
   const router = useRouter();
+  // TASK-B-421: 화면 언어에 따른 원산지 기본값(ko→KOR, ja→JPN, zh→CHN, 그 외→USA)
+  const locale = useLocale();
+  const defaultCountryOrigin = defaultOriginForLocale(locale);
+  const countryOriginOptions = useMemo(
+    () => COUNTRY_ORIGIN_CODES.map((code) => ({ value: code, label: formatCountryOrigin(code, locale) })),
+    [locale],
+  );
   const [affiliation, setAffiliation] = React.useState<Affiliation>(null);
   const [isLoadingAffiliation, setIsLoadingAffiliation] = React.useState(true);
 
@@ -287,7 +316,13 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
     formState: { errors, isSubmitting } 
   } = useForm<OrderRegistrationInput>({
     resolver: zodResolver(orderRegistrationSchema) as any,
-    defaultValues: (externalDefaults ?? ORDER_REGISTRATION_DEFAULT_VALUES) as any,
+    defaultValues: (externalDefaults ?? {
+      ...ORDER_REGISTRATION_DEFAULT_VALUES,
+      packages: ORDER_REGISTRATION_DEFAULT_VALUES.packages.map((pkg) => ({
+        ...pkg,
+        items: pkg.items.map((item) => ({ ...item, country_origin: defaultCountryOrigin })),
+      })),
+    }) as any,
   });
 
   const isAgencyShipper = affiliation?.role === USER_ROLES.AGENCY_SHIPPER;
@@ -1560,7 +1595,7 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
                     <ZenButton 
                       type="button" 
                       variant="glass" 
-                      onClick={() => appendPackage({ packing_unit: 'BOX', packing_count: 1, physical_box_count: 1, gross_weight: 0, special_cargo_type: 'NONE', content_type: transportMode === 'UPS' ? 'NONDOC' : 'GENERAL', domestic_ref_no: '', items: [{ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT }] })}
+                      onClick={() => appendPackage({ packing_unit: 'BOX', packing_count: 1, physical_box_count: 1, gross_weight: 0, special_cargo_type: 'NONE', content_type: transportMode === 'UPS' ? 'NONDOC' : 'GENERAL', domestic_ref_no: '', items: [{ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT, country_origin: defaultCountryOrigin }] })}
                       className="px-3 py-1 text-xs"
                     >
                       <Plus size={14} /> 패키지 추가
@@ -1693,6 +1728,8 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
                           hsLookupResultMap={hsLookupResultMap}
                           onItemNameBlur={(k) => handleItemNameBlur(i, k)}
                           onAcceptHsLookup={(k) => handleAcceptHsLookup(i, k)}
+                          defaultCountryOrigin={defaultCountryOrigin}
+                          countryOriginOptions={countryOriginOptions}
                         />
                       </motion.div>
                     ))}

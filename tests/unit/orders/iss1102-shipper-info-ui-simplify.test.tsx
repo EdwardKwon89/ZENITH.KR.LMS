@@ -14,6 +14,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('next-intl', () => ({
+  // TASK-B-421: 폼이 화면 언어를 읽으므로 useLocale 목을 추가한다.
+  useLocale: () => 'ko',
   useTranslations: () => (key: string) => {
     const map: Record<string, string> = { shipper_label: 'Shipper', submit: 'Submit', shipper_biz_no: 'Biz No' };
     return map[key] ?? key;
