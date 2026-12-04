@@ -16,7 +16,8 @@
 | TC-B401-02 | 문제 ② — 조직 정보가 비어 있는 오더에서 '내 정보 사용' 전환 | 화주명·담당자·이메일 **기존 값 유지**(빈 값 덮어쓰기 없음) | 동일 파일 |
 | TC-B401-02b | 문제 ②b — affiliation 로드 실패(복원할 값 없음) 시 전환 | `toast.info` 안내 + mode 유지(manual) + 값 유지 | 동일 파일 |
 | TC-B401-03 | 문제 ③ — affiliation 로드 완료 후 화주 배지 | `Checking...` 미표시 + 소속 조직명 표시 | 동일 파일 |
-| TC-B401-04 | 코드 의견 2 — 관리자·대리점이 다른 화주 오더를 수정하며 '내 정보 사용' 전환 | 파생값 비어 있지 않은 필드만 로그인 소속 값으로 교체(의도된 교체), **빈 파생값 필드는 저장값 유지**, 화주 정보 값 **빈 값 0건** | 동일 파일 |
+| TC-B401-04 | 코드 의견 2·JSJung 결정 — 다른 화주 오더에서 '내 정보 사용' 전환 | **전환 차단**(조직 식별자 불일치 안내) + **전체 값 불변** + 모드 유지 | 동일 파일 |
+| TC-B401-05 | JSJung 결정 — 소속이 같으면 전환 허용 | 소속 값으로 복원(현행 동작 유지) + 차단 안내 없음 | 동일 파일 |
 | TC-287-01 (갱신) | TASK-B-287 가드 — 수정 모드 자동완성 금지 | affiliation은 읽기 전용 로드 + 저장 연락처·이메일 유지 | `tests/unit/orders/defb058-edit-mode-autofill-overwrite.test.tsx` |
 | TC-295-07 / TC-296-04 (타이밍 보강) | 수정 모드 수기입력 자동판정 | affiliation 로드 완료 후 manual 전환까지 대기(값 보존 단언 불변) | `tests/unit/orders/iss1100-shipper-name-toggle.test.tsx`, `tests/unit/orders/iss1102-shipper-info-ui-simplify.test.tsx` |
 
