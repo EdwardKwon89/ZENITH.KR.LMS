@@ -50,6 +50,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 <!-- GH_ISSUES_SYNC:START -->
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
+| [#1675](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1675) | [Team B] TASK-B-420: 청구서 DB 테스트의 카운터 삭제 범위 격리 (DEF-B-174 원인 후보) | b | p2 | open | 미배정 | 2026-12-04 |
 | [#1672](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1672) | [IMP 제안] 화주 계열 역할 정의 단일 출처 정리 (SHIPPER_FAMILY_ROLES 대 shipper-invoices 4역할) | - | - | - | 미배정 | 2026-12-03 |
 | [#1671](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1671) | [IMP 제안] 배포 체크리스트에 첫 SHXK 전송의 화폐 수용 확인 항목 추가 (Doc 211) | - | - | - | 미배정 | 2026-12-03 |
 | [#1670](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1670) | [IMP 제안] SHXK 전송 전 발신인 우편번호 사전검증 (#1560 병합 여부 검토 요청) | - | - | - | 미배정 | 2026-12-03 |
@@ -65,7 +66,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 | [#1643](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1643) | [Team B] TASK-B-413: 오더정산 기타 부가운임 항목명 입력 시 포커스 소실 수정 (12/3 시연 전) | b | p2 | in-progress | 미배정 | 2026-12-02 |
 | [#1641](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1641) | [IMP 제안] tests/ TypeScript 오류 정리 (235줄 / 36개 파일, CI와 로컬 tsc 범위 차이 확인 포함) | - | - | - | 미배정 | 2026-12-02 |
 | [#1640](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1640) | [IMP 제안] 비관리자 스냅샷 조회 경로의 원본 테이블 의존 후속 정리 (PR-E 비차단 권고) | - | - | - | 미배정 | 2026-12-02 |
-| [#1633](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1633) | [Team B] TASK-B-412: 유류할증 계산 기준 변경(표시+계산)·대리점 직접 오더 대리점 청구액 저장 (12/3 시연 긴급) | b | p1 | in-progress | jungjs | 2026-12-03 |
+| [#1633](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1633) | [Team B] TASK-B-412: 유류할증 계산 기준 변경(표시+계산)·대리점 직접 오더 대리점 청구액 저장 (12/3 시연 긴급) | b | p1 | in-progress | jungjs | 2026-12-04 |
 | [#1629](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1629) | TASK-B-411: 로컬 시드 할인율 조정 (대리점 50% · Global Shipper 25% · Shipper B 20%) | b | p1 | in-progress | jungjs | 2026-12-02 |
 | [#1625](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1625) | [Team B] TASK-B-410: 오더정산 상세 시스템 등록값 — admin 원가·치수 표시 (12/2 시연 필수) | b | p1 | - | jungjs | 2026-12-02 |
 | [#1622](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1622) | [Team B] TASK-B-409: 이번 기능 추가·수정 사용자 매뉴얼 — 청구서관리·UPS 오더·권한·계정 (역할별 3부+공통, 화면 캡처 포함) | b | p2 | - | jungjs | 2026-12-03 |
@@ -99,7 +100,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 | [#1371](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1371) | [Team B → Aiden] Gale(Gemini 4 Argon) 페르소나 등록 요청 — agent-worktree-init.sh 등 | a | p3 | open | 미배정 | 2026-11-18 |
 | [#1369](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1369) | [Team B] TASK-B-363: 청구서관리 ⑥ 레거시 병행 정책 반영 및 컷오버 — 기존 메뉴·UPS 인보이스 처리 | b | p2 | open | 미배정 | 2026-11-24 |
 | [#1368](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1368) | [Team B] TASK-B-362: 청구서관리 ⑤ 청구서 PDF 생성·다운로드 및 발행 이메일 | b | p2 | blocked | 미배정 | 2026-11-17 |
-| [#1364](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1364) | [Team B] EPIC: 청구서관리 — 오더정산·청구서 생성/관리 (추적용) | b | p2 | in-progress | 미배정 | 2026-11-30 |
+| [#1364](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1364) | [Team B] EPIC: 청구서관리 — 오더정산·청구서 생성/관리 (추적용) | b | p2 | in-progress | 미배정 | 2026-12-04 |
 | [#1362](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1362) | [Aiden → Team B] DEF-151 UPS 요율 조회 액션 접근 가드 정렬 및 비관리자 화면 데이터 최소화 요청 | b | p1 | review | jungjs | 2026-11-26 |
 | [#1356](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1356) | [Aiden → Team B] DEF-150 finance/UPS 실비·정산 액션 대리점 필터 누락·가드 공백 수정 요청 | b | p1 | in-progress | 미배정 | 2026-11-22 |
 | [#1346](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1346) | [Team A] TASK-1160: 231 PoC 단계 2 — 모듈 ①② 위험 3군 재현·실DB 편입 측정 (§10 #4·#6·#13·#16 확정 반영) | a | p3 | blocked | 미배정 | 2026-11-18 |
