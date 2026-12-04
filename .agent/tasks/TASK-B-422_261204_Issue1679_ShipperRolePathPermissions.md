@@ -96,8 +96,25 @@
 - `npm run check:lrtm` OK (regression-items 등재) · `check:ds11` OK · `check:doc-links` OK · `check:evidence` 증적 0건
 - `npm run check:audit`은 npm 취약점 점검 — 신규 4건이 **기존 상태**로 보고됨(이 Task 범위 밖)
 
+### 검토 보완 (Jaison PR #1681 검토 — 1·3번 먼저 진행)
+
+- **1. 롤백 SQL 개선**: `zen_role_permissions_b422_snapshot` 테이블에 **4역할의 적용 전 전체 행**을 보관(스냅샷이 비어 있을 때만 — 재실행 시 원본 덮어쓰기 없음)하고, 롤백을 "4역할 삭제 → 스냅샷 재삽입 → 스냅샷 테이블 삭제"로 교체. 주석의 "만든/정정한 행만 되돌림" 설명도 "적용 전 상태로 정확히 복원"으로 수정.
+  - **트랜잭션 검증(로컬 DB, Jaison 방식 — `BEGIN` … `ROLLBACK`)**: PRE `CORPORATE 9/9 allowed · INDIVIDUAL 5/5 allowed`(SHIPPER·AGENCY_SHIPPER는 0행 = 행 없는 환경) → 마이그레이션 **2회 실행** 후 `CORPORATE total 12 · allowed 8 · out_of_goal 0`, `INDIVIDUAL total 8 · allowed 8 · out_of_goal 0`(2회 실행 결과 동일) → 롤백 SQL 적용 후 **`pre_minus_post 0건` / `post_minus_pre 0건`**, POST_ROLLBACK = PRE(9/9·5/5) → `ROLLBACK`으로 DB 원상태(스냅샷 테이블 잔존 없음 확인)
+- **3. 문서 정합**: 회귀 항목 파일의 없는 이름 `validateDeniedShipperRouteAction` → `validateUserAction({ denyShipperTargetRoles: true })`로 정정 (전체 저장소 검색 0건)
+- **라벨**: #1679 `status:ready` 제거 완료
+
+### 허용 화면 호출 재대조 (Jaison 2번 — 수정 없이 결과만 보고, JSJung 결정 대기)
+
+| 구분 | 액션 | 호출 화면 |
+|:--|:--|:--|
+| 거부 화면 호출(정상) | `getSettlementOverview`·`getWeeklyRevenueChart`·`finalizeInvoice`·`updatePaymentStatus`·`getInvoicePdfHistory`·`getTaxInvoiceHistory`·daily-billing 3종·order-revenue-cost 3종·`getOrderDocumentData` | `/settlement`·`/finance`·`/finance/daily-billing`·`/finance/order-revenue-cost`·`/finance/documents` |
+| 플랫폼 전용(4역할 미호출) | `getSubAgencyProfitSummary` | `/admin/sub-agency-profit` |
+| **허용 화면 호출 — 충돌(수정 보류)** | `generateInvoicePdf`(Jaison 지시 보류), **`calculateSettlementAction`·`addManualOrderCost`**(`OrderFinanceSummary`), **`generateInvoicesForOrder`**(+`rejectInvoice` 간접 — `operations/orders.ts` RELEASED 오더 상태변경) | **`/orders/[orderId]`(허용)** · 오더 상태변경 액션(허용 화면) |
+
+- 충돌 3종(`calculateSettlementAction`·`addManualOrderCost`·`generateInvoicesForOrder`(+`rejectInvoice`))은 **JSJung 목표 동작 확정 전 수정하지 않는다**(지시 준수).
+
 ### 발견 이슈·미처리 (보고)
 
-1. **로컬 `db reset` 미실행**: 판정 기준 1의 "행 있는 환경" 실DB 검증은 마이그레이션 적용이 필요 — 사전 통보 규칙에 따라 **실행 전 Jaison·JSJung 통보 대기** (현재는 모사 단위 테스트로 검증)
+1. **로컬 `db reset` 불필요로 확정(Jaison 회신)**: 판정 기준 1의 "행 있는 환경" 실DB 검증은 트랜잭션 내 마이그레이션→롤백→`ROLLBACK` 방식으로 완료(위 1번 항목 참조). 운영 적용은 Edward 승인 후(R-14).
 2. `agent-worktree-init.sh`가 워크트리 안에서 실행되면 경로가 한 겹 중첩된 빈 워크트리를 생성 (착수 코멘트에 보고, 삭제하지 않음)
-3. R-21 `text` 점검(`A=0 / B=N`)은 Jaison 경유 실행 필요
+3. R-21 `text` 점검은 Jaison 경유로 `A=0 / B=6` 확인됨(2026-12-05 검토 코멘트) — B 항목은 문맥을 직접 읽어 현재 상태 서술 여부 재확인 필요

@@ -8,7 +8,7 @@
 | **검증 차원 (231 D1~D9)** | D1 (값 단위·3계층) · D6 (회귀) · D8 (권한) |
 | **범위 밖** | 다른 역할의 권한 · `SHIPPER_FAMILY_ROLES`·정산 소유 판정 · 신규 화면 · 운영 DB 적용(Edward 승인) |
 
-**2026-12-05, Mike** — 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL)의 목표표 경로 집합을 코드 기본값·DB 마이그레이션·프록시(입구)·화면 가드·서버 액션 5곳에 동일하게 적용했다. 거부 경로(`/billing/invoice`·`/finance`·`/settlement`)는 프록시 역할 분기(Q1)로 직접 주소 접근을 막고, 화면 계층 `denyShipperTargetRoute`와 거부 경로 액션 전용 `validateDeniedShipperRouteAction`로 이중 방어한다. 다른 역할의 동작은 기존 화이트리스트·역할 상수를 그대로 둔다.
+**2026-12-05, Mike** — 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL)의 목표표 경로 집합을 코드 기본값·DB 마이그레이션·프록시(입구)·화면 가드·서버 액션 5곳에 동일하게 적용했다. 거부 경로(`/billing/invoice`·`/finance`·`/settlement`)는 프록시 역할 분기(Q1)로 직접 주소 접근을 막고, 화면 계층 `denyShipperTargetRoute`와 거부 경로 액션 전용 `validateUserAction({ denyShipperTargetRoles: true })` 옵션으로 이중 방어한다. 다른 역할의 동작은 기존 화이트리스트·역할 상수를 그대로 둔다.
 
 | ID | 테스트 항목 | 기대 결과 | 파일 경로 | 실행 구분 |
 |:--|:--|:--|:--|:--:|
