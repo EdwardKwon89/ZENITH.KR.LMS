@@ -53,38 +53,39 @@ function validPayload(countryOrigin?: string): ShxkPayloadShape {
 }
 
 describe('TC-421-7: SHXK payload country_origin', () => {
-  it('전송 형식 기본값은 alpha-3다', () => {
-    expect(SHXK_COUNTRY_ORIGIN_FORMAT).toBe('alpha3');
+  it('전송 형식은 alpha-2다 (실호출에서 alpha-3 거절 확인)', () => {
+    expect(SHXK_COUNTRY_ORIGIN_FORMAT).toBe('alpha2');
   });
 
-  it('품목의 원산지를 그대로 싣는다', () => {
+  it('저장값(alpha-3)을 전송 형식(alpha-2)으로 변환한다', () => {
     const invoice = invoiceOf('JPN');
-    expect(invoice[0].country_origin).toBe('JPN');
+    expect(invoice[0].country_origin).toBe('JP');
   });
 
-  it('원산지가 없으면 KOR을 싣는다', () => {
+  it('원산지가 없으면 KOR의 alpha-2(KR)를 싣는다', () => {
     const invoice = invoiceOf();
-    expect(invoice[0].country_origin).toBe('KOR');
+    expect(invoice[0].country_origin).toBe('KR');
   });
 
   it('소문자·공백은 정규화한다', () => {
-    expect(invoiceOf(' jpn ')[0].country_origin).toBe('JPN');
+    expect(invoiceOf(' jpn ')[0].country_origin).toBe('JP');
   });
 
   it('품목이 없을 때의 기본 품목에도 KOR을 넣는다(요구사항 5)', () => {
     const invoice = buildInvoiceFromItems([{ items: [] }]) as Array<Record<string, unknown>>;
     expect(invoice).toHaveLength(1);
     expect(invoice[0].invoice_enname).toBe('General Merchandise');
-    expect(invoice[0].country_origin).toBe('KOR');
+    expect(invoice[0].country_origin).toBe('KR');
   });
 
-  it('toShxkCountryOrigin은 alpha-3를 유지한다', () => {
-    expect(toShxkCountryOrigin('KOR')).toBe('KOR');
-    expect(toShxkCountryOrigin(undefined)).toBe('KOR');
+  it('toShxkCountryOrigin은 alpha-2로 변환한다', () => {
+    expect(toShxkCountryOrigin('KOR')).toBe('KR');
+    expect(toShxkCountryOrigin('USA')).toBe('US');
+    expect(toShxkCountryOrigin(undefined)).toBe('KR');
   });
 
   it('정상 payload는 검증을 통과한다', () => {
-    expect(validateShxkPayload(validPayload('KOR'))).toEqual([]);
+    expect(validateShxkPayload(validPayload('KR'))).toEqual([]);
   });
 
   it('원산지가 없으면 전송 검증은 통과한다(명세에 필수 규정 없음 — builder가 항상 채움)', () => {

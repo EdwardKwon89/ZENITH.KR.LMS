@@ -7,11 +7,12 @@ import { DEFAULT_COUNTRY_ORIGIN, normalizeCountryOrigin, toAlpha2 } from '@/lib/
 
 /**
  * TASK-B-421 (Issue #1677): SHXK `invoice[].country_origin` 전송 형식.
- * - 명세에 형식이 없고 길이만 문자열 50이라 alpha-3 수용 여부는 미확인이다.
- * - 저장·화면은 alpha-3 고정. 실호출에서 거절되면 이 값만 'alpha2'로 바꿔 재배포한다
- *   (런타임 설정이 아니므로 재배포가 필요하다 — JSJung 확정 2026-12-04).
+ * - 저장·화면·PDF는 **alpha-3**(ISO 3166-1) 고정이다.
+ * - 실호출 결과(2026-12-05, JSJung 승인 1세트): alpha-3 `KOR` 전송 시 SHXK가
+ *   "Invalid or missing product origin country code"로 거절했다. 따라서 **전송만 alpha-2**로 변환한다.
+ * - 형식은 런타임 설정이 아니므로 값을 바꾸려면 재배포가 필요하다.
  */
-export const SHXK_COUNTRY_ORIGIN_FORMAT: 'alpha3' | 'alpha2' = 'alpha3';
+export const SHXK_COUNTRY_ORIGIN_FORMAT: 'alpha3' | 'alpha2' = 'alpha2';
 
 /** 저장값(alpha-3)을 SHXK 전송 형식으로 바꾼다. 값이 없으면 기본 KOR. */
 export function toShxkCountryOrigin(value: unknown): string {
