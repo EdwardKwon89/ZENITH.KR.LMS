@@ -1308,6 +1308,34 @@ async function seedRateCards(supabase: any, carrierOrgId: string) {
   console.log(`  - Rate cards: ${created} created, ${skipped} already existed`);
 }
 
+/**
+ * TASK-B-418 (Issue #1663): 로컬 R-10 확인용 **환율 2건 이상(서로 다른 기준일)**.
+ * - 가상 값만 사용하고, 기존 행은 건드리지 않는다(이미 있으면 skip).
+ * - CI 테스트는 자기완결 fixture를 쓰며 이 시드에 의존하지 않는다.
+ */
+async function seedExchangeRatesForSettlement(supabase: any) {
+  console.log('\nSeeding zen_exchange_rates (TASK-B-418 local only)...');
+  const rows = [
+    { base_currency: 'HKD', quote_currency: 'KRW', rate: 175, rate_date: '2026-11-01', source: 'MANUAL', is_active: true },
+    { base_currency: 'HKD', quote_currency: 'KRW', rate: 182, rate_date: '2026-11-15', source: 'MANUAL', is_active: true },
+    { base_currency: 'USD', quote_currency: 'KRW', rate: 1300, rate_date: '2026-11-01', source: 'MANUAL', is_active: true },
+    { base_currency: 'USD', quote_currency: 'KRW', rate: 1325, rate_date: '2026-11-15', source: 'MANUAL', is_active: true },
+  ];
+  for (const row of rows) {
+    const { data: existing } = await supabase
+      .from('zen_exchange_rates')
+      .select('id')
+      .eq('base_currency', row.base_currency)
+      .eq('quote_currency', row.quote_currency)
+      .eq('rate_date', row.rate_date)
+      .maybeSingle();
+    if (existing) { console.log(`  - Exists: ${row.base_currency} ${row.rate_date}`); continue; }
+    const { error } = await supabase.from('zen_exchange_rates').insert(row);
+    if (error) console.error(`  - Failed: ${row.base_currency} ${row.rate_date}`, error.message);
+    else console.log(`  - Created: ${row.base_currency} ${row.rate_date}`);
+  }
+}
+
 async function seed() {
   if (!supabaseKey) {
     console.error('SUPABASE_SERVICE_ROLE_KEY is missing. Please run with the key.');
@@ -1317,6 +1345,9 @@ async function seed() {
   const supabase = createClient(supabaseUrl, supabaseKey);
 
   try {
+    // TASK-B-418: 정산 화면 R-10 확인용 환율(로컬 전용, 가상 값·추가만)
+    await seedExchangeRatesForSettlement(supabase);
+
     // 1. 기본 조직 생성 (플랫폼 운영사)
     const platformOrg = await getOrCreateOrg(supabase, 'Zenith Logistics', 'PLATFORM');
 

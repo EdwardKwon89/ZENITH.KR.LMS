@@ -34,6 +34,7 @@ import AddressBookSelector from '@/components/address-book/AddressBookSelector';
 import { AddressInput } from '@/components/common/AddressInput';
 import ItemsTotalSummary from './ItemsTotalSummary';
 import { PACKING_UNIT_OPTIONS, DEFAULT_PACKING_UNIT } from '@/lib/orders/packing-units';
+import { ITEM_CURRENCIES, isItemCurrency } from '@/lib/orders/item-currency';
 
 interface OrderRegistrationFormProps {
   shippers: any[];
@@ -83,6 +84,11 @@ const NestedItems: React.FC<{
     control,
     name: `packages.${nestIndex}.items` as any
   });
+  // TASK-B-416 (Issue #1652): 기존 오더의 허용 밖 화폐(예: KRW·JPY)를 USD로 덮어쓰지 않고
+  // 그대로 보여주기 위해 현재 입력값을 구독한다(전송은 검증에서 차단).
+  const watchedItems = useWatch({ control, name: `packages.${nestIndex}.items` as any }) as
+    | { currency?: string | null }[]
+    | undefined;
 
   return (
     <div className="space-y-2 mt-3 ml-4 border-l-2 border-slate-100 pl-4">
@@ -202,11 +208,21 @@ const NestedItems: React.FC<{
                   {...register(`packages.${nestIndex}.items.${k}.currency`)}
                   className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg"
                 >
-                  <option value="USD">USD</option>
-                  <option value="KRW">KRW</option>
-                  <option value="EUR">EUR</option>
-                  <option value="JPY">JPY</option>
-                  <option value="CNY">CNY</option>
+                  {/* TASK-B-416 (Issue #1652): 허용 화폐는 USD·EUR·JPY 3종(기본 USD). */}
+                  {ITEM_CURRENCIES.map((code) => (
+                    <option key={code} value={code}>{code}</option>
+                  ))}
+                  {(() => {
+                    const current = watchedItems?.[k]?.currency;
+                    if (!current || isItemCurrency(current)) return null;
+                    // 기존 오더의 허용 밖 값은 보존해 표시한다(기본 USD로 덮어쓰지 않음).
+                    const raw = String(current).trim().toUpperCase();
+                    return (
+                      <option value={current} disabled>
+                        {`${raw} (허용 외 — 전송 차단)`}
+                      </option>
+                    );
+                  })()}
                 </select>
               </div>
               <div className="col-span-3 flex items-end justify-center pb-1">

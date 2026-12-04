@@ -64,6 +64,15 @@ export interface SnapshotRoleFilterOptions {
   agencyDirect: boolean;
 }
 
+/** 대리점 직접 오더 판정 — `agency_org_id === shipper_id`(등록자 자기 org가 둘 다).
+ *  PR-E(tisa.ts)와 PR-B-415(settled-confirmation.ts)가 **같은 판정**을 쓰도록 공용으로 추출한다
+ *  (Jaison PR #1653 검토: "같은 판정을 재사용 — 복제하지 말 것"). */
+export function isAgencyDirectOrder(
+  order: { agency_org_id?: string | null; shipper_id?: string | null } | null | undefined
+): boolean {
+  return !!order?.agency_org_id && !!order.shipper_id && order.agency_org_id === order.shipper_id;
+}
+
 export function filterSnapshotMetaForRole(
   meta: Record<string, any> | null | undefined,
   opts: SnapshotRoleFilterOptions

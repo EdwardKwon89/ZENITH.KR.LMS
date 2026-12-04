@@ -2,6 +2,8 @@
 // 서버 액션 DTO(getOrdersForCostSettlement)와 구조적으로 동일한 로컬 타입을 사용한다.
 // 권한·금액 판정은 클라이언트에서 재계산하지 않고 서버 응답값만 표시한다.
 
+import type { SettlementCostDisplay } from '@/lib/ups/settlement/types';
+
 export type CostSettlementStatus = 'NOT_SETTLED' | 'SETTLED';
 
 export interface OrderSettlementRow {
@@ -110,13 +112,14 @@ export interface OrderSettlementDetailData {
   agencyName: string | null;
   upsProductCode: string | null;
   recipientCountryCode: string | null;
-  exchangeRate: number | null;
-  /** 통화별 KRW 환산 환율(1 KRW = rate × 통화). KRW는 1. 조회 실패 통화는 키 없음. */
-  exchangeRates: Record<string, number>;
   legacyInvoiced: boolean;
   system: SystemValues | null;
   revenueBaseline: { agencyTotal: number; shipperTotal: number };
   savedCost: SavedActualCost | null;
+  /** TASK-B-418: 출고확정 이력이 없어 등록일을 기준일로 쓴 경우 true(화면 안내). */
+  releasedBasisFallback: boolean;
+  /** TASK-B-418: 확정 후 상태의 행별 원화 표시(저장된 적용 환율 기준). */
+  savedDisplay?: SettlementCostDisplay | null;
 }
 
 const krwFormatter = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
@@ -131,24 +134,6 @@ export function formatKrw(value: number | null | undefined): string {
 export function formatDecimal(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(Number(value))) return '—';
   return decimalFormatter.format(Number(value));
-}
-
-/**
- * TASK-B-410 (Issue #1625): 저장된 KRW 원가를 행 입력 통화로 환산한다.
- * - 환율은 서버가 출고확정일 기준으로 전달한 값만 쓴다(클라이언트 임의 fallback 없음).
- * - KRW는 환산하지 않는다. 해당 통화 환율이 없으면 null → 화면은 '—'.
- */
-export function convertKrwToCurrency(
-  amountKrw: number | null | undefined,
-  currency: string,
-  rates: Record<string, number> | null | undefined,
-): number | null {
-  if (amountKrw == null || !Number.isFinite(Number(amountKrw))) return null;
-  const code = String(currency || 'KRW').toUpperCase();
-  if (code === 'KRW') return Number(amountKrw);
-  const rate = rates?.[code];
-  if (rate == null || !Number.isFinite(Number(rate)) || Number(rate) <= 0) return null;
-  return Number(amountKrw) / Number(rate);
 }
 
 /** ISO 타임스탬프 → KST 날짜(YYYY-MM-DD). 목록/상세의 배송완료·정산일 표시용. */

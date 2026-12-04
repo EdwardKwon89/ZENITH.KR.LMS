@@ -185,8 +185,9 @@
 #### previewUpsSettlement(input)
 - **설명**: DB 쓰기 없이 정산마감 결과를 미리 계산합니다. 출고확정일(`getOrderReleasedDate`) 기준 환율로 원가를 산출하고, `estimateUpsFreightCore`로 대리점·화주 2 tier의 run 금액·부가항목 payload를 만듭니다. `zen_order_costs`는 갱신하지 않으며 `UPS_ACTUAL_COST_ADJ` 델타도 만들지 않습니다(§2-1 4단계).
 - **Input**: `UpsSettlementInput`
-- **Output**: `Promise<UpsSettlementActionResult>` — `preview.releasedDate`·`chargeWeightKg`·`cost`(원가 요약)·`amounts[2]`·`charges[]`
-- **오류**: `permission_denied`·`order_not_found`·`not_ups_order`·`ups_actual_cost_status_invalid`·`already_settled`(SETTLED 오더의 미리보기 거부)·`currency_conversion_failed`·`ups_estimate_unavailable`·`rpc_failed`
+- **Output**: `Promise<UpsSettlementActionResult>` — `preview.releasedDate`·`chargeWeightKg`·`cost`(원가 요약)·`amounts[2]`·`charges[]`·**`display`**(행별 `amount`·`currency`·`rate`·`rateDate`·`krw`)·**`missingRates[]`**(TASK-B-418)
+- **환율 누락(TASK-B-418)**: 미리보기만 **부분 결과**를 반환합니다. `display.lines[].krw=null`, `missingRates`에 통화가 담기고 `cost`·`amounts`·`charges`는 **생략**됩니다. 화면은 해당 행과 합계·계층 금액을 `-(환율없음)`으로 표시합니다. **임시저장·정산확정은 종전대로 `currency_conversion_failed`로 차단**합니다(fallback 환율 없음).
+- **오류**: `permission_denied`·`order_not_found`·`not_ups_order`·`ups_actual_cost_status_invalid`·`already_settled`(SETTLED 오더의 미리보기 거부)·`currency_conversion_failed`(임시저장·확정)·`ups_estimate_unavailable`·`rpc_failed`
 - **부수효과**: 조회만 (DB 변경 없음)
 
 #### saveUpsSettlementDraft(input)
@@ -215,6 +216,11 @@
 - `computeSettlementCost(supabase, order, input)` — `src/lib/ups/settlement/build.ts`
   - 출고확정일 기준 **통화별 환율을 `zen_exchange_rates`에서 직접 조회**하고, 유효 환율이 없으면 `getExchangeRate`의 최후 fallback(1350)을 쓰지 않고 `SettlementCurrencyError`를 던집니다(→ `currency_conversion_failed`). `computeUpsActualCostKrw`(기본운임 +7%)로 원가·계산 스냅샷을 만듭니다.
   - **Input**: 세션 client, `{ id, created_at }`, `UpsSettlementInput` / **Output**: `{ summary, amounts }`
+- `buildSettlementDisplay(supabase, order, input)` — `src/lib/ups/settlement/build.ts` (TASK-B-418)
+  - 화면 표시 전용. 출고확정일 기준 환율 행을 `rate`·`rate_date`로 조회해 행별 `krw`를 만들며, 환율이 없으면 throw하지 않고 `null`·`missingRates`로 남깁니다. 저장·확정 경로는 사용하지 않습니다.
+  - **Input**: 세션 client, order, `UpsSettlementInput` / **Output**: `{ display, chargeWeightKg }`
+- `buildSavedSettlementDisplay(input)` — `src/lib/ups/settlement/display.ts` (TASK-B-418)
+  - 확정 후 화면 표시 전용. 저장된 원금액·통화·`applied_exchange_rates`·`cost_surcharge_rate`로 행별 원화를 재구성합니다(신규 환율 조회 없음 → 확정 당시 값 보존). **Input**: 저장값 / **Output**: `SettlementCostDisplay`
 - `buildSettlementPreview(supabase, order, input, cost)` — 동일 파일
   - `estimateUpsFreightCore`로 대리점·화주 tier 금액을 만들고, `freight_adjustment = target − (base+fuel+surge+other)`, `settlement_charges_total` = 항목별 2자리 반올림 합, `line_total = 4개 합 + 조정 + 부가항목 합`을 계산합니다(같은 부가항목을 양 tier에 적용).
   - **target 폴백**: 기존 `recomputeRevenue`와 동일하게 대리점 `agencyCostPrice <= 0`이면 플랫폼 합계를 target으로 씁니다(0원 target·과대 음수 조정 방지). 화주는 `finalFreight`, 없으면 플랫폼 합계입니다.
