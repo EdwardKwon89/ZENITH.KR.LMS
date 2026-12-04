@@ -2,33 +2,15 @@
 
 import { revalidatePath } from 'next/cache'
 import { validateUserAction } from '@/lib/auth/guards'
-import { isShipperPathTargetRole } from '@/lib/auth/rbac'
 import { generateInvoicePdfBuffer, type InvoicePdfData } from '@/lib/finance/pdf'
 import { logger } from '@/lib/logger'
 
 export async function generateInvoicePdf(orderId: string): Promise<{ fileUrl: string; fileName: string }> {
-  const { supabase, profile } = await validateUserAction()
+  // TASK-B-422 (Issue #1679, 판정 기준 10 — JSJung 2026-12-05 변경 확정): 화주 4역할은
+  // 오더 상세에서 PDF 내려받기 버튼을 표시하지 않으며, 액션도 다른 거부 대상 액션과
+  // 같은 방식으로 거부한다(버튼 외 표시는 바꾸지 않는다).
+  const { supabase, profile } = await validateUserAction({ denyShipperTargetRoles: true })
   if (!profile) throw new Error('인증 정보가 없습니다.')
-
-  // TASK-B-422 (Issue #1679, 판정 기준 10): 화주 4역할은 **본인 오더**의 청구서 PDF만
-  // 내려받을 수 있다 — 범위 확인은 액션이 호출되는 방식과 무관하게 이 액션 안에서 성립한다.
-  // 조직 역할은 오더의 화주 조직 일치, 개인 화주는 오더 생성자(created_by) 일치로 판정한다.
-  // 다른 역할은 기존 동작을 바꾸지 않는다(판정 기준 10의 "다른 역할 불변").
-  if (isShipperPathTargetRole(profile.role)) {
-    const { data: ownedOrder } = await supabase
-      .from('zen_orders')
-      .select('id, shipper_id, created_by')
-      .eq('id', orderId)
-      .maybeSingle()
-
-    const isOwnOrder = !!ownedOrder && (
-      (!!profile.org_id && ownedOrder.shipper_id === profile.org_id) ||
-      (!profile.org_id && ownedOrder.created_by === profile.id)
-    )
-    if (!isOwnOrder) {
-      throw new Error('본인 오더의 청구서만 내려받을 수 있습니다.')
-    }
-  }
 
   const { data: orderCost, error: costError } = await supabase
     .from('zen_order_costs')
