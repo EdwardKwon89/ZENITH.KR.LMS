@@ -508,7 +508,7 @@ export default async function OrderDetailPage({
                                       <td className="px-4 py-2 text-slate-600 dark:text-slate-300 pl-8">{item.item_name}</td>
                                       <td className="px-4 py-2 text-right text-slate-600 dark:text-slate-300">{item.quantity}</td>
                                       <td className="px-4 py-2 text-right font-mono text-xs text-slate-500">{item.hs_code || '-'}</td>
-                                      <td className="px-4 py-2 text-right font-mono text-xs text-slate-500">{item.country_origin || 'KOR'}</td>
+                                      <td className="px-4 py-2 text-right font-mono text-xs text-slate-500">{item.country_origin || 'KR'}</td>
                                     </tr>
                                   ))}
                                 </tbody>

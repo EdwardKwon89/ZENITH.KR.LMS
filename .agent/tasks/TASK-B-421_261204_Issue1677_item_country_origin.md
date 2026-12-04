@@ -257,3 +257,47 @@ PR #1680 병합 확인(2026-12-04 23:48 KST) 후 `origin/TeamB_Dev`(`b52de7c9b`)
 - 결론: SHXK는 `invoice[].country_origin`에 **alpha-2**를 요구합니다. **저장·화면·PDF는 alpha-3 유지**, 전송만 alpha-2로 변환하도록 `SHXK_COUNTRY_ORIGIN_FORMAT='alpha2'`로 확정했습니다(코드 상수 — 변경 시 재배포).
 - 요청·응답 원문, 계정, 오더 식별자는 저장소에 기록하지 않았습니다(콘솔 출력도 마스킹). 실호출용 스크립트는 `scratch/`(gitignore)에만 두었고 커밋하지 않았습니다.
 - 2회차 오더는 **removeorder로 삭제 완료**했습니다.
+
+---
+
+## [설계 확정] 후속 — 원산지 alpha-2 통일 (JSJung, 2026-12-05 02:40 KST)
+
+Jaison 코멘트(17:28Z)로 **원 요구사항의 「3자리 코드」를 alpha-2로 대체**합니다. (#1683 병합 `0c2c2dc57` 후속)
+
+| 대상 | 값 |
+|:--|:--|
+| 화면 선택·표시(등록·수정·상세·모달·PDF) | alpha-2, `KR - 국가명`, 빈 선택지 없음 |
+| 언어별 기본값 | ko→`KR` · ja→`JP` · zh→`CN` · en 및 그 외→`US` |
+| DB | `NOT NULL DEFAULT 'KR'`, CHECK 2자리, 기존 값 전 목록 변환 |
+| 대량 등록 | 템플릿 `KR`, 빈 칸 `KR` |
+| SHXK 전송 | 저장값 그대로(alpha-2) |
+
+**구현 조건 준수**
+- 새 마이그레이션 `20261205010000_task_b421_country_origin_alpha2.sql`(B-422 `20261205000100` 뒤), 병합된 파일은 수정하지 않음.
+- 순서: 기존 CHECK 제거 → **목록 전체(249건) alpha-3→alpha-2 변환** → DEFAULT·CHECK 교체 → RPC v10. 멱등·롤백 SQL 포함.
+- RPC는 **병합 시점 앱(3자리 전송)의 호출도 성공**하도록 3자리를 변환(직접 INSERT 경로는 보호 대상 아님 → DB·앱 동일 배포).
+- 새 테이블·백업 테이블 없음(권한 차단 대상 없음).
+- 쓰지 않는 변환 코드·상수(`SHXK_COUNTRY_ORIGIN_FORMAT`, `toShxkCountryOrigin`, alpha3↔alpha2 표) 정리, 전송 검증은 2자리만.
+- **로컬 DB에 영구 적용 금지**(Jaison 2026-12-05): `BEGIN → 마이그레이션 → 확인 → ROLLBACK`으로만 검증.
+
+## [작업 결과] 후속 — alpha-2 통일 (2026-12-05 03:10 KST)
+
+| 구분 | 내용 |
+|:--|:--|
+| DB | 신규 마이그레이션(532줄): CHECK 제거 → 249건 대응표 변환 → `DEFAULT 'KR'`·`CHECK (^[A-Z]{2}$)` → **RPC v10**(3자리 입력 변환, 없으면 KR). 롤백 SQL 주석 포함 |
+| 앱 | `country-origin.ts` alpha-2 재작성(249코드·기본값·표시), zod 기본 `KR`·2자리 검증, 폼·수정·대량·시드·표시(`KR`) 반영 |
+| 정리 | `SHXK_COUNTRY_ORIGIN_FORMAT`·`toShxkCountryOrigin`·alpha3↔alpha2 변환표 제거. SHXK 전송은 저장값 그대로, `validateShxkPayload`는 2자리만 허용 |
+| 문서 | Ds-11(v10·alpha-2·배포 결합 주의), 회귀 항목(alpha-2 TC 13건) 갱신 |
+
+### 검증
+| 항목 | 결과 |
+|:--|:--|
+| 마이그레이션 변환(트랜잭션) | 로컬 14행 `KOR` → `KR`, **3자리 잔존 0건**, 기본값 `KR`, 3자리 직접 UPDATE/INSERT는 CHECK 거부 |
+| RPC v10(트랜잭션) | `JPN`→`JP`, `KR`→`KR`, 미전달→`KR` |
+| DB 테스트 | `tests/integration/task-b421-country-origin-db.test.ts` **5/5 PASS**(BEGIN→마이그레이션→단언→ROLLBACK, 영구 적용 없음) |
+| 단위 테스트 | **292파일 · 2305테스트 PASS**(`npx vitest run tests/unit`) |
+| `npm run build` | **성공** |
+| 로컬 전체 회귀 | **실행하지 않음** — 로컬 DB가 alpha-3(공용)이라 alpha-2를 저장하는 실DB 통합 테스트가 CHECK에 걸립니다(설계상 의도, 영구 적용 금지 지시). **CI(fresh DB) 결과로 확인** |
+| CI | PR 생성 후 최종 head 결과로 보고 |
+
+**커밋**: `653c92edd` (마이그레이션·앱·정리·테스트·문서) — task file은 후속 커밋.
