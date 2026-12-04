@@ -246,4 +246,14 @@ PR #1680 병합 확인(2026-12-04 23:48 KST) 후 `origin/TeamB_Dev`(`b52de7c9b`)
 - `tests/integration/task-b360-billing-statements.test.ts`는 로컬 누적 데이터 때문에 `beforeAll`이 기본 10초 훅 제한을 넘깁니다(FK 잔여물 정리 SQL 오류 동반). **`--hookTimeout=60000`에서는 28/28 통과**했으며, 코드 변경과 무관한 로컬 환경 문제입니다. CI는 매 실행 `supabase db reset` 후 실행됩니다.
 - GitNexus는 이 세션에 MCP 미연결·워크트리 미인덱싱으로 **impact 미실행**이며, grep·파일 실측으로 영향 지점을 확인했습니다(PR 본문 기재).
 
-**커밋**: `c93828f29` (코드·마이그레이션·테스트·Ds-11·회귀항목) — task file은 후속 커밋.
+**커밋**: `c93828f29` (코드·마이그레이션·테스트·Ds-11·회귀항목) · `1d36ed38e` (실호출 결과 반영: 전송 alpha-2) — task file은 후속 커밋.
+
+### SHXK 실호출 결과 (JSJung 승인, 2026-12-05)
+| 회차 | 전송값 | 결과 |
+|:--:|:--|:--|
+| 1 | alpha-3 `KOR` | **거절** — "Invalid or missing product origin country code for product number 1" (HTTP 200, success 0) |
+| 2 | alpha-2 `KR` | **성공** — createorder success 1 → **removeorder success 1**(삭제 완료) |
+
+- 결론: SHXK는 `invoice[].country_origin`에 **alpha-2**를 요구합니다. **저장·화면·PDF는 alpha-3 유지**, 전송만 alpha-2로 변환하도록 `SHXK_COUNTRY_ORIGIN_FORMAT='alpha2'`로 확정했습니다(코드 상수 — 변경 시 재배포).
+- 요청·응답 원문, 계정, 오더 식별자는 저장소에 기록하지 않았습니다(콘솔 출력도 마스킹). 실호출용 스크립트는 `scratch/`(gitignore)에만 두었고 커밋하지 않았습니다.
+- 2회차 오더는 **removeorder로 삭제 완료**했습니다.

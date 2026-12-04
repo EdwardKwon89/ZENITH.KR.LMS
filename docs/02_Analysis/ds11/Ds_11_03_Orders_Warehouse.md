@@ -46,7 +46,7 @@
   | `currency` | `'USD' \| 'EUR' \| 'JPY'` | N (기본 `USD`) | `invoice[].invoice_currencycode` | 허용 목록 정본은 `src/lib/orders/item-currency.ts`. 빈 값은 `USD`. 허용 밖 값(RMB·CNY·KRW 등)은 등록·수정 화면 선택지에 없고, zod(`orderItemSchema`)·대량 등록(엑셀 행 오류)·전송 직전(`validateShxkPayload`)이 **명확한 오류로 차단**한다(조용히 USD 대체 금지) |
   | `hs_code` | string | Y (UPS) | `invoice[].hs_code` | 최대 30자 |
   | `item_packing_unit` | string | N | `invoice[].unit_code` | 선언단위 그대로 전송, 목록 밖·빈 값은 `PCE` (TASK-B-337) |
-  | `country_origin` | string (alpha-3) | N (기본 `KOR`) | `invoice[].country_origin` | **TASK-B-421(#1677)**: ISO 3166-1 alpha-3. 허용 목록 정본은 `src/lib/orders/country-origin.ts`(alpha3↔alpha2·로케일 기본값). 서버 zod·DB CHECK(`^[A-Z]{3}$`)가 형식을 강제하고, 화면은 빈 선택지가 없는 선택 컨트롤이다. SHXK 명세에 형식이 없어 alpha-3 그대로 전송하며, 거절 시 `SHXK_COUNTRY_ORIGIN_FORMAT='alpha2'`로 전환한다(재배포 필요). 품목이 없을 때의 기본 품목에도 `KOR`을 넣는다 |
+  | `country_origin` | string (alpha-3) | N (기본 `KOR`) | `invoice[].country_origin` | **TASK-B-421(#1677)**: ISO 3166-1 alpha-3. 허용 목록 정본은 `src/lib/orders/country-origin.ts`(alpha3↔alpha2·로케일 기본값). 서버 zod·DB CHECK(`^[A-Z]{3}$`)가 형식을 강제하고, 화면은 빈 선택지가 없는 선택 컨트롤이다. **저장·표시는 alpha-3, SHXK 전송은 alpha-2로 변환**한다. 2026-12-05 실호출에서 alpha-3 `KOR`는 `Invalid or missing product origin country code`로 거절되고 alpha-2 `KR`가 수용됨을 확인했다(`SHXK_COUNTRY_ORIGIN_FORMAT='alpha2'`, 코드 상수라 변경 시 재배포 필요). 품목이 없을 때의 기본 품목에도 `KOR`(전송 시 `KR`)을 넣는다 |
 
   - 저장 컬럼: `zen_order_items.currency`(기본 `USD`). 저장값과 전송 코드는 1:1로 맞춘다.
   - 금액 표시: 상세·품목 모달·합계는 통화별 합계를 유지한다(`ItemsTotalSummary.formatCurrencyAmount`). `JPY`는 표준 소수 0자리 서식으로 표시되고, SHXK `invoice_unitcharge` 전송 형식(소수 2자리)은 변경하지 않는다.
