@@ -8,7 +8,7 @@
 | **검증 차원 (231 D1~D9)** | D1 (값 단위·3계층) · D6 (회귀) · D8 (권한) |
 | **범위 밖** | 다른 역할의 권한 · `SHIPPER_FAMILY_ROLES`·정산 소유 판정 · 신규 화면 · 운영 DB 적용(Edward 승인) |
 
-**2026-12-05, Mike** — 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL)의 목표표 경로 집합을 코드 기본값·DB 마이그레이션·프록시(입구)·화면 가드·서버 액션 5곳에 동일하게 적용했다. 거부 경로(`/billing/invoice`·`/finance`·`/settlement`)는 프록시 역할 분기(Q1)로 직접 주소 접근을 막고, 화면 계층 `denyShipperTargetRoute`와 거부 경로 액션 전용 `validateUserAction({ denyShipperTargetRoles: true })` 옵션으로 이중 방어한다. 다른 역할의 동작은 기존 화이트리스트·역할 상수를 그대로 둔다.
+**2026-12-05, Mike** — 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL)의 목표표 경로 집합을 코드 기본값·DB 마이그레이션·프록시(입구)·화면 가드·서버 액션 5곳에 동일하게 적용했다. 거부 경로(`/billing/invoice`·`/finance`·`/settlement`)는 프록시 역할 분기(Q1)로 직접 주소 접근을 막고, 화면 계층 `denyShipperTargetRoute`와 거부 경로 액션 전용 `validateUserAction({ denyShipperTargetRoles: true })` 옵션으로 이중 방어한다. 오더 상세의 청구서 PDF(판정 기준 10)는 액션 안의 **본인 오더 소유 판정**으로 허용 범위를 정하고, 스냅샷 테이블은 RLS·권한 회수로 접근을 통제한다. 다른 역할의 동작은 기존 화이트리스트·역할 상수를 그대로 둔다.
 
 | ID | 테스트 항목 | 기대 결과 | 파일 경로 | 실행 구분 |
 |:--|:--|:--|:--|:--:|
@@ -19,6 +19,8 @@
 | TC-B422-E | 서버 액션 계층 가드 (Q4) | 4역할 권한 오류 · 다른 역할 통과 | 동일 파일 | CI (vitest) |
 | TC-B422-F | 권한 설정 화면 경로 카탈로그 (판정 기준 6) | 목표표 11경로 전부 등재 | 동일 파일 | CI (vitest) |
 | TC-B422-G | 소속 없는 계정 데이터 격리 (판정 기준 9) | 본인 조직 필터 적용 + 빈 결과 | 동일 파일 | CI (vitest) |
+| TC-B422-PDF | 청구서 PDF 범위 (판정 기준 10) | 본인 오더 성공 · 타 화주 오더 거부 · 개인 화주 생성자 일치 · 다른 역할 불변 | `tests/unit/finance/task-b422-generate-invoice-pdf-scope.test.ts` | CI (vitest) |
+| TC-B422-RLS | 스냅샷 테이블 접근 통제 (재검토 1) | RLS 활성 · anon/authenticated 권한 0 · 정책 0 · 롤백 후 잔존 없음 | `tests/integration/task-b422-snapshot-rls.test.ts` | CI (vitest) |
 | TC-417-1 (갱신) | B-417 범위 단언 → 목표표 기준 (Q3 승인) | 허용 집합 포함 · 거부 3경로 부재 | `tests/unit/auth/task-b417-corporate-statement-permissions.test.ts` | CI (vitest) |
 | R-10 (갱신) | `/finance/daily-billing` 화주 역할 | 거부(리다이렉트)로 전환 | `tests/e2e/r10-daily-billing-role-screenshots.spec.ts` | CI 미실행 (수동 E2E) |
 
