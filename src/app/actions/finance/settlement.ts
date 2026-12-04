@@ -5,7 +5,7 @@ import { trError } from '@/lib/i18n/action-error';
 
 import { SettlementEngine, InvoiceGenerator } from '@/lib/finance/settlement';
 import { revalidatePath } from 'next/cache';
-import { validateUserAction, validateAdminAction } from '@/lib/auth/guards';
+import { validateDeniedShipperRouteAction, validateAdminAction } from '@/lib/auth/guards';
 import { FinanceRepository } from '@/lib/repositories';
 import { USER_ROLES } from '@/lib/auth/rbac';
 import { getExchangeRate } from '@/lib/finance/exchange-rate';
@@ -13,7 +13,7 @@ import { getKstToday } from '@/lib/utils/date-kst';
 import { sendInvoiceFinalizedEmail } from '@/lib/notifications/email';
 
 export async function generateInvoicesForOrder(orderId: string) {
-  const { supabase, profile } = await validateUserAction();
+  const { supabase, profile } = await validateDeniedShipperRouteAction();
   if (!profile) throw new Error(await trError('profile_not_found'));
 
   const adminRoles = [USER_ROLES.ADMIN, USER_ROLES.MANAGER, USER_ROLES.ZENITH_SUPER_ADMIN] as string[];
@@ -158,7 +158,7 @@ export async function finalizeInvoice(
   reason?: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { supabase, profile, user } = await validateUserAction();
+    const { supabase, profile, user } = await validateDeniedShipperRouteAction();
     if (!profile) return { success: false, error: await trError('profile_not_found') };
 
     const invoice = await lookupInvoice(supabase, invoiceId);
@@ -231,7 +231,7 @@ export async function updatePaymentStatus(
   amount: number,
   paymentMethod: string = 'BANK_TRANSFER'
 ) {
-  const { supabase, profile, user } = await validateUserAction();
+  const { supabase, profile, user } = await validateDeniedShipperRouteAction();
   if (!profile) throw new Error(await trError('profile_not_found'));
 
   const adminRoles = [USER_ROLES.ADMIN, USER_ROLES.MANAGER, USER_ROLES.ZENITH_SUPER_ADMIN] as string[];
@@ -301,7 +301,7 @@ export async function updatePaymentStatus(
 
 export async function calculateSettlementAction(orderId: string) {
   logger.info(`[Action] calculateSettlementAction started for order: ${orderId}`);
-  const { supabase, profile } = await validateUserAction();
+  const { supabase, profile } = await validateDeniedShipperRouteAction();
   if (!profile) throw new Error(await trError('profile_not_found'));
 
   const adminRoles = [USER_ROLES.ADMIN, USER_ROLES.MANAGER, USER_ROLES.ZENITH_SUPER_ADMIN] as string[];
@@ -360,7 +360,7 @@ export async function calculateSettlementAction(orderId: string) {
 }
 
 export async function getSettlementOverview() {
-  const { supabase, profile } = await validateUserAction();
+  const { supabase, profile } = await validateDeniedShipperRouteAction();
   if (!profile) throw new Error(await trError('profile_not_found'));
   const financeRepo = new FinanceRepository(supabase);
 
@@ -385,7 +385,7 @@ export async function getSettlementOverview() {
 }
 
 export async function getWeeklyRevenueChart() {
-  const { supabase, profile } = await validateUserAction();
+  const { supabase, profile } = await validateDeniedShipperRouteAction();
   if (!profile) throw new Error(await trError('profile_not_found'));
   const financeRepo = new FinanceRepository(supabase);
 
@@ -497,7 +497,7 @@ export async function addManualOrderCost(
   currency: string,
 ) {
   logger.info(`[addManualOrderCost] orderId=${orderId}, costName=${costName}, amount=${amount}, currency=${currency}`);
-  const { supabase, profile } = await validateUserAction();
+  const { supabase, profile } = await validateDeniedShipperRouteAction();
   if (!profile) throw new Error(await trError('profile_not_found'));
 
   if (!costName.trim()) { logger.warn('[addManualOrderCost] cost name missing'); throw new Error(await trError('cost_name_required')); }
@@ -574,7 +574,7 @@ export async function rejectInvoice(
   invoiceId: string
 ): Promise<{ success: boolean; newInvoiceId?: string; error?: string }> {
   try {
-    const { supabase, profile, user } = await validateUserAction();
+    const { supabase, profile, user } = await validateDeniedShipperRouteAction();
     if (!profile) return { success: false, error: await trError('profile_not_found') };
 
     const { data: invoice, error: invErr } = await supabase
@@ -637,7 +637,7 @@ export async function rejectInvoice(
 }
 
 export async function getOrganizations() {
-  const { supabase } = await validateUserAction();
+  const { supabase } = await validateDeniedShipperRouteAction();
   const { data, error } = await supabase
     .from('zen_organizations')
     .select('id, name')

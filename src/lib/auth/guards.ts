@@ -1,7 +1,7 @@
 import { logger } from '@/lib/logger';
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
-import { checkPermission, USER_ROLES } from "./rbac";
+import { checkPermission, USER_ROLES, isShipperPathTargetRole } from "./rbac";
 import { withRequestContext } from "@/lib/logging/request-context.server";
 export { checkPermission };
 
@@ -143,5 +143,31 @@ export async function validateUserAction() {
 
     return { user, profile, supabase };
   });
+}
+
+/**
+ * TASK-B-422 (Issue #1679, Q4): 거부 경로 하위 페이지에서 화주 4역할을 차단하는 화면 계층 가드.
+ * 프록시(입구)에 이어지는 이중 방어이며, 해당 역할이면 허용 루트로 리다이렉트한다(redirect는 throw).
+ * 다른 역할은 false를 반환하므로 기존 동작에 영향이 없다. 호출부는 `if (denyShipperTargetRoute(profile)) return;`
+ * 형태로 즉시 반환한다.
+ */
+export function denyShipperTargetRoute(profile: { role?: string | null } | null | undefined): boolean {
+  if (!isShipperPathTargetRole(profile?.role)) return false;
+  redirect('/');
+  return true;
+}
+
+/**
+ * TASK-B-422 (Issue #1679, Q4): 거부 경로 하위 서버 액션 전용 가드.
+ * `validateUserAction`(인증+프로필)에 화주 4역할 거부를 더한다 — 허용 화면이 쓰는 액션에는
+ * 쓰지 않는다(허용 경로 액션은 기존 역할 판정을 그대로 쓴다).
+ */
+export async function validateDeniedShipperRouteAction() {
+  const ctx = await validateUserAction();
+  if (isShipperPathTargetRole(ctx.profile?.role)) {
+    logger.error(`[AUTH_DENIED] TASK-B-422 denied-route action blocked (role=${ctx.profile?.role})`);
+    throw new Error('Unauthorized access');
+  }
+  return ctx;
 }
 

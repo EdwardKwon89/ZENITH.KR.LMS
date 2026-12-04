@@ -1,6 +1,6 @@
 'use server';
 
-import { validateUserAction } from '@/lib/auth/guards';
+import { validateDeniedShipperRouteAction } from '@/lib/auth/guards';
 import { USER_ROLES } from '@/lib/auth/rbac';
 import { logger } from '@/lib/logger';
 
@@ -35,7 +35,7 @@ export interface SubAgencyProfitRow {
  * 단건 오더의 매출, 매입, 마진 정보 조회 (기존 데이터 읽기 전용)
  */
 export async function getOrderRevenueCost(orderId: string) {
-  const { supabase, profile } = await validateUserAction();
+  const { supabase, profile } = await validateDeniedShipperRouteAction();
   if (!profile) throw new Error('User profile not found');
 
   const { data: order, error } = await supabase
@@ -133,7 +133,7 @@ export async function getOrderRevenueCostList(filters?: {
   agencyOrgId?: string;
   orderNo?: string;
 }) {
-  const { supabase, profile } = await validateUserAction();
+  const { supabase, profile } = await validateDeniedShipperRouteAction();
   if (!profile) throw new Error('User profile not found');
 
   const isAdminOrManager = (
@@ -302,7 +302,7 @@ export async function getSubAgencyProfitSummary(filters?: {
   dateTo?: string;
   masterAgencyOrgId?: string;
 }) {
-  const { supabase, profile } = await validateUserAction();
+  const { supabase, profile } = await validateDeniedShipperRouteAction();
   if (!profile) throw new Error('User profile not found');
 
   const isAllowed = (

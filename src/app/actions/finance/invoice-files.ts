@@ -1,12 +1,12 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { validateUserAction } from '@/lib/auth/guards'
+import { validateDeniedShipperRouteAction } from '@/lib/auth/guards'
 import { generateInvoicePdfBuffer, type InvoicePdfData } from '@/lib/finance/pdf'
 import { logger } from '@/lib/logger'
 
 export async function generateInvoicePdf(orderId: string): Promise<{ fileUrl: string; fileName: string }> {
-  const { supabase, profile } = await validateUserAction()
+  const { supabase, profile } = await validateDeniedShipperRouteAction()
   if (!profile) throw new Error('인증 정보가 없습니다.')
 
   const { data: orderCost, error: costError } = await supabase

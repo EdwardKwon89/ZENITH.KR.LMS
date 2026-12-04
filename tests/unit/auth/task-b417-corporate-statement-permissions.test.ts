@@ -34,12 +34,17 @@ describe('TC-417-1: 화주 청구서 화면 이용 역할 — 코드 기본값 (
     expect(STATEMENT_ROUTES.shipper.permission).not.toBe('/shipper');
   });
 
-  it('STATIC_PERMISSIONS[CORPORATE]에 /shipper/statements가 있고 다른 /shipper 화면 경로는 없다 (목표 5·6)', () => {
+  it('STATIC_PERMISSIONS[CORPORATE]는 목표표의 화주 허용 집합을 가진다 (TASK-B-422가 범위 결정을 대체 — #1679 Q3 승인)', () => {
     const paths = STATIC_PERMISSIONS[USER_ROLES.CORPORATE];
+    // 목표표 허용 — /shipper(전체)·/ups-rates·기본 6경로
+    expect(paths).toContain('/shipper');
+    expect(paths).toContain('/ups-rates');
     expect(paths).toContain('/shipper/statements');
-    // 다른 /shipper 화면은 추가하지 않는다 — 전수 단언
-    const shipperPaths = paths.filter((p) => p.startsWith('/shipper'));
-    expect(shipperPaths).toEqual(['/shipper/statements']);
+    expect(paths).toContain('/orders');
+    // 목표표 거부 — /billing/invoice·/finance·/settlement는 집합에 없어야 한다
+    expect(paths).not.toContain('/billing/invoice');
+    expect(paths).not.toContain('/finance');
+    expect(paths).not.toContain('/settlement');
   });
 
   it('DB 경로 계약 모사: CORPORATE는 청구서 경로만 허용, ups-rates·invoices는 거부 (목표 5)', () => {
