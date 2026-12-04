@@ -315,32 +315,47 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   const clearShipperInfoFields = useCallback(() => {
     SHIPPER_INFO_FIELDS.forEach((f) => setValue(f, ''));
   }, [setValue]);
-  // "내 정보 사용" 재전환 시 affiliation 파생값으로 복원 (loadAffiliation else-branch와 동일 값)
-  const restoreAutoShipperInfo = useCallback(() => {
+  // TASK-B-401 (Issue #1573, IMP-220) 안 1: "내 정보 사용"으로 복원할 affiliation 파생값 맵.
+  // - 파생값이 비어 있지 않은 필드만 덮어쓴다 (빈 파생값 → 기존 입력 유지, 저장값 빈 값 소실 방지)
+  // - affiliation 미로드(신규 등록 초기·수정 모드 로드 전/실패) 시에도 기존과 동일하게
+  //   shippers 목록 기반 autoShipperName은 채운다 (신규 등록 흐름 불변)
+  const buildAutoShipperValues = useCallback((): Record<string, string> => {
+    const values: Record<string, string> = {};
+    const put = (field: string, value: string | null | undefined) => {
+      if (value) values[field] = value;
+    };
     if (affiliation?.isIndividual) {
-      setValue('shipper_name', affiliation.userName || '');
-      setValue('shipper_contact_name', affiliation.userName || '');
-      setValue('shipper_contact_email', affiliation.userEmail || '');
-      setValue('shipper_contact_phone', stripNonDigits((affiliation as any)?.userPhone || ''));
+      put('shipper_name', affiliation.userName);
+      put('shipper_contact_name', affiliation.userName);
+      put('shipper_contact_email', affiliation.userEmail);
+      put('shipper_contact_phone', stripNonDigits((affiliation as any)?.userPhone || ''));
     } else {
       const matchedShipper = shippers.find((s: any) => s.id === affiliation?.orgId);
-      setValue('shipper_name', autoShipperName);
-      setValue('shipper_contact_name', affiliation?.userName || '');
-      setValue('shipper_contact_email', affiliation?.userEmail || '');
-      setValue('shipper_contact_phone', stripNonDigits((affiliation as any)?.userPhone || ''));
-      setValue('shipper_address', matchedShipper?.address || affiliation?.orgAddress || '');
-      setValue('shipper_biz_no', matchedShipper?.biz_no || affiliation?.orgBizNo || '');
-      setValue('shipper_country_code', affiliation?.orgCountryCode || 'KR');
-      setValue('shipper_state_province', affiliation?.orgStateProvince || '');
-      setValue('shipper_city', affiliation?.orgCity || '');
-      setValue('shipper_address_detail', affiliation?.orgAddressDetail || '');
-      setValue('shipper_zipcode', affiliation?.orgZipcode || '');
+      put('shipper_name', autoShipperName);
+      put('shipper_contact_name', affiliation?.userName);
+      put('shipper_contact_email', affiliation?.userEmail);
+      put('shipper_contact_phone', stripNonDigits((affiliation as any)?.userPhone || ''));
+      put('shipper_address', matchedShipper?.address || affiliation?.orgAddress);
+      put('shipper_biz_no', matchedShipper?.biz_no || affiliation?.orgBizNo);
+      put('shipper_country_code', affiliation ? (affiliation.orgCountryCode || 'KR') : undefined);
+      put('shipper_state_province', affiliation?.orgStateProvince);
+      put('shipper_city', affiliation?.orgCity);
+      put('shipper_address_detail', affiliation?.orgAddressDetail);
+      put('shipper_zipcode', affiliation?.orgZipcode);
     }
+    return values;
+  }, [affiliation, shippers, autoShipperName]);
+
+  // "내 정보 사용" 재전환 시 affiliation 파생값 복원 (loadAffiliation else-branch와 동일 값,
+  // 단 빈 파생값은 기존 입력을 덮어쓰지 않는다 — TASK-B-401 안 1)
+  const restoreAutoShipperInfo = useCallback(() => {
+    const values = buildAutoShipperValues();
+    Object.entries(values).forEach(([field, value]) => setValue(field as any, value));
     setValue('shipper_address_english', '');
     setValue('shipper_address_detail_english', '');
     // TASK-B-399 PR2: auto 전환 시 회사명 클리어 → 서버가 NULL 저장(모드 추론 auto).
     setValue('shipper_company', '');
-  }, [affiliation, shippers, autoShipperName, setValue]);
+  }, [buildAutoShipperValues, setValue]);
 
   // "수기입력" 클릭 — 화주 정보 전체 필드 초기화 + 활성화 (TASK-B-296 ②)
   const handleShipperManualClick = useCallback(() => {
@@ -350,11 +365,17 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   }, [clearShipperInfoFields]);
 
   // "내 정보 사용" 클릭 — affiliation 파생값 복원 + 비활성화
+  // TASK-B-401 (Issue #1573) 안 1: 수정 모드에서 복원할 파생값이 하나도 없으면 전환을 막아
+  // 저장된 화주 정보가 빈 값으로 덮어써지는 것을 차단한다 (신규 등록은 기존 동작 유지).
   const handleShipperAutoClick = useCallback(() => {
+    if (orderId && Object.keys(buildAutoShipperValues()).length === 0) {
+      toast.info('복원할 내 정보가 없습니다. 기존 입력을 유지합니다.');
+      return;
+    }
     setShipperToggled(true);
     setShipperNameMode('auto');
     restoreAutoShipperInfo();
-  }, [restoreAutoShipperInfo]);
+  }, [orderId, buildAutoShipperValues, restoreAutoShipperInfo]);
 
   // TASK-B-284 (Issue #1070): WAREHOUSED+UPS 부분 수정 — 잠긴 필드 헬퍼
   const lockTransportMode = !!editScope?.lockTransportMode;
@@ -472,14 +493,15 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   }, [addressBookDisplayName, watch]);
 
   useEffect(() => {
-    // TASK-B-287 (Issue #1078 / DEF-B-058): 수정(edit) 모드에서는 신규등록용 화주정보 자동완성 스킵 —
-    //   edit/page.tsx가 getOrderDetails()로 불러온 오더의 원래 저장값을 로그인 계정 소속 정보로
-    //   덮어쓰면 안 됨 (로그인 계정이 실제 화주와 다르면 고객 데이터 오염)
-    if (orderId) return;
+    // TASK-B-401 (Issue #1573, 안 A): 수정 모드에서도 affiliation은 로드한다 —
+    //   배지 표시·autoShipperName 계산(모드 판정)·"내 정보 사용" 전환 시 복원에만 사용한다.
     async function loadAffiliation() {
       try {
         const data = await getCurrentUserAffiliation();
         setAffiliation(data);
+        // TASK-B-287 (Issue #1078 / DEF-B-058) 가드: 폼 값 자동완성(setValue)은 신규 등록에서만 —
+        //   수정 모드에서는 저장값을 로그인 계정 소속 정보로 덮어쓰지 않는다 (읽기 전용 로드).
+        if (orderId) return;
         if (data.isIndividual) {
           setValue('order_type', 'B2C_ECOM');
           setValue('shipper_id', data.dummyIndividualId);
@@ -518,7 +540,16 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
       // 수기 모드로 열어 값을 보존한다. 회사명이 NULL인 기존 오더는 ⓐ 확정에 따라
       // 화주명이 다르면 수기 모드로 열리고 필수 컨트롤이 비어 저장이 차단된다.
       const savedCompany = (externalDefaults as any)?.shipper_company;
-      if ((saved && saved !== autoShipperName) || !!savedCompany) {
+      // 저장된 회사명은 affiliation 로드 없이도 확정이므로 로드 완료를 기다리지 않고 즉시 수기 모드.
+      if (savedCompany) {
+        setShipperNameMode('manual');
+        return;
+      }
+      // TASK-B-401 (Issue #1573, 안 A): 조직 정보(affiliation) 로드 완료 전에는 모드를 판정하지 않는다 —
+      //   autoShipperName이 빈 값인 상태에서 저장값과 비교하면 항상 불일치해
+      //   자동 모드 오인(수기입력으로 열림)이 발생한다.
+      if (isLoadingAffiliation) return;
+      if (saved && saved !== autoShipperName) {
         setShipperNameMode('manual');
       }
       return;
@@ -527,7 +558,7 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
       restoreAutoShipperInfo();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderId, shipperNameMode, autoShipperName, restoreAutoShipperInfo]);
+  }, [orderId, isLoadingAffiliation, shipperNameMode, autoShipperName, restoreAutoShipperInfo]);
 
   const { fields: packageFields, append: appendPackage, remove: removePackage } = useFieldArray({
     control,
@@ -1146,7 +1177,15 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
                         <div className="flex justify-between items-center mb-1">
                           <label className="text-[10px] font-bold text-slate-500">{t('shipper_label')} <span className="text-rose-500">*</span></label>
                           <ZenBadge variant={affiliation?.isIndividual ? "info" : "success"} className="text-[9px] py-0 px-1">
-                            {affiliation ? (affiliation.isIndividual ? "개인 화주" : (affiliation.orgName || "법인 화주")) : "Checking..."}
+                            {affiliation
+                              ? (affiliation.isIndividual ? "개인 화주" : (affiliation.orgName || "법인 화주"))
+                              : (isLoadingAffiliation
+                                ? "Checking..."
+                                // TASK-B-401 (Issue #1573) 목표 3: affiliation 로드 실패·값 없음 시에도
+                                // Checking... 대신 저장값 기반으로 표시해 잔존을 해소한다.
+                                : ((externalDefaults as any)?.shipper_company
+                                  || (externalDefaults as any)?.shipper_name
+                                  || "화주 정보 없음"))}
                           </ZenBadge>
                         </div>
 
