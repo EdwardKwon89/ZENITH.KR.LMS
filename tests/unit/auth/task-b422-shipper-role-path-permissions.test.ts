@@ -39,7 +39,7 @@ vi.mock('server-only', () => ({}));
 
 import { checkPermission, STATIC_PERMISSIONS, ALL_RESOURCE_PATHS, USER_ROLES } from '@/lib/auth/rbac';
 import { authGuard } from '@/lib/auth/proxy';
-import { denyShipperTargetRoute, validateDeniedShipperRouteAction } from '@/lib/auth/guards';
+import { denyShipperTargetRoute, validateUserAction } from '@/lib/auth/guards';
 import { STATEMENT_ROUTES } from '@/components/finance/statements/page-helpers';
 
 const TARGET_ROLES = [
@@ -203,7 +203,7 @@ describe('TC-B422-D: 화면 계층 — denyShipperTargetRoute (Q4)', () => {
   });
 });
 
-describe('TC-B422-E: 서버 액션 계층 — validateDeniedShipperRouteAction (Q4)', () => {
+describe('TC-B422-E: 서버 액션 계층 — validateUserAction({ denyShipperTargetRoles }) (Q4)', () => {
   function mockSession(role: string | null) {
     h.createClient.mockResolvedValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'u-1', email: 'x@x.kr' } }, error: null }) },
@@ -216,13 +216,19 @@ describe('TC-B422-E: 서버 액션 계층 — validateDeniedShipperRouteAction (
 
   it.each(TARGET_ROLES)('%s: 거부 경로 액션 호출 시 권한 오류로 거부된다', async (role) => {
     mockSession(role);
-    await expect(validateDeniedShipperRouteAction()).rejects.toThrow('Unauthorized access');
+    await expect(validateUserAction({ denyShipperTargetRoles: true })).rejects.toThrow('Unauthorized access');
   });
 
   it('TC-B422-E-01: 다른 역할은 기존대로 통과한다', async () => {
     mockSession(USER_ROLES.AGENCY);
-    const ctx = await validateDeniedShipperRouteAction();
+    const ctx = await validateUserAction({ denyShipperTargetRoles: true });
     expect(ctx.profile.role).toBe(USER_ROLES.AGENCY);
+  });
+
+  it('TC-B422-E-02: 옵션을 주지 않는 기존 호출(허용 경로 액션)은 화주 역할도 통과한다', async () => {
+    mockSession(USER_ROLES.CORPORATE);
+    const ctx = await validateUserAction();
+    expect(ctx.profile.role).toBe(USER_ROLES.CORPORATE);
   });
 });
 

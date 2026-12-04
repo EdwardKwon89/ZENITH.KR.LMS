@@ -117,8 +117,12 @@ export async function validateAdminAction() {
 
 /**
  * 일반 사용자 세션을 검증하는 서버 액션용 가드입니다.
+ *
+ * TASK-B-422 (Issue #1679, Q4): `options.denyShipperTargetRoles`를 주면 화주 4역할을
+ * 거부 경로 하위 액션에서 거부한다(권한 오류 throw). 옵션을 주지 않는 기존 호출은
+ * 동작이 그대로다 — 허용 화면의 액션은 이 옵션을 쓰지 않는다.
  */
-export async function validateUserAction() {
+export async function validateUserAction(options?: { denyShipperTargetRoles?: boolean }) {
   return withRequestContext(async () => {
     logger.info("[DEBUG] validateUserAction START");
     const supabase = await createClient();
@@ -141,6 +145,12 @@ export async function validateUserAction() {
 
     if (!profile) throw new Error("Profile not found");
 
+    // TASK-B-422 (Issue #1679, Q4): 거부 경로 하위 액션에서 화주 4역할 거부
+    if (options?.denyShipperTargetRoles && isShipperPathTargetRole((profile as any).role)) {
+      logger.error(`[AUTH_DENIED] TASK-B-422 denied-route action blocked (role=${(profile as any).role})`);
+      throw new Error('Unauthorized access');
+    }
+
     return { user, profile, supabase };
   });
 }
@@ -155,19 +165,5 @@ export function denyShipperTargetRoute(profile: { role?: string | null } | null 
   if (!isShipperPathTargetRole(profile?.role)) return false;
   redirect('/');
   return true;
-}
-
-/**
- * TASK-B-422 (Issue #1679, Q4): 거부 경로 하위 서버 액션 전용 가드.
- * `validateUserAction`(인증+프로필)에 화주 4역할 거부를 더한다 — 허용 화면이 쓰는 액션에는
- * 쓰지 않는다(허용 경로 액션은 기존 역할 판정을 그대로 쓴다).
- */
-export async function validateDeniedShipperRouteAction() {
-  const ctx = await validateUserAction();
-  if (isShipperPathTargetRole(ctx.profile?.role)) {
-    logger.error(`[AUTH_DENIED] TASK-B-422 denied-route action blocked (role=${ctx.profile?.role})`);
-    throw new Error('Unauthorized access');
-  }
-  return ctx;
 }
 

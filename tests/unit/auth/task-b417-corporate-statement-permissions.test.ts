@@ -37,9 +37,9 @@ describe('TC-417-1: 화주 청구서 화면 이용 역할 — 코드 기본값 (
   it('STATIC_PERMISSIONS[CORPORATE]는 목표표의 화주 허용 집합을 가진다 (TASK-B-422가 범위 결정을 대체 — #1679 Q3 승인)', () => {
     const paths = STATIC_PERMISSIONS[USER_ROLES.CORPORATE];
     // 목표표 허용 — /shipper(전체)·/ups-rates·기본 6경로
+    // (/shipper/statements는 /shipper 광역 접두사로커버된다 — 집합에는 포함되지 않는다)
     expect(paths).toContain('/shipper');
     expect(paths).toContain('/ups-rates');
-    expect(paths).toContain('/shipper/statements');
     expect(paths).toContain('/orders');
     // 목표표 거부 — /billing/invoice·/finance·/settlement는 집합에 없어야 한다
     expect(paths).not.toContain('/billing/invoice');

@@ -4,7 +4,7 @@ import { logger } from '@/lib/logger';
 
 import { InvoiceGenerator } from '@/lib/finance/settlement';
 import { revalidatePath } from 'next/cache';
-import { validateDeniedShipperRouteAction, validateAdminAction } from '@/lib/auth/guards';
+import { validateUserAction, validateAdminAction } from '@/lib/auth/guards';
 import { FinanceRepository } from '@/lib/repositories';
 import { escapeHtml } from '@/lib/utils/escape-html';
 import { getNumericParam } from "@/lib/params/service";
@@ -107,7 +107,7 @@ export async function issueInvoicePdf(invoiceId: string) {
 }
 
 export async function getInvoicePdfHistory(invoiceId: string) {
-  const { supabase } = await validateDeniedShipperRouteAction();
+  const { supabase } = await validateUserAction({ denyShipperTargetRoles: true });
   const financeRepo = new FinanceRepository(supabase);
 
   const { data, error } = await financeRepo.findPdfHistory(invoiceId);
@@ -280,7 +280,7 @@ export async function sendTaxInvoiceEmail(taxInvoiceId: string, recipientEmail: 
 }
 
 export async function getTaxInvoiceHistory(invoiceId: string) {
-  const { supabase } = await validateDeniedShipperRouteAction();
+  const { supabase } = await validateUserAction({ denyShipperTargetRoles: true });
   const financeRepo = new FinanceRepository(supabase);
 
   const { data, error } = await financeRepo.findTaxInvoicesByInvoiceId(invoiceId);
@@ -294,7 +294,7 @@ export async function getTaxInvoiceHistory(invoiceId: string) {
 }
 
 export async function getOrderDocumentData(orderNo: string) {
-  const { supabase } = await validateDeniedShipperRouteAction();
+  const { supabase } = await validateUserAction({ denyShipperTargetRoles: true });
 
   const { data: order, error: orderError } = await supabase
     .from('zen_orders')
