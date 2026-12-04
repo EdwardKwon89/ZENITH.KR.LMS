@@ -165,8 +165,9 @@ describe('TASK-B-296: 화주 정보 UI 단순화 (Issue #1102)', () => {
     await waitFor(() => expect(nameInput).toBeTruthy());
 
     // 저장값이 조직명과 다르므로 manual 시작 — 초기화 없이 저장값 유지
+    // TASK-B-401 (Issue #1573) 이후: 수정 모드는 affiliation 로드 완료 후 모드를 판정하므로 대기한다.
+    await waitFor(() => expect(nameInput.disabled).toBe(false));
     expect(nameInput.value).toBe('Saved Custom Shipper');
-    expect(nameInput.disabled).toBe(false);
     expect(contactInput.value).toBe('Saved Contact'); // contact도 저장값 보존 (초기화 안 됨)
   });
 
