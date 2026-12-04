@@ -199,4 +199,59 @@ describe('TASK-B-401: 수정 모드 화주명 자동 모드 오인·전환 시 �
     await waitFor(() => expect(screen.queryByText('Checking...')).toBeNull());
     expect(screen.getAllByText(ORG_NAME).length).toBeGreaterThan(0);
   });
+
+  it('TC-B401-04 (코드 의견 2): 관리자·대리점이 다른 화주 오더를 수정하며 "내 정보 사용" 전환 — 빈 값 덮어쓰기 0건 + 빈 파생값 필드는 저장값 유지', async () => {
+    const CUSTOMER_ORG = '39900000-0000-4000-8000-000000000041';
+    // 로그인 계정은 관리자/대리점(다른 소속), 오더의 화주는 고객 조직.
+    // 소속의 주소·사업자번호 등은 비어 있고(빈 파생값), 화주명·담당자만 채워져 있다.
+    h.mockGetCurrentUserAffiliation.mockResolvedValue(affiliationFull({
+      orgId: '77777777-7777-4777-8777-777777777777',
+      orgName: 'Admin Agency Co',
+      userName: 'Admin Kim',
+      userEmail: 'admin@fixture.invalid',
+      userPhone: '010-7777-7777',
+      orgAddress: null, orgBizNo: null, orgAddressStreet: null,
+      orgAddressDetail: null, orgCity: null, orgStateProvince: null, orgZipcode: null,
+    }));
+
+    const { container } = renderForm(
+      {
+        orderId: 'order-other-shipper',
+        defaultValues: defaults({
+          shipper_id: CUSTOMER_ORG,
+          shipper_name: 'Customer Saved Shipper',
+          shipper_contact_name: 'Customer Contact',
+          shipper_contact_email: 'customer@fixture.invalid',
+          shipper_biz_no: '123-45-67890',
+        }),
+      },
+      [{ id: CUSTOMER_ORG, name: 'Customer Saved Shipper' }],
+    );
+
+    const nameInput = container.querySelector('input[name="shipper_name"]') as HTMLInputElement;
+    const contactInput = container.querySelector('input[name="shipper_contact_name"]') as HTMLInputElement;
+    const bizInput = container.querySelector('input[name="shipper_biz_no"]') as HTMLInputElement;
+
+    // 초기: 로그인 소속명('Admin Agency Co')과 저장 화주명이 다르므로 manual로 열리고 저장값 유지
+    await waitFor(() => expect(nameInput.disabled).toBe(false));
+    expect(nameInput.value).toBe('Customer Saved Shipper');
+    expect(contactInput.value).toBe('Customer Contact');
+    expect(bizInput.value).toBe('123-45-67890');
+
+    clickToggle(container, '내 정보 사용');
+
+    // 파생값이 비어 있지 않은 필드는 버튼 의미대로 로그인 소속 값으로 바뀐다(의도된 교체)
+    await waitFor(() => expect(nameInput.value).toBe('Admin Agency Co'));
+    expect(contactInput.value).toBe('Admin Kim');
+
+    // 파생값이 비어 있는 필드(소속 사업자번호 없음)는 저장값이 그대로 유지된다 — 빈 값 덮어쓰기 0건
+    expect(bizInput.value).toBe('123-45-67890');
+
+    // 어떤 화주 정보 값도 빈 값이 되지 않는다 (본문 목표 2: 저장값이 빈 값으로 덮이지 않음)
+    expect(nameInput.value.trim().length).toBeGreaterThan(0);
+    expect(contactInput.value.trim().length).toBeGreaterThan(0);
+    const emailInput = container.querySelector('input[name="shipper_contact_email"]') as HTMLInputElement;
+    expect(emailInput.value.trim().length).toBeGreaterThan(0);
+    expect(bizInput.value.trim().length).toBeGreaterThan(0);
+  });
 });

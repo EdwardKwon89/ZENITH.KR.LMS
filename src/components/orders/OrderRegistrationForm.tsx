@@ -369,13 +369,13 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   // 저장된 화주 정보가 빈 값으로 덮어써지는 것을 차단한다 (신규 등록은 기존 동작 유지).
   const handleShipperAutoClick = useCallback(() => {
     if (orderId && Object.keys(buildAutoShipperValues()).length === 0) {
-      toast.info('복원할 내 정보가 없습니다. 기존 입력을 유지합니다.');
+      toast.info(t('shipper_auto_restore_none'));
       return;
     }
     setShipperToggled(true);
     setShipperNameMode('auto');
     restoreAutoShipperInfo();
-  }, [orderId, buildAutoShipperValues, restoreAutoShipperInfo]);
+  }, [orderId, buildAutoShipperValues, restoreAutoShipperInfo, t]);
 
   // TASK-B-284 (Issue #1070): WAREHOUSED+UPS 부분 수정 — 잠긴 필드 헬퍼
   const lockTransportMode = !!editScope?.lockTransportMode;
@@ -1185,7 +1185,7 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
                                 // Checking... 대신 저장값 기반으로 표시해 잔존을 해소한다.
                                 : ((externalDefaults as any)?.shipper_company
                                   || (externalDefaults as any)?.shipper_name
-                                  || "화주 정보 없음"))}
+                                  || t('shipper_badge_no_info')))}
                           </ZenBadge>
                         </div>
 

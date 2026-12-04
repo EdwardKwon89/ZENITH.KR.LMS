@@ -383,6 +383,8 @@
   "Orders": {
     "shipper_company": "发件人公司名称",
     "shipper_company_required": "发件人公司名称为必填项。",
+    "shipper_auto_restore_none": "没有可恢复的个人信息，将保留当前输入。",
+    "shipper_badge_no_info": "无发货人信息",
     "ups_invoice": {
       "download_button": "下载发票PDF",
       "title": "简易发票",
