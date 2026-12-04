@@ -3,6 +3,24 @@ import { Country, State } from 'country-state-city';
 import { stripNonDigits } from '@/lib/validation/shxk-limits';
 import { isShxkDeclareUnit } from '@/lib/shxk/declare-units';
 import { DEFAULT_ITEM_CURRENCY, toShxkInvoiceCurrencyCode } from '@/lib/orders/item-currency';
+import { DEFAULT_COUNTRY_ORIGIN, normalizeCountryOrigin, toAlpha2 } from '@/lib/orders/country-origin';
+
+/**
+ * TASK-B-421 (Issue #1677): SHXK `invoice[].country_origin` 전송 형식.
+ * - 명세에 형식이 없고 길이만 문자열 50이라 alpha-3 수용 여부는 미확인이다.
+ * - 저장·화면은 alpha-3 고정. 실호출에서 거절되면 이 값만 'alpha2'로 바꿔 재배포한다
+ *   (런타임 설정이 아니므로 재배포가 필요하다 — JSJung 확정 2026-12-04).
+ */
+export const SHXK_COUNTRY_ORIGIN_FORMAT: 'alpha3' | 'alpha2' = 'alpha3';
+
+/** 저장값(alpha-3)을 SHXK 전송 형식으로 바꾼다. 값이 없으면 기본 KOR. */
+export function toShxkCountryOrigin(value: unknown): string {
+  const alpha3 = normalizeCountryOrigin(value) ?? DEFAULT_COUNTRY_ORIGIN;
+  if (SHXK_COUNTRY_ORIGIN_FORMAT === 'alpha2') {
+    return toAlpha2(alpha3) ?? alpha3;
+  }
+  return alpha3;
+}
 
 // TASK-B-307 (Issue #1137): state/country 원시코드→이름 변환 유틸
 export function resolveRegionName(stateCode: string, countryCode: string): string {
@@ -51,10 +69,12 @@ export function buildInvoiceFromItems(packages: Record<string, unknown>[]): Reco
         unit_code:         resolveShxkUnitCode(item.item_packing_unit as string),
         ...(item.sku_code ? { sku: item.sku_code } : {}),
         ...(item.hs_code ? { hs_code: item.hs_code } : {}),
+        // TASK-B-421: 원산지(기본 KOR). 품목이 없을 때의 기본 품목에도 포함한다.
+        country_origin: toShxkCountryOrigin(item.country_origin),
       });
     }
   }
-  return items.length > 0 ? items : [{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', invoice_currencycode: DEFAULT_ITEM_CURRENCY, unit_code: 'PCE' }];
+  return items.length > 0 ? items : [{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', invoice_currencycode: DEFAULT_ITEM_CURRENCY, unit_code: 'PCE', country_origin: toShxkCountryOrigin(null) }];
 }
 
 // TASK-B-337 (Issue #1251 v2): 변환 없이 SHXK 정본 목록의 코드를 그대로 전송한다.

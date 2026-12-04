@@ -7,6 +7,8 @@ import React from 'react';
 // 실제 컴포넌트를 RTL로 렌더링해 토글 동작·shipper_name 입력값 반영을 검증한다.
 
 vi.mock('next-intl', () => ({
+  // TASK-B-421: 폼이 화면 언어를 읽으므로 useLocale 목을 추가한다.
+  useLocale: () => 'ko',
   useTranslations: () => (key: string) => {
     const map: Record<string, string> = { shipper_label: 'Shipper', submit: 'Submit' };
     return map[key] ?? key;

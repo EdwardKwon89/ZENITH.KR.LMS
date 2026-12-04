@@ -138,6 +138,9 @@ export function buildOrderEditDefaults(order: OrderEditDefaultsInput): Record<st
         currency: item.currency ?? 'USD',
         hs_code: item.hs_code ?? '',
         item_packing_unit: item.item_packing_unit ?? 'PCE',
+        // TASK-B-421: 수정 화면은 **저장값을 유지**한다(화면 언어 기본값으로 덮지 않음).
+        // 저장값이 없는 구 데이터만 KOR 폴백.
+        country_origin: item.country_origin ?? 'KOR',
       })),
     })),
   };

@@ -9,7 +9,7 @@ import React from 'react';
 
 const h = vi.hoisted(() => ({ mockFetch: vi.fn() }));
 
-vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
+vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key, useLocale: () => 'ko' }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, Toaster: () => null }));
 vi.mock('framer-motion', () => ({ motion: { div: ({ children, ...p }: any) => <div>{children}</div> }, AnimatePresence: ({ children }: any) => <>{children}</> }));

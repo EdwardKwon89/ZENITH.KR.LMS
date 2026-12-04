@@ -9,6 +9,8 @@ interface PackageItem {
   id?: string;
   item_name: string;
   hs_code?: string | null;
+  // TASK-B-421: 원산지(alpha-3)
+  country_origin?: string | null;
   quantity: number;
   unit_price?: number | null;
   currency?: string | null;
@@ -111,6 +113,7 @@ export default function UpsPackageItemsModal({ packages }: UpsPackageItemsModalP
                             <th className="py-2 px-3">#</th>
                             <th className="py-2 px-3">품명 (Description)</th>
                             <th className="py-2 px-3 font-mono">HS 코드</th>
+                            <th className="py-2 px-3 font-mono">원산지</th>
                             <th className="py-2 px-3 text-right font-mono">수량</th>
                             <th className="py-2 px-3 text-right font-mono">단가</th>
                             <th className="py-2 px-3 text-right font-mono">합계</th>
@@ -125,6 +128,7 @@ export default function UpsPackageItemsModal({ packages }: UpsPackageItemsModalP
                                 <td className="py-2 px-3 text-slate-400 font-mono text-[11px]">{itemIdx + 1}</td>
                                 <td className="py-2 px-3 font-bold text-slate-800 dark:text-slate-200">{item.item_name}</td>
                                 <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">{item.hs_code || '-'}</td>
+                                <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">{item.country_origin || 'KOR'}</td>
                                 <td className="py-2 px-3 text-right font-mono font-semibold">{item.quantity}</td>
                                 <td className="py-2 px-3 text-right font-mono">{formatCurrencyAmount(item.unit_price || 0, currency)}</td>
                                 <td className="py-2 px-3 text-right font-mono font-bold text-amber-600 dark:text-amber-400">

@@ -147,6 +147,7 @@ interface CIProps {
     items: Array<{
       description: string;
       hs_code?: string;
+      country_origin?: string;
       quantity: number;
       unit_price: number;
       amount: number;
@@ -237,6 +238,7 @@ const CommercialInvoicePDF = ({ data, labels }: CIProps) => (
           <View key={index} style={styles.tableRow}>
             <Text style={styles.col1}>
               {item.description} {item.hs_code ? `\n(HS: ${item.hs_code})` : ''}
+              {item.country_origin ? ` (Origin: ${item.country_origin})` : ''}
             </Text>
             <Text style={styles.col2}>{item.quantity}</Text>
             <Text style={styles.col3}>{item.unit_price.toLocaleString(undefined, { minimumFractionDigits: 2 })}</Text>

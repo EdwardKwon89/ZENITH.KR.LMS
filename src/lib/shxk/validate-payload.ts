@@ -87,6 +87,17 @@ function checkInvoiceItems(invoice: Record<string, unknown>[] | undefined, error
     if (!isEmpty(item.invoice_currencycode) && normalizeItemCurrency(item.invoice_currencycode) === null) {
       errors.push(`품목 ${idx}: ${itemCurrencyErrorMessage(item.invoice_currencycode)}`);
     }
+    // TASK-B-421 (Issue #1677): 원산지 — SHXK 명세에 형식·필수 여부가 없어(문자열 50)
+    // **값이 있을 때만** 길이·형식을 방어적으로 검사한다. 전송 payload는
+    // buildInvoiceFromItems()가 항상 값을 채우므로(기본 KOR) 정상 경로에서는 비어 있지 않다.
+    // alpha-3 그대로 전송하는 것이 기본이며, alpha-2로 전환해도 통과하도록 2~3자리를 허용한다.
+    if (!isEmpty(item.country_origin)) {
+      if (String(item.country_origin).trim().length > 50) {
+        errors.push(`품목 ${idx}: 원산지 코드가 50자를 초과했습니다`);
+      } else if (!/^[A-Z]{2,3}$/.test(String(item.country_origin).trim())) {
+        errors.push(`품목 ${idx}: 원산지 코드 형식이 올바르지 않습니다(영문 대문자 2~3자리)`);
+      }
+    }
     // TASK-B-337 (Issue #1251): unit_code가 있으면 SHXK 허용 단위인지 검사.
     // 매핑(resolveShxkUnitCode)을 거치므로 정상 경로에서는 발생하지 않는 방어선이다.
     if (!isEmpty(item.unit_code) && !isShxkDeclareUnit(String(item.unit_code))) {
