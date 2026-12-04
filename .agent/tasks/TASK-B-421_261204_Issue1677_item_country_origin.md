@@ -171,10 +171,6 @@ ALTER TABLE public.zen_order_items DROP COLUMN IF EXISTS country_origin;
 
 _없음_
 
-## [작업 결과]
-
-_구현 착수 후 작성(PR #1680 병합 뒤 최신 `TeamB_Dev`에서 시작)._
-
 ---
 
 ## [설계 확정] (JSJung, 2026-12-04 22:32 KST)
@@ -204,3 +200,50 @@ _구현 착수 후 작성(PR #1680 병합 뒤 최신 `TeamB_Dev`에서 시작)._
 ### 구현 착수 조건
 - **PR #1680(B-401) 병합 후** 최신 `origin/TeamB_Dev`로 rebase한 뒤 착수합니다(최종 head `8e5f8125e` CI 통과, Jaison 검토 대기 — 2026-12-04 22:59).
 - 착수 시 `status:in-progress`로 전환하고, `db reset`이 필요하면 **실행 전에 먼저 고지**합니다.
+
+---
+
+## [작업 결과] (2026-12-05)
+
+PR #1680 병합 확인(2026-12-04 23:48 KST) 후 `origin/TeamB_Dev`(`b52de7c9b`)로 rebase해 구현했습니다.
+
+### 요구사항 대조
+| # | 요구사항 | 구현 | 검증 |
+|:-:|:--|:--|:--|
+| 1 | 품목 원산지 alpha-3 | `zen_order_items.country_origin text NOT NULL DEFAULT 'KOR'` + `CHECK (^[A-Z]{3}$)` — `20261204235500_task_b421_item_country_origin.sql` | 실DB 메타 단언(TC-421-DB-01) |
+| 2 | 언어별 기본 선택(ko→KOR·ja→JPN·zh→CHN·en→USA) | `defaultOriginForLocale()` + 폼 초기값·품목 추가·패키지 추가에 적용 | 단위(TC-421-2)·폼 렌더(TC-421-8) |
+| 3 | NULL·빈 문자열 불가 | DB NOT NULL + zod `preprocess`(미전달·빈 값→KOR) + RPC `COALESCE(NULLIF(...),'KOR')` | DB 4경우(TC-421-DB-02~05), DB CHECK(TC-421-DB-06) |
+| 4 | 기존 품목 KOR 백필 | 컬럼 `DEFAULT 'KOR'` 한 문장으로 백필(로컬 14행 전부 KOR 확인) | DB 조회 |
+| 5 | SHXK `invoice[].country_origin` 연결(기본 품목 포함) | `buildInvoiceFromItems()`가 alpha-3 전송, 품목 0건 기본 품목에도 KOR | 단위(TC-421-7) |
+| 6 | 오더 상세·Commercial Invoice PDF 표시 | 오더 상세 품목 표 `Origin` 열, 품목 모달 `원산지` 열, PDF `(Origin: KOR)` | 실제 컴포넌트 렌더 경로·타입 반영(화면 클릭 확인은 병합 후 JSJung) |
+| 7 | 선택 컨트롤(타이핑 불가·빈 선택지 없음·코드 우선·수정 저장값 유지) | `ZenSelect` 방식 `<select>` 재사용, 빈 option 없음, `KOR - 대한민국`, 수정은 `edit-defaults`가 저장값 유지 | 폼 렌더(TC-421-8)·수정 유지(TC-421-6) |
+
+### 변경 파일
+- DB: `supabase/migrations/20261204235500_task_b421_item_country_origin.sql`(컬럼·제약 + **RPC v9**)
+- 신규: `src/lib/orders/country-origin.ts`(alpha3↔alpha2 249건·기본값·표시·변환)
+- 검증·저장: `validation/order.ts`, `orders.ts`, `order.repository.ts`, `finance/invoice.ts`, `bulk-orders.ts`, `bulk-order-template.ts`
+- 전송: `ups/label-mapping.ts`(전송 형식 스위치), `shxk/validate-payload.ts`(값 있을 때만 형식 검사)
+- 화면: `OrderRegistrationForm.tsx`, `edit-defaults.ts`, `orders/[orderId]/page.tsx`, `ups/UpsPackageItemsModal.tsx`, `documents/CommercialInvoicePDF.tsx`
+- 문서·시드: Ds-11(`Ds_11_03`), `scripts/seed-local.ts`, `src/types/supabase.ts`
+
+### 검증 결과
+| 항목 | 결과 |
+|:--|:--|
+| `npm run build` | **성공** |
+| 전체 회귀 `npm run test:regression` | **`npx vitest run --hookTimeout=60000` → **346/346 파일 PASS · 2659 테스트 PASS**(1 expected fail · 16 skipped, 1,263초). 기본 훅 제한 실행은 아래 특이사항 1건만 초과** |
+| 신규 테스트 | 단위 4파일 · 실DB 1파일 — 위 TC 목록 |
+| `npm run check:lrtm` | 유령 경로 0건 · E2E 표기 누락 0건 · 허용 목록 밖 신규 미등재 0건 |
+| `npm run check:ds11` | 허용 목록 밖 신규 미반영 0건 |
+| 로컬 DB | `db reset` **미실행** — `supabase migration up --local`로 신규 마이그레이션만 적용 |
+
+### 기존 테스트 보정(원인·범위)
+- `validateShxkPayload`가 `country_origin`을 **필수**로 요구하도록 넣었던 것을 **값이 있을 때만** 검사하도록 완화했습니다. SHXK 명세에 필수·형식 규정이 없고, 전송 payload는 `buildInvoiceFromItems()`가 항상 값을 채우기 때문입니다(수정 전 회귀에서 라벨·전송 테스트 다수가 실패).
+- 폼을 렌더하는 기존 테스트 11개 파일의 `next-intl` 목에 `useLocale`을 추가했습니다(폼이 화면 언어를 읽게 됨).
+- `ups-labels-mapping.test.ts`의 기본 품목 기대값 3곳에 `country_origin: 'KOR'`을 반영했습니다.
+- 위 3건 외 기존 테스트의 단언·검증 범위는 변경하지 않았습니다.
+
+### 특이사항
+- `tests/integration/task-b360-billing-statements.test.ts`는 로컬 누적 데이터 때문에 `beforeAll`이 기본 10초 훅 제한을 넘깁니다(FK 잔여물 정리 SQL 오류 동반). **`--hookTimeout=60000`에서는 28/28 통과**했으며, 코드 변경과 무관한 로컬 환경 문제입니다. CI는 매 실행 `supabase db reset` 후 실행됩니다.
+- GitNexus는 이 세션에 MCP 미연결·워크트리 미인덱싱으로 **impact 미실행**이며, grep·파일 실측으로 영향 지점을 확인했습니다(PR 본문 기재).
+
+**커밋**: `c93828f29` (코드·마이그레이션·테스트·Ds-11·회귀항목) — task file은 후속 커밋.
