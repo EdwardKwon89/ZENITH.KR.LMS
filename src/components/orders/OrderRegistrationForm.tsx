@@ -80,7 +80,7 @@ const NestedItems: React.FC<{
   hsLookupResultMap?: Record<string, { hs_code: string; confidence: 'high' | 'medium' | 'low' } | null>;
   onItemNameBlur?: (k: number) => void;
   onAcceptHsLookup?: (k: number) => void;
-  // TASK-B-421: 화면 언어별 원산지 기본값과 선택지(빈 값 없음)
+  // TASK-B-421 후속: 화면 언어별 원산지 기본값과 선택지(빈 값 없음, alpha-2)
   defaultCountryOrigin: string;
   countryOriginOptions: { value: string; label: string }[];
 }> = ({ nestIndex, control, register, errors, t, isUps = false, hsLookupLoadingMap = {}, hsLookupResultMap = {}, onItemNameBlur, onAcceptHsLookup, defaultCountryOrigin, countryOriginOptions }) => {
@@ -278,7 +278,7 @@ export const ORDER_REGISTRATION_DEFAULT_VALUES = {
       special_cargo_type: 'NONE',
       content_type: 'GENERAL',
       domestic_ref_no: '',
-      items: [{ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT, country_origin: 'KOR' }],
+      items: [{ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT, country_origin: 'KR' }],
     },
   ],
 };
@@ -295,7 +295,7 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   const t = useTranslations('Orders');
   const te = useTranslations('Errors');
   const router = useRouter();
-  // TASK-B-421: 화면 언어에 따른 원산지 기본값(ko→KOR, ja→JPN, zh→CHN, 그 외→USA)
+  // TASK-B-421 후속: 화면 언어에 따른 원산지 기본값(ko→KR, ja→JP, zh→CN, 그 외→US)
   const locale = useLocale();
   const defaultCountryOrigin = defaultOriginForLocale(locale);
   const countryOriginOptions = useMemo(

@@ -3,24 +3,15 @@ import { Country, State } from 'country-state-city';
 import { stripNonDigits } from '@/lib/validation/shxk-limits';
 import { isShxkDeclareUnit } from '@/lib/shxk/declare-units';
 import { DEFAULT_ITEM_CURRENCY, toShxkInvoiceCurrencyCode } from '@/lib/orders/item-currency';
-import { DEFAULT_COUNTRY_ORIGIN, normalizeCountryOrigin, toAlpha2 } from '@/lib/orders/country-origin';
+import { DEFAULT_COUNTRY_ORIGIN, normalizeCountryOrigin } from '@/lib/orders/country-origin';
 
 /**
- * TASK-B-421 (Issue #1677): SHXK `invoice[].country_origin` 전송 형식.
- * - 저장·화면·PDF는 **alpha-3**(ISO 3166-1) 고정이다.
- * - 실호출 결과(2026-12-05, JSJung 승인 1세트): alpha-3 `KOR` 전송 시 SHXK가
- *   "Invalid or missing product origin country code"로 거절했다. 따라서 **전송만 alpha-2**로 변환한다.
- * - 형식은 런타임 설정이 아니므로 값을 바꾸려면 재배포가 필요하다.
+ * TASK-B-421 후속 (Issue #1677): SHXK `invoice[].country_origin`.
+ * - 2026-12-05 JSJung 확정으로 저장·화면·전송이 모두 **alpha-2**로 통일됐다(변환 없음).
+ * - 값이 없거나 목록 밖이면 기본 `KR`로 방어한다(정상 경로는 zod가 이미 차단).
  */
-export const SHXK_COUNTRY_ORIGIN_FORMAT: 'alpha3' | 'alpha2' = 'alpha2';
-
-/** 저장값(alpha-3)을 SHXK 전송 형식으로 바꾼다. 값이 없으면 기본 KOR. */
-export function toShxkCountryOrigin(value: unknown): string {
-  const alpha3 = normalizeCountryOrigin(value) ?? DEFAULT_COUNTRY_ORIGIN;
-  if (SHXK_COUNTRY_ORIGIN_FORMAT === 'alpha2') {
-    return toAlpha2(alpha3) ?? alpha3;
-  }
-  return alpha3;
+export function resolveShxkCountryOrigin(value: unknown): string {
+  return normalizeCountryOrigin(value) ?? DEFAULT_COUNTRY_ORIGIN;
 }
 
 // TASK-B-307 (Issue #1137): state/country 원시코드→이름 변환 유틸
@@ -70,12 +61,12 @@ export function buildInvoiceFromItems(packages: Record<string, unknown>[]): Reco
         unit_code:         resolveShxkUnitCode(item.item_packing_unit as string),
         ...(item.sku_code ? { sku: item.sku_code } : {}),
         ...(item.hs_code ? { hs_code: item.hs_code } : {}),
-        // TASK-B-421: 원산지(기본 KOR). 품목이 없을 때의 기본 품목에도 포함한다.
-        country_origin: toShxkCountryOrigin(item.country_origin),
+        // TASK-B-421 후속: 원산지(기본 KR). 품목이 없을 때의 기본 품목에도 포함한다.
+        country_origin: resolveShxkCountryOrigin(item.country_origin),
       });
     }
   }
-  return items.length > 0 ? items : [{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', invoice_currencycode: DEFAULT_ITEM_CURRENCY, unit_code: 'PCE', country_origin: toShxkCountryOrigin(null) }];
+  return items.length > 0 ? items : [{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', invoice_currencycode: DEFAULT_ITEM_CURRENCY, unit_code: 'PCE', country_origin: resolveShxkCountryOrigin(null) }];
 }
 
 // TASK-B-337 (Issue #1251 v2): 변환 없이 SHXK 정본 목록의 코드를 그대로 전송한다.

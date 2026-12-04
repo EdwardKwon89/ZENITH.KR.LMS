@@ -29,15 +29,15 @@ export const orderItemSchema = z.object({
   item_packing_unit: z.string().default('PCE'), // 아이템 소단위 — SHXK 신고단위 (TASK-B-337: 기본값 EA→PCE)
   // TASK-B-421 (Issue #1677): 품목 원산지 ISO 3166-1 alpha-3.
   //   - 화면은 빈 선택지가 없는 선택 컨트롤이므로 정상 경로에서 빈 값이 오지 않는다.
-  //   - 서버·대량 등록은 빈 값/미전달을 KOR로 채우고(JSJung 확정 3-A), 형식·목록 위반은 조용히 대체하지 않고 거부한다.
+  //   - 서버·대량 등록은 빈 값/미전달을 KR로 채우고(JSJung 확정 3-A), 형식·목록 위반은 조용히 대체하지 않고 거부한다.
   country_origin: z.preprocess(
     (value) => {
-      if (value == null) return 'KOR';
+      if (value == null) return 'KR';
       const raw = String(value).trim();
-      return raw === '' ? 'KOR' : raw.toUpperCase();
+      return raw === '' ? 'KR' : raw.toUpperCase();
     },
     z.string().refine((value) => normalizeCountryOrigin(value) !== null, {
-      message: '원산지는 ISO 3166-1 alpha-3 코드여야 합니다(예: KOR).',
+      message: '원산지는 ISO 3166-1 alpha-2 코드여야 합니다(예: KR).',
     }),
   ),
 });

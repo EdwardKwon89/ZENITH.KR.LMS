@@ -49,14 +49,14 @@ export const BULK_ITEM_HEADERS = [
   'item_seq', 'package_seq', 'item_name', 'quantity', 'unit_price', 'currency', 'hs_code',
   'item_packing_unit', 'sku_code', 'country_origin',
 ];
-// TASK-B-421 (Issue #1677): 원산지(alpha-3). 빈 칸은 KOR로 채운다(JSJung 확정 3-A).
+// TASK-B-421 후속 (Issue #1677): 원산지(alpha-2). 빈 칸은 KR로 채운다(JSJung 확정 3-A).
 // TASK-B-416 (Issue #1652): `currency` 허용값은 USD·EUR·JPY(기본 USD)뿐이다.
 // 허용 밖 값(예: RMB·CNY·KRW)은 자동 변환하지 않고 행 오류로 거부한다(orderItemSchema).
 
 // UPS는 HS 코드 필수·품명 35자 이내(영문) — 샘플은 실제 HS 코드.
 export const BULK_ITEM_SAMPLE = [
   '1', '1', 'Sample Item', '2', '50', 'USD', '8471300000',
-  'PCE', '', 'KOR',
+  'PCE', '', 'KR',
 ];
 
 export function generateBulkOrderTemplate(): string {

@@ -74,8 +74,8 @@ function mapExcelRowToPackageInput(pkgRow: Record<string, unknown>, itemRows: Re
     currency: toStr(it.currency) || 'USD',
     hs_code: toStr(it.hs_code) || undefined,
     item_packing_unit: toStr(it.item_packing_unit) || 'PCE',
-    // TASK-B-421: 빈 칸은 KOR로 채우고(3-A), 값이 있으면 alpha-3 검증을 그대로 통과시킨다.
-    country_origin: toStr(it.country_origin) || 'KOR',
+    // TASK-B-421 후속: 빈 칸은 KR로 채우고(3-A), 값이 있으면 alpha-2 검증을 그대로 통과시킨다.
+    country_origin: toStr(it.country_origin) || 'KR',
   }));
 
   return orderPackageSchema.parse({

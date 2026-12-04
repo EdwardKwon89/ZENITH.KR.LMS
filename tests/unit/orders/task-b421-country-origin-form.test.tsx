@@ -90,24 +90,24 @@ describe('TC-421-8: 원산지 선택 컨트롤', () => {
     const values = Array.from(select.options).map((option) => option.value);
     expect(values).not.toContain('');
     expect(values.length).toBe(249);
-    expect(values).toContain('KOR');
+    expect(values).toContain('KR');
   });
 
   it('옵션 표시는 코드가 먼저 나온다 (KOR - 국가명)', () => {
     renderForm();
     const [select] = originSelects();
-    const korean = Array.from(select.options).find((option) => option.value === 'KOR');
-    expect(korean?.textContent?.startsWith('KOR - ')).toBe(true);
+    const korean = Array.from(select.options).find((option) => option.value === 'KR');
+    expect(korean?.textContent?.startsWith('KR - ')).toBe(true);
   });
 
-  it('신규 등록 기본값 ko→KOR', () => {
+  it('신규 등록 기본값 ko→KR', () => {
     h.locale = 'ko';
     renderForm();
-    expect(originSelects()[0].value).toBe('KOR');
+    expect(originSelects()[0].value).toBe('KR');
   });
 
-  it('신규 등록 기본값 ja→JPN / zh→CHN / en→USA', () => {
-    for (const [locale, expected] of [['ja', 'JPN'], ['zh', 'CHN'], ['en', 'USA']] as const) {
+  it('신규 등록 기본값 ja→JP / zh→CN / en→US', () => {
+    for (const [locale, expected] of [['ja', 'JP'], ['zh', 'CN'], ['en', 'US']] as const) {
       h.locale = locale;
       const view = renderForm();
       expect(originSelects()[0].value).toBe(expected);
@@ -117,8 +117,8 @@ describe('TC-421-8: 원산지 선택 컨트롤', () => {
 
   it('수정 화면은 저장값을 유지한다(언어 기본값으로 덮지 않음)', () => {
     h.locale = 'ko';
-    renderForm({ defaultValues: editDefaults('JPN'), orderId: '550e8400-e29b-41d4-a716-446655440009' });
-    expect(originSelects()[0].value).toBe('JPN');
+    renderForm({ defaultValues: editDefaults('JP'), orderId: '550e8400-e29b-41d4-a716-446655440009' });
+    expect(originSelects()[0].value).toBe('JP');
   });
 
   it('품목을 추가해도 언어 기본값이 선택된다', () => {
@@ -128,6 +128,6 @@ describe('TC-421-8: 원산지 선택 컨트롤', () => {
     fireEvent.click(screen.getByText('add_item'));
     const selects = originSelects();
     expect(selects.length).toBeGreaterThan(1);
-    expect(selects[selects.length - 1].value).toBe('JPN');
+    expect(selects[selects.length - 1].value).toBe('JP');
   });
 });
