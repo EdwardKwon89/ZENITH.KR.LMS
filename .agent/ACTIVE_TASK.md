@@ -50,7 +50,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 <!-- GH_ISSUES_SYNC:START -->
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
-| [#1679](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1679) | [Team B] TASK-B-422: 화주 역할 4종의 경로 권한 정렬 (JSJung 확정 목표표) | b | p1 | review | 미배정 | 2026-12-04 |
+| [#1679](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1679) | [Team B] TASK-B-422: 화주 역할 4종의 경로 권한 정렬 (JSJung 확정 목표표) | b | p1 | in-progress | 미배정 | 2026-12-04 |
 | [#1677](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1677) | [Team B] TASK-B-421: 오더 품목 원산지(alpha-3) 추가·SHXK invoice.country_origin 연결 (고객 요청, 오늘 완료 목표) | b | p1 | review | 미배정 | 2026-12-04 |
 | [#1676](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1676) | [IMP 제안] 오더정산 상세: 출고확정 이력이 없을 때 「출고확정일」 칸에 대체 날짜가 표시되는 혼동 | b | - | - | 미배정 | 2026-12-04 |
 | [#1675](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1675) | [Team B] TASK-B-420: 청구서 DB 테스트의 카운터 삭제 범위 격리 (DEF-B-174 원인 후보) | b | p2 | review | 미배정 | 2026-12-04 |
