@@ -7,6 +7,7 @@ import { Plus, Edit2, Trash2, XCircle, Ship, Plane, Truck, AlertTriangle } from 
 import { upsertTransportCost, deleteTransportCost } from "@/app/actions/finance";
 import { motion, AnimatePresence } from "framer-motion";
 import { ZenBadge } from "@/components/ui/ZenUI";
+import { Link } from "@/i18n/routing";
 
 interface TransportCost {
   id: string;
@@ -157,7 +158,7 @@ export default function TransportCostClient({
           <p className="font-semibold text-amber-800 text-sm">TISA 엔진 미연결 — 참고용 데이터</p>
           <p className="text-amber-700 text-xs mt-1">
             이 페이지의 데이터는 실제 운임 계산(TISA 엔진)에 반영되지 않습니다.
-            운임 요율 설정은 <a href="/admin/rates" className="underline font-semibold">물류 요율 마스터 등록</a>을 사용하세요.
+            운임 요율 설정은 <Link href="/admin/rates" className="underline font-semibold">물류 요율 마스터 등록</Link>을 사용하세요.
           </p>
         </div>
       </div>

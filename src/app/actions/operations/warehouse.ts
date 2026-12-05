@@ -84,7 +84,7 @@ export async function getTodayReleasedOrders() {
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
 
-  let query = supabase
+  const query = supabase
     .from("order_status_history")
     .select(`
       id, created_at,
@@ -313,7 +313,7 @@ export async function getTodayUpsHistory() {
   todayKst.setUTCHours(23, 59, 59, 999);
   const endUtc = new Date(todayKst.getTime() - 9 * 60 * 60 * 1000).toISOString();
 
-  let query = supabase
+  const query = supabase
     .from("order_status_history")
     .select(`
       id, created_at, changed_by,
@@ -371,7 +371,7 @@ export async function getTodayDepartureHistory() {
   todayKst.setUTCHours(23, 59, 59, 999);
   const endUtc = new Date(todayKst.getTime() - 9 * 60 * 60 * 1000).toISOString();
 
-  let query = supabase
+  const query = supabase
     .from("order_status_history")
     .select(`
       id, created_at, changed_by,

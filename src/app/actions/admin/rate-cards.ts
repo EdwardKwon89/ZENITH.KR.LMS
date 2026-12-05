@@ -24,7 +24,7 @@ interface CreateRateCardData {
   platform_fee_rate?: number | null;
 }
 
-interface UpdateRateCardData extends Partial<CreateRateCardData> {}
+type UpdateRateCardData = Partial<CreateRateCardData>;
 
 function validateRateOverlap(existing: { valid_from: string; valid_until: string | null }[], newFrom: string, newUntil: string | null): string | null {
   const newStart = new Date(newFrom).getTime();

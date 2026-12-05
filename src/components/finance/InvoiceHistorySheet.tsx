@@ -24,12 +24,6 @@ export const InvoiceHistorySheet: React.FC<InvoiceHistorySheetProps> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (isOpen && invoiceId) {
-      loadHistory();
-    }
-  }, [isOpen, invoiceId]);
-
   const loadHistory = async () => {
     setLoading(true);
     setError(null);
@@ -42,6 +36,12 @@ export const InvoiceHistorySheet: React.FC<InvoiceHistorySheetProps> = ({
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen && invoiceId) {
+      loadHistory();
+    }
+  }, [isOpen, invoiceId]);
 
   return (
     <AnimatePresence>

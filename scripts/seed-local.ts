@@ -1064,7 +1064,7 @@ async function seedRouteNetwork(supabase: any, carrierOrgId: string) {
   console.log('\nSeeding Route Network...');
 
   // Find or create a carrier in zen_carriers
-  let { data: carriers } = await supabase
+  const { data: carriers } = await supabase
     .from('zen_carriers')
     .select('id, code')
     .limit(1);
@@ -1199,7 +1199,7 @@ async function seedRateCards(supabase: any, carrierOrgId: string) {
   console.log('\nSeeding Rate Cards...');
   
   // Find or create carrier in zen_carriers (mirrors seedRouteNetwork logic)
-  let { data: carriers } = await supabase
+  const { data: carriers } = await supabase
     .from('zen_carriers')
     .select('id, code')
     .limit(1);

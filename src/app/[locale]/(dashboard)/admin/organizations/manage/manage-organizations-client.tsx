@@ -5,6 +5,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { Building, Search, Plus, X, AlertCircle, CheckCircle, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Link } from '@/i18n/routing';
 import { getOrganizationsAdmin, createOrganization, updateOrganization } from "@/app/actions/organization";
 
 const STATUS_BADGE: Record<string, string> = {
@@ -113,12 +114,12 @@ export default function ManageOrganizationsClient({
           <p className="text-sm text-slate-500 mt-1">전체 조직을 조회·등록·관리합니다</p>
         </div>
         <div className="flex items-center gap-3">
-          <a
+          <Link
             href="/admin/organizations"
             className="px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
           >
             가입 승인 센터 →
-          </a>
+          </Link>
           <button
             onClick={() => setShowCreateModal(true)}
             className="px-4 py-2 text-sm font-bold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-colors flex items-center gap-2 shadow-lg shadow-blue-500/20"
@@ -223,13 +224,13 @@ export default function ManageOrganizationsClient({
                         </button>
                       ) : null}
                       {org.status === 'PENDING' && (
-                        <a
+                        <Link
                           href="/admin/organizations"
                           className="p-1.5 text-blue-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors text-xs font-medium"
                           title="승인 처리"
                         >
                           승인→
-                        </a>
+                        </Link>
                       )}
                     </div>
                   </td>

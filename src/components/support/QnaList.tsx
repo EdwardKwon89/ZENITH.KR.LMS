@@ -26,10 +26,6 @@ export function QnaList({ isAdmin = false, locale = "ko" }: { isAdmin?: boolean,
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    loadQnas();
-  }, []);
-
   const loadQnas = async () => {
     setLoading(true);
     try {
@@ -41,6 +37,10 @@ export function QnaList({ isAdmin = false, locale = "ko" }: { isAdmin?: boolean,
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadQnas();
+  }, []);
 
   const filteredQnas = qnas.filter(q => 
     q.title.toLowerCase().includes(search.toLowerCase()) ||
