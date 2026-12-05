@@ -50,6 +50,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 <!-- GH_ISSUES_SYNC:START -->
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
+| [#1692](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1692) | [Team B] TASK-B-425: UPS 원가 정보 접근 범위 정렬 (IS #1451 후속) | b | p1 | blocked | 미배정 | 2026-12-05 |
 | [#1689](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1689) | [Team B] EPIC: TASK-B-424 창고작업자용 안드로이드 모바일 앱 · 앱 지원 웹 기능 · Agency/화주 사용자 매뉴얼 | b | p2 | draft | 미배정 | 2026-12-05 |
 | [#1686](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1686) | [Team B] TASK-B-423: 청구서 목록 조회 버튼·서버 조건 조회·페이지 나누기 (관리자·대리점·화주 공통) | b | p2 | review | 미배정 | 2026-12-05 |
 | [#1679](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1679) | [Team B] TASK-B-422: 화주 역할 4종의 경로 권한 정렬 (JSJung 확정 목표표) | b | p1 | review | 미배정 | 2026-12-05 |
@@ -83,7 +84,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 | [#1453](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1453) | [Team B] TASK-B-379: 청구 금액 함수 base 테이블 의존 제거 + 입고 실측 스냅샷 갱신 주체 정리 (#1449 C, 설계 의견부터) | b | p2 | open | jungjs | 2026-11-26 |
 | [#1449](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1449) | [Aiden → Team B] 통합(#1448) 전 필수 조치 3건 — UPS 실비 원가 테이블 권한 정렬·채번 함수 권한·청구 금액 함수 base 의존 제거 | b | p1 | open | jungjs | 2026-11-27 |
 | [#1428](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1428) | [보류] 회귀 테스트 2파일 DB 질의 방식 통일 (npx supabase db query → docker exec psql) | b | p4 | - | 미배정 | 2026-11-22 |
-| [#1371](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1371) | [Team B → Aiden] Gale(Gemini 4 Argon) 페르소나 등록 요청 — agent-worktree-init.sh 등 | a | p3 | open | 미배정 | 2026-11-18 |
+| [#1371](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1371) | [Team B → Aiden] Gale(Gemini 4 Argon) 페르소나 등록 요청 — agent-worktree-init.sh 등 | a | p3 | open | 미배정 | 2026-12-05 |
 | [#1369](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1369) | [Team B] TASK-B-363: 청구서관리 ⑥ 레거시 병행 정책 반영 및 컷오버 — 기존 메뉴·UPS 인보이스 처리 | b | p2 | open | 미배정 | 2026-11-24 |
 | [#1368](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1368) | [Team B] TASK-B-362: 청구서관리 ⑤ 청구서 PDF 생성·다운로드 및 발행 이메일 | b | p2 | blocked | 미배정 | 2026-11-17 |
 | [#1364](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1364) | [Team B] EPIC: 청구서관리 — 오더정산·청구서 생성/관리 (추적용) | b | p2 | in-progress | 미배정 | 2026-12-04 |
