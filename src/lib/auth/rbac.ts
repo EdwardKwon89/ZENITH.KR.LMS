@@ -38,6 +38,34 @@ export const SHIPPER_FAMILY_ROLES = [
 
 export type ShipperFamilyRole = (typeof SHIPPER_FAMILY_ROLES)[number];
 
+/** TASK-B-422 (Issue #1679, JSJung 확정 목표표): 경로 권한 정렬의 대상 화주 역할 4종.
+ *  목표표에 `INDIVIDUAL`가 포함되고 `AGENCY`는 없으므로 SHIPPER_FAMILY_ROLES(정산 소유 판정용,
+ *  INDIVIDUAL 제외)와 구성이 다르다 — 판정 기준 5에 따라 **SHIPPER_FAMILY_ROLES는 건드리지 않고**
+ *  이 상수를 별도로 쓴다(공용 정의 복제 금지, 상수만 관리). */
+export const SHIPPER_PATH_TARGET_ROLES = [
+  USER_ROLES.SHIPPER,
+  USER_ROLES.AGENCY_SHIPPER,
+  USER_ROLES.CORPORATE,
+  USER_ROLES.INDIVIDUAL,
+] as const;
+
+export type ShipperPathTargetRole = (typeof SHIPPER_PATH_TARGET_ROLES)[number];
+
+/** TASK-B-422 (Issue #1679): 목표표의 거부 경로 최상위 접두사 — 프록시(입구)·화면·서버 액션 공용. */
+export const DENIED_PATH_PREFIXES = ['/billing', '/finance', '/settlement'] as const;
+
+/** 화주 4역할이 거부 경로에 있는지 판정한다 (경로는 로케일 접두사 제거본). */
+export function isDeniedShipperPath(purePath: string): boolean {
+  return DENIED_PATH_PREFIXES.some(
+    (prefix) => purePath === prefix || purePath.startsWith(prefix + '/'),
+  );
+}
+
+/** 화주 4역할 여부 판정 (role은 프로필/메타데이터의 역할 문자열). */
+export function isShipperPathTargetRole(role: string | null | undefined): boolean {
+  return (SHIPPER_PATH_TARGET_ROLES as readonly string[]).includes(role || '');
+}
+
 /**
  * 경로에서 다국어 접두사(예: /ko, /en)를 제거하여 정규화합니다.
  */
@@ -68,9 +96,12 @@ export const STATIC_PERMISSIONS: Record<string, string[]> = {
   [USER_ROLES.AGENCY]: ['/orders', '/ups-rates', '/agency', '/tracking', '/settlement', '/voc', '/mypage', '/address-book', '/warehouse'],
   [USER_ROLES.AGENCY_SHIPPER]: ['/orders', '/shipper', '/ups-rates', '/tracking', '/voc', '/support', '/mypage', '/address-book'],
   [USER_ROLES.SHIPPER]: ['/orders', '/shipper', '/ups-rates', '/tracking', '/voc', '/support', '/mypage', '/address-book'],
-  // TASK-B-417 (Issue #1657): 화주 청구서 화면(목록·상세)만 추가 — 다른 /shipper 화면 경로는 추가하지 않는다(목표 5)
-  [USER_ROLES.CORPORATE]: ['/orders', '/billing/invoice', '/tracking', '/finance', '/settlement', '/voc', '/support', '/mypage', '/address-book', '/shipper/statements'],
-  [USER_ROLES.INDIVIDUAL]: ['/orders', '/tracking', '/voc', '/support', '/mypage', '/address-book'],
+  // TASK-B-422 (Issue #1679, JSJung 목표표): 화주 4역할 경로 집합 통일 —
+  //   허용 = /orders·/tracking·/voc·/support·/mypage·/address-book·/shipper(전체)·/ups-rates
+  //   거부 = /billing/invoice·/finance·/settlement (프록시·화면·서버 액션 3계층에서 함께 거부)
+  //   (목표 집합과 일치 여부를 확인한 뒤 필요한 역할만 값 변경 — 다른 역할은 불변)
+  [USER_ROLES.CORPORATE]: ['/orders', '/tracking', '/voc', '/support', '/mypage', '/address-book', '/shipper', '/ups-rates'],
+  [USER_ROLES.INDIVIDUAL]: ['/orders', '/tracking', '/voc', '/support', '/mypage', '/address-book', '/shipper', '/ups-rates'],
   [USER_ROLES.USER]: ['/dashboard', '/mypage', '/support', '/address-book'],
 };
 
@@ -146,6 +177,11 @@ export const ALL_RESOURCE_PATHS = [
   { path: '/orders', label: '운송 요청 관리' },
   // TASK-B-417 (Issue #1657, Aiden R-01): 화주 청구서 화면 — 저장(통째 대체) 시 행이 소실되지 않도록 카탈로그에 등재
   { path: '/shipper/statements', label: '청구서 (월 차수)' },
+  // TASK-B-422 (Issue #1679, 판정 기준 6): 목표표의 경로 집합을 카탈로그에 모두 등재
+  { path: '/shipper', label: '화주 화면 (전체)' },
+  { path: '/billing/invoice', label: '화주 인보이스' },
+  { path: '/mypage', label: '내 정보' },
+  { path: '/address-book', label: '주소록' },
   { path: '/logistics', label: '물류/배송 관리' },
   { path: '/tracking', label: '통합 트래킹' },
   { path: '/inventory', label: '재고 관리' },

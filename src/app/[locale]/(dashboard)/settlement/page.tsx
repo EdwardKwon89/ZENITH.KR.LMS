@@ -1,5 +1,5 @@
 import { getSettlementOverview } from "@/app/actions/finance";
-import { requireAuth } from "@/lib/auth/guards";
+import { requireAuth, denyShipperTargetRoute } from "@/lib/auth/guards";
 import { USER_ROLES } from "@/lib/auth/rbac";
 import { InvoiceTable } from "@/components/admin/InvoiceTable";
 
@@ -8,6 +8,8 @@ import { Wallet, CreditCard, DollarSign, CheckCircle2 } from "lucide-react";
 export default async function SettlementPage({ params }: { params: Promise<{ locale: string }> }) {
   await params; // Next.js 16: params is a Promise
   const { profile } = await requireAuth();
+  // TASK-B-422 (Issue #1679): 거부 경로 — 화주 4역할 화면 계층 거부
+  if (denyShipperTargetRoute(profile)) return;
   const invoices = await getSettlementOverview();
   
   const isAdmin = profile?.role === USER_ROLES.ZENITH_SUPER_ADMIN || 

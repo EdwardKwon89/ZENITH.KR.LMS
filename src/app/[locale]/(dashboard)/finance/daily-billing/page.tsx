@@ -1,5 +1,5 @@
 import React from 'react';
-import { requireAuth } from '@/lib/auth/guards';
+import { requireAuth, denyShipperTargetRoute } from '@/lib/auth/guards';
 import { checkPermission } from '@/lib/auth/rbac';
 import { getShipperDailyBillingSummary } from '@/app/actions/finance/daily-billing';
 import ShipperDailyBillingClient from '@/components/finance/ShipperDailyBillingClient';
@@ -8,6 +8,8 @@ import { redirect } from 'next/navigation';
 
 export default async function DailyBillingPage() {
   const { profile } = await requireAuth();
+  // TASK-B-422 (Issue #1679): 거부 경로 — 화주 4역할 화면 계층 거부 (아래 allowlist보다 우선)
+  if (denyShipperTargetRoute(profile)) return;
 
   // Access check: Admin, Manager, Zenith Super Admin, Agency, or Shipper
   const allowedRoles = ['ZENITH_SUPER_ADMIN', 'ADMIN', 'MANAGER', 'AGENCY', 'AGENCY_SHIPPER', 'SHIPPER'];

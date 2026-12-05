@@ -2375,6 +2375,7 @@ export type Database = {
       }
       zen_order_items: {
         Row: {
+          country_origin: string
           created_at: string | null
           currency: string | null
           hs_code: string | null
@@ -2391,6 +2392,7 @@ export type Database = {
           weight: number | null
         }
         Insert: {
+          country_origin?: string
           created_at?: string | null
           currency?: string | null
           hs_code?: string | null
@@ -2407,6 +2409,7 @@ export type Database = {
           weight?: number | null
         }
         Update: {
+          country_origin?: string
           created_at?: string | null
           currency?: string | null
           hs_code?: string | null

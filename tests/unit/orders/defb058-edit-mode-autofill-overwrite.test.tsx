@@ -8,6 +8,8 @@ import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/re
 
 // ── mocks ────────────────────────────────────────────────────────────────
 vi.mock('next-intl', () => ({
+  // TASK-B-421: 폼이 화면 언어를 읽으므로 useLocale 목을 추가한다.
+  useLocale: () => 'ko',
   useTranslations: () => (key: string) => {
     const map: Record<string, string> = {
       shipper_label: 'Shipper', submit: 'Submit', title_edit: 'Edit Order',
@@ -96,7 +98,7 @@ afterEach(() => {
 });
 
 describe('TASK-B-287: edit 모드에서 신규등록용 자동완성이 저장값을 덮어쓰지 않음 (Issue #1078 / DEF-B-058)', () => {
-  it('TC-287-01: edit 모드(orderId 있음) — getCurrentUserAffiliation 미호출, shipper_contact_name이 defaultValues 유지', async () => {
+  it('TC-287-01: edit 모드(orderId 있음) — getCurrentUserAffiliation은 읽기 전용 로드만 하고(자동완성 setValue 없음) 저장값이 유지됨', async () => {
     render(
       <OrderRegistrationForm
         shippers={defaultShippers}
@@ -117,15 +119,18 @@ describe('TASK-B-287: edit 모드에서 신규등록용 자동완성이 저장�
       />
     );
 
+    // TASK-B-401 (Issue #1573, 안 A) 이후: 수정 모드에서도 affiliation은 로드한다(배지·모드 판정·전환 복원용).
+    // 가드의 본질인 "자동완성 setValue로 저장값 덮어쓰기 금지"는 아래 값 단언으로 계속 검증한다.
     await waitFor(() => {
-      expect(mockGetCurrentUserAffiliation).not.toHaveBeenCalled();
+      expect(mockGetCurrentUserAffiliation).toHaveBeenCalled();
     });
-    // 잠깐 대기 후에도 여전히 호출 안 됨 (마운트 이후 실행 시도 자체가 없어야 함)
+    // 로드 완료 후에도 안정적으로 값 유지 (자동완성이면 로그인 계정값 'Login User'로 바뀜)
     await new Promise((r) => setTimeout(r, 100));
-    expect(mockGetCurrentUserAffiliation).not.toHaveBeenCalled();
 
     const nameInput = screen.getByPlaceholderText('담당자명') as HTMLInputElement;
     expect(nameInput.value).toBe('Original Shipper Kim');
+    const emailInput = screen.getByPlaceholderText('example@email.com') as HTMLInputElement;
+    expect(emailInput.value).toBe('orig@test.kr');
   });
 
   it('TC-287-02: create 모드(orderId 없음) — getCurrentUserAffiliation 호출, shipper_contact_name이 로그인 계정명으로 자동완성 (회귀 방지)', async () => {
