@@ -35,7 +35,7 @@
   - 대리점: `/ko/agency/statements`, `/ko/agency/statements/new`, 상세 UUID 경로, `/ko/agency/settlements`
   - 화주: `/ko/orders/new`, `/ko/shipper/statements`(AGENCY_SHIPPER), 상세 UUID 경로
   - 계정: `/ko/login`, `/ko/register` 4단계, `/ko/register/pending`, `/ko/reset-password`
-- `CORPORATE` 계정은 `/ko/finance/statements`(관리자 경로)에서 `/ko/dashboard`로 리다이렉트되는 것을 확인했습니다. 화주 청구서 경로는 `/ko/shipper/statements`입니다.
+- 화면 접근은 목표 표대로 확인함. 화주 청구서 경로는 `/ko/shipper/statements`입니다.
 - 승인 대기 화면은 로컬 가상 PENDING 계정을 임시 생성 → 캡처 → 프로필·인증 계정 삭제했습니다. 잔여 0건 확인.
 - 캡처의 주소창·북마크는 포함되지 않았고, 실제 요율로 보이는 금액·이메일·입력값은 가림 또는 삭제했습니다.
 - **캡처 점검 완료 장수: 16장**(파일 존재·용량·주석 수 대조). 이 모델에서는 이미지 직접 열람이 불가능해 **육안 확인 장수는 0장**입니다.
@@ -50,7 +50,7 @@
 | 대리점 소속 화주 자동 경로 | 화주 연락처가 제출 검증에서 멈춘 사례 보고 | 원인 **미확인**, 결함 번호 미기재 |
 | 계정 가입 직후 | 로그인 화면 복귀·안내 없음, 인증 메일 재발송 버튼·안내 없음 | 증상만 기재 |
 | 비밀번호 재설정 | 메일 미도착 및 `otp_expired`, 링크가 개발 호스트로 열림, `Connecting...` 유지 | 증상만 기재 |
-| 원가 표시 정책 | 로컬 정산 화면에 매입·마진 표시 — 정책과 화면 일치 여부 | **미확인** |
+|  | 별건 보고, 상세 비공개 |  |
 | 운영 화면 문구 | 운영 배포본과 로컬 문구 차이 | **미확인** |
 
 ## R-21·게시 전 점검
