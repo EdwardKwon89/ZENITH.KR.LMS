@@ -6,6 +6,20 @@ export type StatementScope = 'MINE' | 'RECEIVED' | 'SUPERVISED';
 export type StatementStatus = 'DRAFT' | 'ISSUED' | 'CLOSED';
 export type DateBasis = 'DELIVERED' | 'RELEASED';
 
+// TASK-B-423 (Issue #1686) — 목록 페이지 크기와 「대상」 선택지.
+export { STATEMENT_PAGE_SIZE } from '@/lib/finance/billing/statement-period';
+export {
+  encodeStatementTarget,
+  parseStatementTarget,
+  type ParsedStatementTarget,
+  type StatementTargetType,
+} from '@/lib/finance/billing/statement-target';
+
+export interface StatementTargetOption {
+  value: string;
+  label: string;
+}
+
 export interface StatementTarget {
   id: string;
   name: string;
