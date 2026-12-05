@@ -1,17 +1,28 @@
 'use client';
 
 // TASK-B-361 (Issue #1367) — S3 청구서 목록.
+// TASK-B-423 (Issue #1686) — 조회 버튼·서버 조건 조회·페이지 나누기 (3경로 공통).
 // 3개 경로(/finance, /agency, /shipper)가 이 컴포넌트를 재사용한다.
 // scope·status는 서버 액션 응답값만 사용하며 클라이언트에서 권한을 계산하지 않는다.
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { FileText, Plus, Download } from 'lucide-react';
 import { ZenCard, ZenButton, ZenSelect } from '@/components/ui/ZenUI';
+import { getBillingStatements } from '@/app/actions/finance/billing-statements';
+import { logger } from '@/lib/logger';
+import {
+  formatYearMonth,
+  isValidYearMonthRange,
+  parseYearMonth,
+  recentYearMonthRange,
+  STATEMENT_PAGE_SIZE,
+  type YearMonthRange,
+} from '@/lib/finance/billing/statement-period';
 import { StatementStatusBadge, StatementScopeBadge } from './Badges';
 import { CancelConfirmModal, PaymentConfirmModal } from './StatementModals';
-import type { StatementListRow, StatementScope } from './types';
-import { formatKrw, formatPeriod } from './types';
+import type { StatementListRow, StatementScope, StatementTargetOption } from './types';
+import { encodeStatementTarget, formatKrw, formatPeriod } from './types';
 
 export interface StatementsListProps {
   statements: StatementListRow[];
@@ -19,40 +30,159 @@ export interface StatementsListProps {
   canCreate: boolean;
   locale: string;
   loadError?: string | null;
+  // TASK-B-423 — 서버 1페이지 조회 결과와 기간 기본값.
+  initialTotal?: number;
+  initialPage?: number;
+  pageSize?: number;
+  initialRange?: YearMonthRange;
+  targets?: StatementTargetOption[];
+}
+
+interface AppliedFilters {
+  scope: string;
+  target: string;
+  from: string;
+  to: string;
+  status: string;
 }
 
 const SCOPES: StatementScope[] = ['MINE', 'RECEIVED', 'SUPERVISED'];
 const STATUSES = ['DRAFT', 'ISSUED', 'CLOSED'];
 
-export default function StatementsList({ statements, basePath, canCreate, locale, loadError }: StatementsListProps) {
+function scopeKey(scope: string): 'scopeMine' | 'scopeReceived' | 'scopeSupervised' | 'scopeAll' {
+  if (scope === 'MINE') return 'scopeMine';
+  if (scope === 'RECEIVED') return 'scopeReceived';
+  if (scope === 'SUPERVISED') return 'scopeSupervised';
+  return 'scopeAll';
+}
+
+function statusKey(status: string): 'statusDraft' | 'statusIssued' | 'statusClosed' | 'statusAll' {
+  if (status === 'DRAFT') return 'statusDraft';
+  if (status === 'ISSUED') return 'statusIssued';
+  if (status === 'CLOSED') return 'statusClosed';
+  return 'statusAll';
+}
+
+export default function StatementsList({
+  statements,
+  basePath,
+  canCreate,
+  locale,
+  loadError,
+  initialTotal,
+  initialPage,
+  pageSize = STATEMENT_PAGE_SIZE,
+  initialRange,
+  targets,
+}: StatementsListProps) {
   const t = useTranslations('Statements');
+  const defaultRange = useMemo(() => initialRange ?? recentYearMonthRange(), [initialRange]);
+  const defaultFrom = formatYearMonth(defaultRange.yearFrom, defaultRange.monthFrom);
+  const defaultTo = formatYearMonth(defaultRange.yearTo, defaultRange.monthTo);
+
   const [rows, setRows] = useState<StatementListRow[]>(statements);
+  const [total, setTotal] = useState<number>(initialTotal ?? statements.length);
+  const [page, setPage] = useState<number>(initialPage ?? 1);
+  const [loading, setLoading] = useState(false);
+  const loadingRef = useRef(false);
+  const [queryError, setQueryError] = useState<string | null>(null);
+
+  // 선택 조건(아직 적용되지 않음)과 마지막으로 「조회」한 조건을 분리한다.
   const [scope, setScope] = useState<string>('ALL');
   const [target, setTarget] = useState<string>('ALL');
-  const [year, setYear] = useState<string>('ALL');
-  const [month, setMonth] = useState<string>('ALL');
   const [status, setStatus] = useState<string>('ALL');
+  const [from, setFrom] = useState<string>(defaultFrom);
+  const [to, setTo] = useState<string>(defaultTo);
+  const [applied, setApplied] = useState<AppliedFilters>({
+    scope: 'ALL', target: 'ALL', from: defaultFrom, to: defaultTo, status: 'ALL',
+  });
+
   const [cancelRow, setCancelRow] = useState<StatementListRow | null>(null);
   const [paymentRow, setPaymentRow] = useState<StatementListRow | null>(null);
 
-  const years = useMemo(() => Array.from(new Set(rows.map((r) => r.periodYear))).sort((a, b) => b - a), [rows]);
-  const months = useMemo(() => Array.from(new Set(rows.map((r) => r.periodMonth))).sort((a, b) => a - b), [rows]);
-  const targets = useMemo(() => {
+  const targetOptions = useMemo<StatementTargetOption[]>(() => {
+    if (targets && targets.length) return targets;
+    // targets 미전달(단위 테스트·구버전 호출) 시 현재 행에서 만든다.
     const map = new Map<string, string>();
-    rows.forEach((r) => map.set(r.billedOrgId ?? r.billedName ?? '', r.billedName ?? ''));
-    return Array.from(map.entries());
-  }, [rows]);
+    rows.forEach((r) => {
+      const value = encodeStatementTarget(r.billedOrgId, r.billedName);
+      if (value) map.set(value, r.billedName ?? value);
+    });
+    return Array.from(map.entries()).map(([value, label]) => ({ value, label }));
+  }, [targets, rows]);
 
-  const filtered = useMemo(() => rows.filter((r) => {
-    if (scope !== 'ALL' && r.scope !== scope) return false;
-    if (target !== 'ALL' && (r.billedOrgId ?? r.billedName ?? '') !== target) return false;
-    if (year !== 'ALL' && r.periodYear !== Number(year)) return false;
-    if (month !== 'ALL' && r.periodMonth !== Number(month)) return false;
-    if (status !== 'ALL' && r.status !== status) return false;
-    return true;
-  }), [rows, scope, target, year, month, status]);
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+
+  const load = async (filters: AppliedFilters, nextPage: number) => {
+    const fromYm = parseYearMonth(filters.from);
+    const toYm = parseYearMonth(filters.to);
+    if (!fromYm || !toYm) {
+      setQueryError(t('invalidRange'));
+      return;
+    }
+    const range: YearMonthRange = {
+      yearFrom: fromYm.year, monthFrom: fromYm.month, yearTo: toYm.year, monthTo: toYm.month,
+    };
+    if (!isValidYearMonthRange(range)) {
+      setQueryError(t('invalidRange'));
+      return;
+    }
+    if (loadingRef.current) return;
+    loadingRef.current = true;
+    setLoading(true);
+    setQueryError(null);
+    try {
+      const params = {
+        scope: filters.scope === 'ALL' ? undefined : (filters.scope as StatementScope),
+        target: filters.target === 'ALL' ? undefined : filters.target,
+        status: filters.status === 'ALL' ? undefined : (filters.status as 'DRAFT' | 'ISSUED' | 'CLOSED'),
+        ...range,
+        page: nextPage,
+      };
+      let res = await getBillingStatements(params);
+      if (!res.success) {
+        logger.error('[StatementsList] search failed', res.error);
+        setQueryError(res.error ?? t('loadFailed'));
+        return;
+      }
+      const lastPage = Math.max(1, Math.ceil((res.total ?? 0) / pageSize));
+      if (nextPage > lastPage) {
+        // 취소·입금 확인으로 현재 페이지가 비면 마지막 페이지를 다시 조회한다.
+        res = await getBillingStatements({ ...params, page: lastPage });
+        if (!res.success) {
+          logger.error('[StatementsList] search failed', res.error);
+          setQueryError(res.error ?? t('loadFailed'));
+          return;
+        }
+      }
+      setRows(res.statements ?? []);
+      setTotal(res.total ?? 0);
+      setPage(res.page ?? Math.min(nextPage, lastPage));
+      setApplied(filters);
+    } catch (err) {
+      logger.error('[StatementsList] search failed', err);
+      setQueryError(t('loadFailed'));
+    } finally {
+      loadingRef.current = false;
+      setLoading(false);
+    }
+  };
+
+  const search = () => {
+    void load({ scope, target, from, to, status }, 1);
+  };
+
+  const gotoPage = (nextPage: number) => {
+    if (nextPage < 1 || nextPage > pageCount) return;
+    void load(applied, nextPage);
+  };
+
+  const refresh = () => {
+    void load(applied, page);
+  };
 
   const detailHref = (id: string) => `/${locale}${basePath}/${id}`;
+  const displayError = queryError ?? loadError;
 
   return (
     <div className="flex-1 flex flex-col gap-6 p-4 md:p-8 max-w-7xl mx-auto w-full">
@@ -66,7 +196,7 @@ export default function StatementsList({ statements, basePath, canCreate, locale
       </div>
 
       <ZenCard className="space-y-4">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <label className="text-sm">
             <span className="block mb-1 text-stone-500">{t('filterScope')}</span>
             <ZenSelect
@@ -75,7 +205,7 @@ export default function StatementsList({ statements, basePath, canCreate, locale
               placeholder={t('scopeAll')}
               options={[
                 { value: 'ALL', label: t('scopeAll') },
-                ...SCOPES.map((s) => ({ value: s, label: t(s === 'MINE' ? 'scopeMine' : s === 'RECEIVED' ? 'scopeReceived' : 'scopeSupervised') })),
+                ...SCOPES.map((s) => ({ value: s, label: t(scopeKey(s)) })),
               ]}
             />
           </label>
@@ -85,25 +215,7 @@ export default function StatementsList({ statements, basePath, canCreate, locale
               value={target}
               onValueChange={setTarget}
               placeholder={t('scopeAll')}
-              options={[{ value: 'ALL', label: t('scopeAll') }, ...targets.map(([value, label]) => ({ value, label: label || value }))]}
-            />
-          </label>
-          <label className="text-sm">
-            <span className="block mb-1 text-stone-500">{t('filterYear')}</span>
-            <ZenSelect
-              value={year}
-              onValueChange={setYear}
-              placeholder={t('scopeAll')}
-              options={[{ value: 'ALL', label: t('scopeAll') }, ...years.map((y) => ({ value: String(y), label: String(y) }))]}
-            />
-          </label>
-          <label className="text-sm">
-            <span className="block mb-1 text-stone-500">{t('filterMonth')}</span>
-            <ZenSelect
-              value={month}
-              onValueChange={setMonth}
-              placeholder={t('scopeAll')}
-              options={[{ value: 'ALL', label: t('scopeAll') }, ...months.map((m) => ({ value: String(m), label: String(m) }))]}
+              options={[{ value: 'ALL', label: t('scopeAll') }, ...targetOptions]}
             />
           </label>
           <label className="text-sm">
@@ -112,12 +224,37 @@ export default function StatementsList({ statements, basePath, canCreate, locale
               value={status}
               onValueChange={setStatus}
               placeholder={t('statusAll')}
-              options={[{ value: 'ALL', label: t('statusAll') }, ...STATUSES.map((s) => ({ value: s, label: t(s === 'DRAFT' ? 'statusDraft' : s === 'ISSUED' ? 'statusIssued' : 'statusClosed') }))]}
+              options={[{ value: 'ALL', label: t('statusAll') }, ...STATUSES.map((s) => ({ value: s, label: t(statusKey(s)) }))]}
             />
           </label>
         </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
+          <label className="text-sm">
+            <span className="block mb-1 text-stone-500">{t('filterPeriodFrom')}</span>
+            <input
+              type="month"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              className="w-full bg-slate-50/50 border border-white/20 px-4 py-3 rounded-2xl"
+            />
+          </label>
+          <label className="text-sm">
+            <span className="block mb-1 text-stone-500">{t('filterPeriodTo')}</span>
+            <input
+              type="month"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              className="w-full bg-slate-50/50 border border-white/20 px-4 py-3 rounded-2xl"
+            />
+          </label>
+          <div>
+            <ZenButton type="button" onClick={search} disabled={loading}>
+              {loading ? t('loading') : t('search')}
+            </ZenButton>
+          </div>
+        </div>
         <p className="text-xs text-stone-500">{t('onlyMineNote')}</p>
-        {loadError && <p className="text-sm text-rose-600" role="alert">{loadError}</p>}
+        {displayError && <p className="text-sm text-rose-600" role="alert">{displayError}</p>}
       </ZenCard>
 
       <ZenCard className="overflow-x-auto">
@@ -134,10 +271,10 @@ export default function StatementsList({ statements, basePath, canCreate, locale
             </tr>
           </thead>
           <tbody>
-            {filtered.length === 0 && (
-              <tr><td colSpan={7} className="py-6 text-center text-stone-400">—</td></tr>
+            {rows.length === 0 && (
+              <tr><td colSpan={7} className="py-6 text-center text-stone-400">{t('emptyResult')}</td></tr>
             )}
-            {filtered.map((row) => {
+            {rows.map((row) => {
               const mine = row.scope === 'MINE';
               return (
                 <tr key={row.id} className="border-b last:border-0">
@@ -178,6 +315,17 @@ export default function StatementsList({ statements, basePath, canCreate, locale
             })}
           </tbody>
         </table>
+        <div className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+          <span className="text-stone-500">{t('pageStatus', { total, page, pages: pageCount })}</span>
+          <div className="flex gap-2">
+            <ZenButton type="button" onClick={() => gotoPage(page - 1)} disabled={loading || page <= 1}>
+              {t('prevPage')}
+            </ZenButton>
+            <ZenButton type="button" onClick={() => gotoPage(page + 1)} disabled={loading || page >= pageCount}>
+              {t('nextPage')}
+            </ZenButton>
+          </div>
+        </div>
       </ZenCard>
 
       {cancelRow && (
@@ -186,8 +334,8 @@ export default function StatementsList({ statements, basePath, canCreate, locale
           open
           onClose={() => setCancelRow(null)}
           onSuccess={() => {
-            setRows((prev) => prev.filter((r) => r.id !== cancelRow.id));
             setCancelRow(null);
+            refresh();
           }}
         />
       )}
@@ -199,8 +347,8 @@ export default function StatementsList({ statements, basePath, canCreate, locale
           open
           onClose={() => setPaymentRow(null)}
           onSuccess={() => {
-            setRows((prev) => prev.map((r) => r.id === paymentRow.id ? { ...r, status: 'CLOSED' } : r));
             setPaymentRow(null);
+            refresh();
           }}
         />
       )}
