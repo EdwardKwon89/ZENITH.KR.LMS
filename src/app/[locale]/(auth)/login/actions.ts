@@ -10,6 +10,8 @@ import { USER_ROLES } from '@/lib/auth/rbac';
 import { headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
+// TASK-B-427 (Issue #1695): 가입 주소 검증·저장의 공용 규칙 (화면 게이트와 동일 함수)
+import { validateSignupAddress, toAddressUpdatePayload, type SignupAddressInput } from '@/lib/validation/address';
 
 async function getClientIp() {
   const headerStore = await headers();
@@ -157,6 +159,27 @@ export async function signup(formData: FormData, locale: string = 'ko') {
   const businessNumber = formData.get('business_number') as string | null;
   const phoneNumber = formData.get('phone_number') as string | null;
 
+  // TASK-B-427 (Issue #1695): 가입 주소 — 개인/법인 신규는 필수(서버에서도 거부), 합류는 미입력.
+  const addressFields: SignupAddressInput = {
+    country_code: formData.get('country_code') as string | null,
+    state_province: formData.get('state_province') as string | null,
+    city: formData.get('city') as string | null,
+    address: formData.get('address') as string | null,
+    address_detail: formData.get('address_detail') as string | null,
+    zipcode: formData.get('zipcode') as string | null,
+    address_english: formData.get('address_english') as string | null,
+    address_detail_english: formData.get('address_detail_english') as string | null,
+  };
+  const needsAddress = isNewOrg || (!orgId && !isNewOrg);
+  if (needsAddress) {
+    const addrCheck = validateSignupAddress(addressFields);
+    if (!addrCheck.valid) {
+      logger.warn('[SIGNUP_ACTION] signup address validation failed', { fields: addrCheck.invalidFields });
+      const tAddr = await getTranslations({ locale, namespace: 'Errors' });
+      return { error: tAddr('signup_address_invalid') };
+    }
+  }
+
   logger.info('[SIGNUP_ACTION] Received signup request:', { email, fullName, isNewOrg, orgName });
   
   // Master Edward's Policy: Personal accounts are assigned 'SHIPPER' by default.
@@ -216,6 +239,41 @@ export async function signup(formData: FormData, locale: string = 'ko') {
       .eq('id', data.user.id);
   }
 
+  // TASK-B-427 (Issue #1695): 가입 주소 저장 — 개인 → zen_profiles, 법인 신규 → zen_organizations,
+  // 합류 구성원은 저장하지 않는다(법인 주소를 쓰지 않음). 실패 시 로그를 남기고 가입은 완료하며
+  // 클라이언트가 「내 정보에서 주소를 입력해 주세요」를 알린다.
+  let addressSaved = true;
+  if (needsAddress && data?.user) {
+    const addrPayload = toAddressUpdatePayload(addressFields);
+    const addrAdmin = await createAdminClient();
+    let targetTable: 'zen_profiles' | 'zen_organizations' = 'zen_profiles';
+    let targetId = data.user.id;
+    if (isNewOrg) {
+      const { data: addrProfile, error: addrProfileError } = await addrAdmin
+        .from('zen_profiles')
+        .select('org_id')
+        .eq('id', data.user.id)
+        .single();
+      if (addrProfileError || !addrProfile?.org_id) {
+        addressSaved = false;
+        logger.error('[SIGNUP_ACTION] address save: profile org lookup failed:', addrProfileError);
+      } else {
+        targetTable = 'zen_organizations';
+        targetId = addrProfile.org_id;
+      }
+    }
+    if (addressSaved) {
+      const { error: addrError } = await addrAdmin
+        .from(targetTable)
+        .update(addrPayload)
+        .eq('id', targetId);
+      if (addrError) {
+        addressSaved = false;
+        logger.error('[SIGNUP_ACTION] address save failed:', addrError);
+      }
+    }
+  }
+
   // Handle Document Upload if present
   const docFile = formData.get('doc_file') as File | null;
   if (docFile && data?.user) {
@@ -261,5 +319,5 @@ export async function signup(formData: FormData, locale: string = 'ko') {
     }
   }
 
-  return { success: true };
+  return addressSaved ? { success: true } : { success: true, addressSaved: false };
 }

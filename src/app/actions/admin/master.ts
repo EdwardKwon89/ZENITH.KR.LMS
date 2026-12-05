@@ -247,10 +247,12 @@ export async function getCurrentUserAffiliation() {
   const { profile, supabase } = await validateUserAction();
 
   let orgData = null;
+  // TASK-B-427 (Issue #1695): 개인 계정은 자기 프로필 주소(판정 4 — 개인은 개인 주소로 채운다)
+  let personalAddress: Record<string, string | null> | null = null;
   if (profile?.org_id) {
     const [legacyRes, modernRes] = await Promise.all([
       supabase.from("organizations").select("org_name_ko, address, biz_no").eq("id", profile.org_id).single(),
-      supabase.from("zen_organizations").select("name, biz_no, country_code, state_province, city, address, address_detail, zipcode").eq("id", profile.org_id).single()
+      supabase.from("zen_organizations").select("name, biz_no, country_code, state_province, city, address, address_detail, zipcode, address_english, address_detail_english").eq("id", profile.org_id).single()
     ]);
     
     orgData = {
@@ -263,7 +265,16 @@ export async function getCurrentUserAffiliation() {
       addressStreet: modernRes.data?.address ?? legacyRes.data?.address ?? null,
       addressDetail: modernRes.data?.address_detail ?? null,
       zipcode: modernRes.data?.zipcode ?? null,
+      addressEnglish: modernRes.data?.address_english ?? null,
+      addressDetailEnglish: modernRes.data?.address_detail_english ?? null,
     };
+  } else if (profile?.id) {
+    const { data: personalRes } = await supabase
+      .from("zen_profiles")
+      .select("country_code, state_province, city, address, address_detail, zipcode, address_english, address_detail_english")
+      .eq("id", profile.id)
+      .maybeSingle();
+    personalAddress = personalRes ?? null;
   }
 
   return {
@@ -282,6 +293,9 @@ export async function getCurrentUserAffiliation() {
     orgAddressStreet: orgData?.addressStreet ?? null,
     orgAddressDetail: orgData?.addressDetail ?? null,
     orgZipcode: orgData?.zipcode ?? null,
+    orgAddressEnglish: orgData?.addressEnglish ?? null,
+    orgAddressDetailEnglish: orgData?.addressDetailEnglish ?? null,
+    personalAddress,
     isIndividual: !profile?.org_id,
     dummyIndividualId: SYSTEM_INDIVIDUAL_SHIPPER_ID
   };

@@ -23,6 +23,15 @@ function canManageCorporateInfo(profile: { role: string } | null): boolean {
 }
 
 /**
+ * TASK-B-427 (Issue #1695): 「내 정보」에서 「법인 관리」 진입 링크를 줄 계정인지 조회한다.
+ * (권한 기준은 현행 CORPORATE_MGMT_ROLES와 동일 — 법인 주소 수정 권한 확장은 확정 후 갱신)
+ */
+export async function canManageCorporate(): Promise<boolean> {
+  const { profile } = await validateUserAction();
+  return canManageCorporateInfo(profile as { role: string } | null);
+}
+
+/**
  * 1. 법인 조직 정보 조회
  */
 export async function getOrganizationInfo() {
