@@ -12,11 +12,13 @@ import { ZenCard, ZenButton, ZenSelect } from '@/components/ui/ZenUI';
 import { getBillingStatements } from '@/app/actions/finance/billing-statements';
 import { logger } from '@/lib/logger';
 import {
+  STATEMENT_PAGE_SIZE,
+  STATEMENT_YEAR_MAX,
+  STATEMENT_YEAR_MIN,
   formatYearMonth,
   isValidYearMonthRange,
   parseYearMonth,
   recentYearMonthRange,
-  STATEMENT_PAGE_SIZE,
   type YearMonthRange,
 } from '@/lib/finance/billing/statement-period';
 import { StatementStatusBadge, StatementScopeBadge } from './Badges';
@@ -36,6 +38,8 @@ export interface StatementsListProps {
   pageSize?: number;
   initialRange?: YearMonthRange;
   targets?: StatementTargetOption[];
+  /** TASK-B-423 보완: 「대상」 선택지 조회 실패를 화면에 알린다. */
+  targetsError?: boolean;
 }
 
 interface AppliedFilters {
@@ -48,6 +52,21 @@ interface AppliedFilters {
 
 const SCOPES: StatementScope[] = ['MINE', 'RECEIVED', 'SUPERVISED'];
 const STATUSES = ['DRAFT', 'ISSUED', 'CLOSED'];
+
+/** 연·월 선택은 브라우저 기본 월 선택기(input type=month)에 의존하지 않고 ZenSelect로 고른다. */
+const YEAR_OPTIONS = Array.from(
+  { length: STATEMENT_YEAR_MAX - STATEMENT_YEAR_MIN + 1 },
+  (_, i) => {
+    const year = STATEMENT_YEAR_MIN + i;
+    return { value: String(year), label: String(year) };
+  },
+);
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
+  value: String(i + 1),
+  label: String(i + 1),
+}));
+/** 다크 모드에서도 선택 값이 보이도록 배경·글자색을 명시한다. */
+const SELECT_CLASS = 'dark:bg-neutral-800 dark:text-slate-100';
 
 function scopeKey(scope: string): 'scopeMine' | 'scopeReceived' | 'scopeSupervised' | 'scopeAll' {
   if (scope === 'MINE') return 'scopeMine';
@@ -74,11 +93,10 @@ export default function StatementsList({
   pageSize = STATEMENT_PAGE_SIZE,
   initialRange,
   targets,
+  targetsError,
 }: StatementsListProps) {
   const t = useTranslations('Statements');
   const defaultRange = useMemo(() => initialRange ?? recentYearMonthRange(), [initialRange]);
-  const defaultFrom = formatYearMonth(defaultRange.yearFrom, defaultRange.monthFrom);
-  const defaultTo = formatYearMonth(defaultRange.yearTo, defaultRange.monthTo);
 
   const [rows, setRows] = useState<StatementListRow[]>(statements);
   const [total, setTotal] = useState<number>(initialTotal ?? statements.length);
@@ -91,10 +109,16 @@ export default function StatementsList({
   const [scope, setScope] = useState<string>('ALL');
   const [target, setTarget] = useState<string>('ALL');
   const [status, setStatus] = useState<string>('ALL');
-  const [from, setFrom] = useState<string>(defaultFrom);
-  const [to, setTo] = useState<string>(defaultTo);
+  // TASK-B-423 보완(Jaison): input type=month는 데스크톱 Safari·Firefox에서 월 선택기가 없다.
+  // 연·월을 각각 선택하게 하고 전 기간(2000~2100)을 고를 수 있게 한다.
+  const [fromYear, setFromYear] = useState<string>(String(defaultRange.yearFrom));
+  const [fromMonth, setFromMonth] = useState<string>(String(defaultRange.monthFrom));
+  const [toYear, setToYear] = useState<string>(String(defaultRange.yearTo));
+  const [toMonth, setToMonth] = useState<string>(String(defaultRange.monthTo));
+  const appliedFrom = formatYearMonth(defaultRange.yearFrom, defaultRange.monthFrom);
+  const appliedTo = formatYearMonth(defaultRange.yearTo, defaultRange.monthTo);
   const [applied, setApplied] = useState<AppliedFilters>({
-    scope: 'ALL', target: 'ALL', from: defaultFrom, to: defaultTo, status: 'ALL',
+    scope: 'ALL', target: 'ALL', from: appliedFrom, to: appliedTo, status: 'ALL',
   });
 
   const [cancelRow, setCancelRow] = useState<StatementListRow | null>(null);
@@ -169,6 +193,8 @@ export default function StatementsList({
   };
 
   const search = () => {
+    const from = formatYearMonth(Number(fromYear), Number(fromMonth));
+    const to = formatYearMonth(Number(toYear), Number(toMonth));
     void load({ scope, target, from, to, status }, 1);
   };
 
@@ -203,6 +229,7 @@ export default function StatementsList({
               value={scope}
               onValueChange={setScope}
               placeholder={t('scopeAll')}
+              className={SELECT_CLASS}
               options={[
                 { value: 'ALL', label: t('scopeAll') },
                 ...SCOPES.map((s) => ({ value: s, label: t(scopeKey(s)) })),
@@ -215,6 +242,7 @@ export default function StatementsList({
               value={target}
               onValueChange={setTarget}
               placeholder={t('scopeAll')}
+              className={SELECT_CLASS}
               options={[{ value: 'ALL', label: t('scopeAll') }, ...targetOptions]}
             />
           </label>
@@ -224,27 +252,46 @@ export default function StatementsList({
               value={status}
               onValueChange={setStatus}
               placeholder={t('statusAll')}
+              className={SELECT_CLASS}
               options={[{ value: 'ALL', label: t('statusAll') }, ...STATUSES.map((s) => ({ value: s, label: t(statusKey(s)) }))]}
             />
           </label>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
           <label className="text-sm">
-            <span className="block mb-1 text-stone-500">{t('filterPeriodFrom')}</span>
-            <input
-              type="month"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className="w-full bg-slate-50/50 border border-white/20 px-4 py-3 rounded-2xl"
+            <span className="block mb-1 text-stone-500">{t('periodFromYear')}</span>
+            <ZenSelect
+              value={fromYear}
+              onValueChange={setFromYear}
+              options={YEAR_OPTIONS}
+              className={SELECT_CLASS}
             />
           </label>
           <label className="text-sm">
-            <span className="block mb-1 text-stone-500">{t('filterPeriodTo')}</span>
-            <input
-              type="month"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className="w-full bg-slate-50/50 border border-white/20 px-4 py-3 rounded-2xl"
+            <span className="block mb-1 text-stone-500">{t('periodFromMonth')}</span>
+            <ZenSelect
+              value={fromMonth}
+              onValueChange={setFromMonth}
+              options={MONTH_OPTIONS}
+              className={SELECT_CLASS}
+            />
+          </label>
+          <label className="text-sm">
+            <span className="block mb-1 text-stone-500">{t('periodToYear')}</span>
+            <ZenSelect
+              value={toYear}
+              onValueChange={setToYear}
+              options={YEAR_OPTIONS}
+              className={SELECT_CLASS}
+            />
+          </label>
+          <label className="text-sm">
+            <span className="block mb-1 text-stone-500">{t('periodToMonth')}</span>
+            <ZenSelect
+              value={toMonth}
+              onValueChange={setToMonth}
+              options={MONTH_OPTIONS}
+              className={SELECT_CLASS}
             />
           </label>
           <div>
@@ -255,6 +302,9 @@ export default function StatementsList({
         </div>
         <p className="text-xs text-stone-500">{t('onlyMineNote')}</p>
         {displayError && <p className="text-sm text-rose-600" role="alert">{displayError}</p>}
+        {targetsError && (
+          <p className="text-sm text-amber-600" role="alert">{t('targetsLoadFailed')}</p>
+        )}
       </ZenCard>
 
       <ZenCard className="overflow-x-auto">

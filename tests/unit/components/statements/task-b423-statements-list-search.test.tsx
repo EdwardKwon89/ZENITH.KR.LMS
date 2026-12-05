@@ -30,6 +30,9 @@ vi.mock('next-intl', () => {
     statusDraft: '초안', statusIssued: '발행', statusClosed: '마감',
     filterTarget: '대상', filterStatus: '상태', statusAll: '전체',
     filterPeriodFrom: '시작 연월', filterPeriodTo: '종료 연월',
+    periodFromYear: '시작 연도', periodFromMonth: '시작 월',
+    periodToYear: '종료 연도', periodToMonth: '종료 월',
+    targetsLoadFailed: '대상 목록을 불러오지 못했습니다.',
     search: '조회', loading: '조회 중...', prevPage: '이전', nextPage: '다음',
     pageStatus: '전체 {total}건 · {page} / {pages} 페이지',
     emptyResult: '조건에 맞는 청구서가 없습니다',
@@ -97,11 +100,37 @@ describe('TASK-B-423 — 조회 버튼·서버 조건·페이지 나누기', () 
 
   it('TC-423-2: 시작 연월이 종료 연월보다 늦으면 조회하지 않고 안내한다', async () => {
     render(<StatementsList {...base} statements={[]} initialRange={initialRange} />);
-    fireEvent.change(screen.getByLabelText('시작 연월'), { target: { value: '2026-12' } });
-    fireEvent.change(screen.getByLabelText('종료 연월'), { target: { value: '2026-10' } });
+    fireEvent.change(screen.getByLabelText('시작 연도'), { target: { value: '2026' } });
+    fireEvent.change(screen.getByLabelText('시작 월'), { target: { value: '12' } });
+    fireEvent.change(screen.getByLabelText('종료 연도'), { target: { value: '2026' } });
+    fireEvent.change(screen.getByLabelText('종료 월'), { target: { value: '10' } });
     fireEvent.click(searchBtn());
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('시작 연월은 종료 연월보다 늦을 수 없습니다.'));
     expect(m.query).not.toHaveBeenCalled();
+  });
+
+  it('TC-423-8: 기간은 브라우저 월 선택기 대신 연·월 선택으로 고르고 2000~2100 전 기간을 조회한다', async () => {
+    m.query.mockResolvedValue({ success: true, statements: [], total: 0, page: 1, pageSize: 50 });
+    render(<StatementsList {...base} statements={[]} initialRange={initialRange} />);
+    // input type=month 는 데스크톱 Safari·Firefox에서 월 선택기가 없다 — select 여야 한다.
+    expect((screen.getByLabelText('시작 연도') as HTMLSelectElement).tagName).toBe('SELECT');
+    expect((screen.getByLabelText('시작 월') as HTMLSelectElement).tagName).toBe('SELECT');
+    // 전 기간: 2000 ~ 2100 (첫 항목은 ZenSelect의 비활성 자리표시자)
+    const yearSelect = screen.getByLabelText('시작 연도') as HTMLSelectElement;
+    const yearValues = Array.from(yearSelect.options).map((o) => o.value).filter(Boolean);
+    expect(yearValues[0]).toBe('2000');
+    expect(yearValues[yearValues.length - 1]).toBe('2100');
+    fireEvent.change(yearSelect, { target: { value: '2000' } });
+    fireEvent.change(screen.getByLabelText('시작 월'), { target: { value: '1' } });
+    fireEvent.click(searchBtn());
+    await waitFor(() => expect(m.query).toHaveBeenCalledWith(expect.objectContaining({
+      yearFrom: 2000, monthFrom: 1, yearTo: 2026, monthTo: 12,
+    })));
+  });
+
+  it('TC-423-9: 「대상」 선택지 조회 실패는 화면에 알린다', () => {
+    render(<StatementsList {...base} statements={[]} initialRange={initialRange} targetsError />);
+    expect(screen.getByRole('alert').textContent).toBe('대상 목록을 불러오지 못했습니다.');
   });
 
   it('TC-423-3: 결과 0건이면 — 대신 "조건에 맞는 청구서가 없습니다"를 표시한다', async () => {

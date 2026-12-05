@@ -15,7 +15,13 @@ import { trError, type ErrorKey } from '@/lib/i18n/action-error';
 import { getKstToday, kstDateString, kstRangeBounds } from '@/lib/utils/date-kst';
 // 'use server' 파일은 async 함수만 export 가능 → 순수 함수는 별도 모듈로 분리 (DEF-B-162)
 import { normalizeShipperName } from '@/lib/finance/billing/normalize-shipper-name';
-import { STATEMENT_PAGE_SIZE } from '@/lib/finance/billing/statement-period';
+import {
+  STATEMENT_PAGE_SIZE,
+  STATEMENT_YEAR_MAX,
+  STATEMENT_YEAR_MIN,
+  compareYearMonth,
+  isValidYearMonthValue,
+} from '@/lib/finance/billing/statement-period';
 import { encodeStatementTarget, parseStatementTarget } from '@/lib/finance/billing/statement-target';
 
 // ───────────────────────────────────────────── types
@@ -816,16 +822,63 @@ function isAdminRole(role: string): boolean {
   return role === USER_ROLES.ADMIN || role === USER_ROLES.ZENITH_SUPER_ADMIN;
 }
 
+interface PeriodSide {
+  year: number;
+  month: number;
+}
+
+interface ResolvedPeriod {
+  year?: number;
+  month?: number;
+  from?: PeriodSide;
+  to?: PeriodSide;
+}
+
+/**
+ * TASK-B-423 보완(Jaison): 기간 인자는 클라이언트 문자열이 그대로 PostgREST 필터에 들어간다.
+ * 정수·범위(2000~2100, 1~12)가 아니거나 시작 > 종료면 질의하지 않고 오류로 돌려준다.
+ * `year`/`month`(기존 호환)도 같은 기준으로 검증한다.
+ */
+function resolvePeriodFilter(filter?: GetStatementsFilter): ResolvedPeriod | null {
+  let year: number | undefined;
+  let month: number | undefined;
+  if (filter?.year !== undefined && filter?.year !== null) {
+    if (
+      !Number.isInteger(filter.year) ||
+      filter.year < STATEMENT_YEAR_MIN ||
+      filter.year > STATEMENT_YEAR_MAX
+    ) {
+      return null;
+    }
+    year = filter.year;
+  }
+  if (filter?.month !== undefined && filter?.month !== null) {
+    if (!Number.isInteger(filter.month) || filter.month < 1 || filter.month > 12) return null;
+    month = filter.month;
+  }
+
+  const rangeInputs = [filter?.yearFrom, filter?.monthFrom, filter?.yearTo, filter?.monthTo];
+  if (rangeInputs.every((v) => v === undefined || v === null)) {
+    return { year, month };
+  }
+  if (!isValidYearMonthValue(filter?.yearFrom, filter?.monthFrom)) return null;
+  if (!isValidYearMonthValue(filter?.yearTo, filter?.monthTo)) return null;
+  const from = { year: filter!.yearFrom!, month: filter!.monthFrom! };
+  const to = { year: filter!.yearTo!, month: filter!.monthTo! };
+  if (compareYearMonth(from.year, from.month, to.year, to.month) > 0) return null;
+  return { year, month, from, to };
+}
+
 /** 시작/종료 연월을 (period_year, period_month) 튜플 비교로 적용한다. */
-function applyPeriodRange(query: any, filter?: GetStatementsFilter): any {
-  if (filter?.yearFrom && filter?.monthFrom) {
+function applyPeriodRange(query: any, period?: ResolvedPeriod): any {
+  if (period?.from) {
     query = query.or(
-      `period_year.gt.${filter.yearFrom},and(period_year.eq.${filter.yearFrom},period_month.gte.${filter.monthFrom})`,
+      `period_year.gt.${period.from.year},and(period_year.eq.${period.from.year},period_month.gte.${period.from.month})`,
     );
   }
-  if (filter?.yearTo && filter?.monthTo) {
+  if (period?.to) {
     query = query.or(
-      `period_year.lt.${filter.yearTo},and(period_year.eq.${filter.yearTo},period_month.lte.${filter.monthTo})`,
+      `period_year.lt.${period.to.year},and(period_year.eq.${period.to.year},period_month.lte.${period.to.month})`,
     );
   }
   return query;
@@ -848,8 +901,20 @@ export async function getBillingStatements(filter?: GetStatementsFilter): Promis
     const pageSize = STATEMENT_PAGE_SIZE;
     const from = (page - 1) * pageSize;
 
-    // SUPERVISED는 Admin 계열만 존재한다 — 그 외 역할은 RLS상 항상 0건이므로 조회하지 않는다.
+    // 기간 값은 질의 문자열로 들어가므로 먼저 정수·범위·순서를 검증한다.
+    const period = resolvePeriodFilter(filter);
+    if (!period) {
+      logger.warn('[getBillingStatements] invalid period filter');
+      return { success: false, error: await trError('generic', { code: 'INVALID_PERIOD' }) };
+    }
+
+    // 배지(scopeOf)와 서버 조건을 일치시킨다.
+    //   · SUPERVISED는 Admin 계열에만 생긴다 → 그 외 역할은 RLS상 0건.
+    //   · RECEIVED는 Admin 계열에 생기지 않는다(Admin은 항상 SUPERVISED) → 빈 결과.
     if (filter?.scope === 'SUPERVISED' && !isAdminRole(ctx.role)) {
+      return { success: true, statements: [], total: 0, page, pageSize };
+    }
+    if (filter?.scope === 'RECEIVED' && isAdminRole(ctx.role)) {
       return { success: true, statements: [], total: 0, page, pageSize };
     }
 
@@ -869,7 +934,7 @@ export async function getBillingStatements(filter?: GetStatementsFilter): Promis
     }
     if (filter?.year) query = query.eq('period_year', filter.year);
     if (filter?.month) query = query.eq('period_month', filter.month);
-    query = applyPeriodRange(query, filter);
+    query = applyPeriodRange(query, period);
     if (filter?.status) query = query.eq('status', filter.status);
 
     // 범위(scope)도 서버 질의에서 적용한다 — RLS가 허용한 행 안에서만.

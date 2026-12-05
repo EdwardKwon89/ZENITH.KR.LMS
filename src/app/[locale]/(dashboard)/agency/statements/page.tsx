@@ -20,6 +20,7 @@ export default async function AgencyStatementsPage({ params }: { params: Promise
       pageSize={data.pageSize}
       initialRange={data.range}
       targets={data.targets}
+      targetsError={data.targetsError}
     />
   );
 }

@@ -21,6 +21,8 @@ export interface StatementListInitialData {
   page: number;
   pageSize: number;
   targets: StatementTargetOption[];
+  /** TASK-B-423 보완: 「대상」 선택지 조회 실패 여부(화면에서 알린다). */
+  targetsError: boolean;
   loadError: string | null;
 }
 
@@ -38,6 +40,7 @@ export async function loadStatementListInitialData(): Promise<StatementListIniti
     page: list.page ?? 1,
     pageSize: list.pageSize ?? STATEMENT_PAGE_SIZE,
     targets: targetResult.success ? (targetResult.targets ?? []) : [],
+    targetsError: !targetResult.success,
     loadError: list.success ? null : (list.error ?? null),
   };
 }

@@ -20,6 +20,7 @@ export default async function FinanceStatementsPage({ params }: { params: Promis
       pageSize={data.pageSize}
       initialRange={data.range}
       targets={data.targets}
+      targetsError={data.targetsError}
     />
   );
 }
