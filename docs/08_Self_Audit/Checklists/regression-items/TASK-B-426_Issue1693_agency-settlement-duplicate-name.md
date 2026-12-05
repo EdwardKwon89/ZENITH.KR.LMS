@@ -2,7 +2,7 @@
 
 | 메타 항목 | 값 |
 |:--|:--|
-| **Task / Issue** | TASK-B-426 / [#1693](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1693) (연관 DEF-B-175) |
+| **Task / Issue** | TASK-B-426 / [#1693](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1693) (연관 DEF-B-176) |
 | **팀 / 작성일** | Team B (Mike) / 2026-12-06 |
 | **대상 모듈 (231 연동)** | `src/app/[locale]/(dashboard)/agency/settlements/ShipperSettlementTable.tsx` (표 렌더) |
 | **검증 차원 (231 D1~D9)** | D1 (렌더 값 단언) · D6 (회귀) |
