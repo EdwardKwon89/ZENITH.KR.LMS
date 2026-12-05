@@ -7,7 +7,7 @@
 | **착수** | 2026-12-04 23:52 KST (`date` 출력 — 착수 코멘트) · 예상 PR 2026-12-05 04:30 KST |
 | **브랜치** | `feature/teamb-task-b422-shipper-role-permissions` (origin/TeamB_Dev `b52de7c9b` 기준, 선행 커밋 0건) |
 | **번호** | **TASK-B-422** (Jaison 배정) · 마이그레이션 번호는 B-421보다 뒤, PR 직전 Dave 파일과 재대조 |
-| **상태** | `status:in-progress` (4차 검토 문서 보완 중 — 완료 후 `status:review`) |
+| **상태** | `status:review` (4차 검토 보완 완료 · head `bab8a8a10` CI 8/8 PASS 후 갱신) |
 | **R-21** | 본 file에는 **목표 상태·판정 기준·해소됨/미해소**만 기재한다. 현재 정책 값·실측 결과·재현 절차는 저장소 밖(JSJung 경유) |
 
 ## 목표 상태 (JSJung 확정 2026-12-04)
