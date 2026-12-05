@@ -6,6 +6,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import React from 'react';
 
 vi.mock('next-intl', () => ({
+  // TASK-B-421: 폼이 화면 언어를 읽으므로 useLocale 목을 추가한다.
+  useLocale: () => 'ko',
   useTranslations: () => (key: string) => key,
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));

@@ -1,5 +1,5 @@
 import React from 'react';
-import { requireAuth } from '@/lib/auth/guards';
+import { requireAuth, denyShipperTargetRoute } from '@/lib/auth/guards';
 import {
   CreditCard,
   ArrowUpRight,
@@ -20,6 +20,8 @@ import { getWeeklyRevenueChart } from '@/app/actions/finance';
 
 export default async function FinanceDashboardPage() {
   const { supabase, profile } = await requireAuth();
+  // TASK-B-422 (Issue #1679): 거부 경로 — 화주 4역할 화면 계층 거부 (프록시에 이은 이중 방어)
+  if (denyShipperTargetRoute(profile)) return;
 
   // 1. 재무 요약 데이터 가져오기 (실제 DB 연동)
   const { data: invoices } = await supabase

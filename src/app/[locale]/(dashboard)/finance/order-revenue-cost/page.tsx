@@ -1,10 +1,12 @@
 import React from 'react';
-import { requireAuth } from '@/lib/auth/guards';
+import { requireAuth, denyShipperTargetRoute } from '@/lib/auth/guards';
 import { getOrganizations } from '@/app/actions/master';
 import OrderRevenueCostClient from './order-revenue-cost-client';
 
 export default async function OrderRevenueCostPage() {
   const { profile } = await requireAuth();
+  // TASK-B-422 (Issue #1679): 거부 경로 — 화주 4역할 화면 계층 거부
+  if (denyShipperTargetRoute(profile)) return;
 
   const isAdminOrManager = [
     'ZENITH_SUPER_ADMIN',

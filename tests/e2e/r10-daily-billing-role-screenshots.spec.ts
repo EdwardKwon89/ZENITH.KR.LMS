@@ -45,11 +45,12 @@ test.describe('R-10: /finance/daily-billing 역할별 스크린샷 (Issue #920)'
     expect(bodyText).toBeTruthy();
   });
 
-  test('SHIPPER — 본인 인보이스 집계 화면', async ({ page }) => {
+  test('SHIPPER — 거부 경로 차단 (TASK-B-422: /finance 화주 4역할 거부)', async ({ page }) => {
     await loginAndGoto(page, SHIPPER_EMAIL, SHIPPER_PASSWORD, '/ko/finance/daily-billing');
-    expect(page.url()).toContain('/finance/daily-billing');
+    // 목표표(#1679): /finance는 화주 4역할 거부 — 리다이렉트로 차단된다
+    expect(page.url()).not.toContain('/finance/daily-billing');
     await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, 'r10_daily-billing_shipper.png'),
+      path: path.join(SCREENSHOT_DIR, 'r10_daily-billing_shipper_denied.png'),
       fullPage: true,
     });
     const bodyText = await page.textContent('body');
