@@ -50,6 +50,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 <!-- GH_ISSUES_SYNC:START -->
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
+| [#1693](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1693) | [Team B] TASK-B-426: 대리점 정산 조회 화주별 요약 표의 화주명 중복 표시 수정 | b | p3 | open | 미배정 | 2026-12-05 |
 | [#1692](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1692) | [Team B] TASK-B-425: UPS 원가 정보 접근 범위 정렬 (IS #1451 후속) | b | p1 | open | 미배정 | 2026-12-05 |
 | [#1689](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1689) | [Team B] EPIC: TASK-B-424 창고작업자용 안드로이드 모바일 앱 · 앱 지원 웹 기능 · Agency/화주 사용자 매뉴얼 | b | p2 | draft | 미배정 | 2026-12-05 |
 | [#1686](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1686) | [Team B] TASK-B-423: 청구서 목록 조회 버튼·서버 조건 조회·페이지 나누기 (관리자·대리점·화주 공통) | b | p2 | review | 미배정 | 2026-12-05 |
