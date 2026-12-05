@@ -224,16 +224,16 @@
 - **부수효과**: `status='CLOSED'`, `paid_amount`, `paid_date`, `closed_at`, `closed_by` 갱신, `revalidatePath` 2곳
 
 #### getBillingStatements(filter)
-- **Path**: `src/app/actions/finance/billing-statements.ts:834-914` (TASK-B-423에서 조건·페이지 확장)
-- **설명**: 청구서 목록 — **RLS 3경로**(① 발행 전 상태 ② 청구받은 org의 ISSUED/CLOSED ③ Admin 대리점 발행분 감독)가 범위를 강제하고, 서버는 `scope` 배지(`MINE`/`RECEIVED`/`SUPERVISED`)만 계산. TASK-B-423에서 **모든 조건·페이지를 서버 질의에 적용**하도록 확장: 정산 연월 기간(시작~종료, `(period_year, period_month)` 튜플 비교), 범위(`MINE`=발행 org 일치 / `RECEIVED`·`SUPERVISED`=발행 org 불일치), 상태, 대상(`ORG:<uuid>`→`billed_org_id`, `ADHOC:<name>`→`billed_name`). 정렬은 `created_at DESC` + 같은 시각의 순서가 흔들리지 않도록 `id DESC` 보조 키. 페이지 크기는 **50건 고정**(`STATEMENT_PAGE_SIZE`)이며 기존 500건 상한은 제거했다. `total`은 페이지 행 수가 아니라 **조건에 맞는 전체 건수**(`count: 'exact'`)다.
-- **권한**: 역할 무관 — RLS가 범위 결정 (화주도 경로 ②로 조회 가능). 비관리 역할의 `scope='SUPERVISED'`는 RLS상 항상 0건이므로 DB 조회 없이 빈 결과.
+- **Path**: `src/app/actions/finance/billing-statements.ts:887-979` (TASK-B-423에서 조건·페이지 확장, Jaison 보완 포함)
+- **설명**: 청구서 목록 — **RLS 3경로**(① 발행 전 상태 ② 청구받은 org의 ISSUED/CLOSED ③ Admin 대리점 발행분 감독)가 범위를 강제하고, 서버는 `scope` 배지(`MINE`/`RECEIVED`/`SUPERVISED`)만 계산. TASK-B-423에서 **모든 조건·페이지를 서버 질의에 적용**하도록 확장: 정산 연월 기간(시작~종료, `(period_year, period_month)` 튜플 비교), 범위(`MINE`=발행 org 일치 / `RECEIVED`·`SUPERVISED`=발행 org 불일치), 상태, 대상(`ORG:<uuid>`→`billed_org_id`, `ADHOC:<name>`→`billed_name`). 정렬은 `created_at DESC` + 같은 시각의 순서가 흔들리지 않도록 `id DESC` 보조 키. 페이지 크기는 **50건 고정**(`STATEMENT_PAGE_SIZE`)이며 기존 500건 상한은 제거했다. `total`은 페이지 행 수가 아니라 **조건에 맞는 전체 건수**(`count: 'exact'`)다. 기간 인자는 질의 문자열로 들어가므로 `isValidYearMonthValue`(정수·2000~2100·1~12)와 `compareYearMonth`(시작 ≤ 종료)로 먼저 검증하고, 부적합하면 질의하지 않고 `INVALID_PERIOD`를 돌려준다.
+- **권한**: 역할 무관 — RLS가 범위 결정 (화주도 경로 ②로 조회 가능). 배지 계산(`scopeOf`)과 서버 조건을 일치시켜 **비관리 역할의 `SUPERVISED`와 관리자 계열(`ADMIN`·`ZENITH_SUPER_ADMIN`)의 `RECEIVED`는 DB 조회 없이 빈 결과**를 돌려준다(각 배지가 생기지 않는 조합).
 - **Input**: `{ billedOrgId?, target?, year?, month?, yearFrom?, monthFrom?, yearTo?, monthTo?, scope?, status?, page?, pageSize? }` — `year/month`는 기존 호환, `pageSize`는 호환용으로 받되 서버는 50으로 고정.
 - **Output**: `Promise<{ success; statements?: StatementListRow[]; total?; page?; pageSize?; error? }>`
-- **오류**: `profile_not_found`, `generic{ORG_LOOKUP|STATEMENT_LOOKUP|UNEXPECTED}`
+- **오류**: `profile_not_found`, `generic{INVALID_PERIOD|ORG_LOOKUP|STATEMENT_LOOKUP|UNEXPECTED}`
 - **부수효과**: 조회만
 
 #### getBillingStatementTargets()
-- **Path**: `src/app/actions/finance/billing-statements.ts:927-966` (TASK-B-423 신규)
+- **Path**: `src/app/actions/finance/billing-statements.ts:992-1032` (TASK-B-423 신규)
 - **설명**: 목록의 「대상」 선택지 — **현재 페이지가 아니라 RLS로 볼 수 있는 청구서 전체**에서 `(billed_org_id, billed_name)` 고유 조합을 만든다. Supabase/PostgREST의 1,000행 제한에 잘리지 않도록 `billed_name ASC, id ASC` 정렬 + `.range()`로 **1,000행 배치를 끝까지 순회**한다. 선택지 값은 `ORG:<uuid>` 또는 `ADHOC:<name>`으로 인코딩해 `getBillingStatements`의 `target` 조건으로 왕복한다(`src/lib/finance/billing/statement-target.ts`).
 - **권한**: 역할 무관 — RLS가 가시 범위 결정(조회만).
 - **Input**: 없음
@@ -242,7 +242,7 @@
 - **부수효과**: 조회만 (읽기 전용, DB 변경 없음)
 
 #### getBillingStatementDetail(id)
-- **Path**: `src/app/actions/finance/billing-statements.ts:722-778`
+- **Path**: `src/app/actions/finance/billing-statements.ts:1091-1121`
 - **설명**: 청구서 상세(헤더+항목+오더번호). 헤더·항목을 **복수 쿼리**로 조회(`items`→헤더 FK가 단일·복합 2개라 PostgREST embed가 모호 — TASK-B-360 실측).
 - **권한**: RLS 3경로 — **보이지 않으면 `statement_not_found`로 미존재와 동일 응답**(존재 여부 비노출)
 - **Input**: `id: string`
