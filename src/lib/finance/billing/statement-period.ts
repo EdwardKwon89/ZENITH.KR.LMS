@@ -65,8 +65,8 @@ export function compareYearMonth(
 }
 
 /**
- * 서버 인자 검증 — 질의 문자열이 그대로 PostgREST 필터에 들어가므로
- * 정수 여부와 DB CHECK 범위(2000~2100, 1~12)를 함께 확인한다.
+ * 서버 인자 검증 — 기간 인자는 질의 문자열로 들어가므로
+ * 정수 여부와 DB CHECK 범위(2000~2100, 1~12)를 함께 확인해 통과한 값만 쓴다.
  */
 export function isValidYearMonthValue(year: unknown, month: unknown): boolean {
   if (typeof year !== 'number' || typeof month !== 'number') return false;
