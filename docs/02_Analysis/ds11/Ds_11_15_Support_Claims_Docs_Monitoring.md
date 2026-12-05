@@ -61,6 +61,7 @@
 - **Path**: `src/app/actions/finance.ts` (또는 `documents.ts`)
 
 ### getOrderDocumentData(orderId)
+- **권한**: `validateUserAction({ denyShipperTargetRoles: true })` — **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(TASK-B-422 / Issue #1679)
 - **설명**: 특정 오더의 CI/PL 생성을 위한 통합 데이터(오더, 패킹, 아이템, 화주정보) 조회
 - **Input**: `orderId (uuid)`
 - **Output**: `Promise<DocumentData>`

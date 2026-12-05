@@ -598,6 +598,7 @@ export default async function OrderDetailPage({
             isAdmin={isAdmin}
             canManageFinance={canManageFinance}
             transportMode={order.transport_mode}
+            role={profile?.role}
           />
 
           {/* 5. Trade Documents Section (Sprint 8) */}

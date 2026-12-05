@@ -114,7 +114,7 @@ export async function getShipperDailyBillingSummary(params?: {
   periodType?: 'daily' | 'weekly' | 'monthly';
 }) {
   try {
-    const { supabase, profile } = await validateUserAction();
+    const { supabase, profile } = await validateUserAction({ denyShipperTargetRoles: true });
     if (!profile) throw new Error(await trError('profile_not_found'));
 
     const periodType = params?.periodType || 'daily';
@@ -343,7 +343,7 @@ export async function getShipperDailyOrdersDetails(
   error?: string;
 }> {
   try {
-    const { supabase } = await validateUserAction();
+    const { supabase } = await validateUserAction({ denyShipperTargetRoles: true });
     const rate = exchangeRate || await getExchangeRate('USD', 'KRW', getKstToday(), supabase);
 
     if (!invoiceIds || invoiceIds.length === 0) return { success: true, orders: [] };
@@ -502,7 +502,7 @@ export async function finalizeDailyShipperInvoices(
   reason?: string
 ): Promise<{ success: boolean; finalizedCount: number; failedCount: number; skippedCount: number; errors?: string[] }> {
   try {
-    const { supabase, profile } = await validateUserAction();
+    const { supabase, profile } = await validateUserAction({ denyShipperTargetRoles: true });
     if (!profile) throw new Error(await trError('profile_not_found'));
 
     const adminRoles = [USER_ROLES.ADMIN, USER_ROLES.MANAGER, USER_ROLES.ZENITH_SUPER_ADMIN] as string[];

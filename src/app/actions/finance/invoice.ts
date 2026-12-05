@@ -107,7 +107,7 @@ export async function issueInvoicePdf(invoiceId: string) {
 }
 
 export async function getInvoicePdfHistory(invoiceId: string) {
-  const { supabase } = await validateUserAction();
+  const { supabase } = await validateUserAction({ denyShipperTargetRoles: true });
   const financeRepo = new FinanceRepository(supabase);
 
   const { data, error } = await financeRepo.findPdfHistory(invoiceId);
@@ -280,7 +280,7 @@ export async function sendTaxInvoiceEmail(taxInvoiceId: string, recipientEmail: 
 }
 
 export async function getTaxInvoiceHistory(invoiceId: string) {
-  const { supabase } = await validateUserAction();
+  const { supabase } = await validateUserAction({ denyShipperTargetRoles: true });
   const financeRepo = new FinanceRepository(supabase);
 
   const { data, error } = await financeRepo.findTaxInvoicesByInvoiceId(invoiceId);
@@ -294,7 +294,7 @@ export async function getTaxInvoiceHistory(invoiceId: string) {
 }
 
 export async function getOrderDocumentData(orderNo: string) {
-  const { supabase } = await validateUserAction();
+  const { supabase } = await validateUserAction({ denyShipperTargetRoles: true });
 
   const { data: order, error: orderError } = await supabase
     .from('zen_orders')
