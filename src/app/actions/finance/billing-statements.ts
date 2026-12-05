@@ -15,6 +15,14 @@ import { trError, type ErrorKey } from '@/lib/i18n/action-error';
 import { getKstToday, kstDateString, kstRangeBounds } from '@/lib/utils/date-kst';
 // 'use server' 파일은 async 함수만 export 가능 → 순수 함수는 별도 모듈로 분리 (DEF-B-162)
 import { normalizeShipperName } from '@/lib/finance/billing/normalize-shipper-name';
+import {
+  STATEMENT_PAGE_SIZE,
+  STATEMENT_YEAR_MAX,
+  STATEMENT_YEAR_MIN,
+  compareYearMonth,
+  isValidYearMonthValue,
+} from '@/lib/finance/billing/statement-period';
+import { encodeStatementTarget, parseStatementTarget } from '@/lib/finance/billing/statement-target';
 
 // ───────────────────────────────────────────── types
 
@@ -789,30 +797,161 @@ export async function confirmStatementPayment(
 
 export interface GetStatementsFilter {
   billedOrgId?: string;
+  /** TASK-B-423: 「대상」 선택지 값 — `ORG:<uuid>` 또는 `ADHOC:<name>` */
+  target?: string;
+  /** 기존 호환: 특정 연·월 */
   year?: number;
   month?: number;
+  /** TASK-B-423: 정산 연월 기간(시작 ~ 종료) */
+  yearFrom?: number;
+  monthFrom?: number;
+  yearTo?: number;
+  monthTo?: number;
+  scope?: 'MINE' | 'RECEIVED' | 'SUPERVISED';
   status?: 'DRAFT' | 'ISSUED' | 'CLOSED';
+  /** TASK-B-423: 1부터 시작하는 페이지 */
+  page?: number;
+  /** TASK-B-423: 호환용 — 서버는 STATEMENT_PAGE_SIZE(50)로 고정한다 */
+  pageSize?: number;
+}
+
+const STATEMENT_LIST_FIELDS =
+  'id, statement_no, billed_name, billed_org_id, billed_party_type, tier, period_year, period_month, round_no, total_amount, status, issuer_org_id, created_at';
+
+function isAdminRole(role: string): boolean {
+  return role === USER_ROLES.ADMIN || role === USER_ROLES.ZENITH_SUPER_ADMIN;
+}
+
+interface PeriodSide {
+  year: number;
+  month: number;
+}
+
+interface ResolvedPeriod {
+  year?: number;
+  month?: number;
+  from?: PeriodSide;
+  to?: PeriodSide;
+}
+
+/**
+ * TASK-B-423 보완(Jaison): 기간 인자는 질의 문자열로 들어가므로,
+ * 정수·범위(2000~2100, 1~12)와 순서(시작 ≤ 종료)를 검증한 뒤 사용한다.
+ * 부적합하면 질의하지 않고 오류로 돌려준다.
+ * `year`/`month`(기존 호환)도 같은 기준으로 검증한다.
+ */
+function resolvePeriodFilter(filter?: GetStatementsFilter): ResolvedPeriod | null {
+  let year: number | undefined;
+  let month: number | undefined;
+  if (filter?.year !== undefined && filter?.year !== null) {
+    if (
+      !Number.isInteger(filter.year) ||
+      filter.year < STATEMENT_YEAR_MIN ||
+      filter.year > STATEMENT_YEAR_MAX
+    ) {
+      return null;
+    }
+    year = filter.year;
+  }
+  if (filter?.month !== undefined && filter?.month !== null) {
+    if (!Number.isInteger(filter.month) || filter.month < 1 || filter.month > 12) return null;
+    month = filter.month;
+  }
+
+  const rangeInputs = [filter?.yearFrom, filter?.monthFrom, filter?.yearTo, filter?.monthTo];
+  if (rangeInputs.every((v) => v === undefined || v === null)) {
+    return { year, month };
+  }
+  if (!isValidYearMonthValue(filter?.yearFrom, filter?.monthFrom)) return null;
+  if (!isValidYearMonthValue(filter?.yearTo, filter?.monthTo)) return null;
+  const from = { year: filter!.yearFrom!, month: filter!.monthFrom! };
+  const to = { year: filter!.yearTo!, month: filter!.monthTo! };
+  if (compareYearMonth(from.year, from.month, to.year, to.month) > 0) return null;
+  return { year, month, from, to };
+}
+
+/** 시작/종료 연월을 (period_year, period_month) 튜플 비교로 적용한다. */
+function applyPeriodRange(query: any, period?: ResolvedPeriod): any {
+  if (period?.from) {
+    query = query.or(
+      `period_year.gt.${period.from.year},and(period_year.eq.${period.from.year},period_month.gte.${period.from.month})`,
+    );
+  }
+  if (period?.to) {
+    query = query.or(
+      `period_year.lt.${period.to.year},and(period_year.eq.${period.to.year},period_month.lte.${period.to.month})`,
+    );
+  }
+  return query;
 }
 
 export async function getBillingStatements(filter?: GetStatementsFilter): Promise<{
-  success: boolean; statements?: StatementListRow[]; total?: number; error?: string;
+  success: boolean;
+  statements?: StatementListRow[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
+  error?: string;
 }> {
   try {
     const auth = await profileContext();
     if ('error' in auth) return { success: false, error: auth.error };
     const { ctx, supabase } = auth;
 
+    const page = Math.max(1, Math.floor(Number(filter?.page) || 1));
+    const pageSize = STATEMENT_PAGE_SIZE;
+    const from = (page - 1) * pageSize;
+
+    // 기간 값은 질의 문자열로 들어가므로 먼저 정수·범위·순서를 검증한다.
+    const period = resolvePeriodFilter(filter);
+    if (!period) {
+      logger.warn('[getBillingStatements] invalid period filter');
+      return { success: false, error: await trError('generic', { code: 'INVALID_PERIOD' }) };
+    }
+
+    // 배지(scopeOf)와 서버 조건을 일치시킨다.
+    //   · SUPERVISED는 Admin 계열에만 생긴다 → 그 외 역할은 RLS상 0건.
+    //   · RECEIVED는 Admin 계열에 생기지 않는다(Admin은 항상 SUPERVISED) → 빈 결과.
+    if (filter?.scope === 'SUPERVISED' && !isAdminRole(ctx.role)) {
+      return { success: true, statements: [], total: 0, page, pageSize };
+    }
+    if (filter?.scope === 'RECEIVED' && isAdminRole(ctx.role)) {
+      return { success: true, statements: [], total: 0, page, pageSize };
+    }
+
     let query = supabase
       .from('zen_billing_statements')
-      .select('id, statement_no, billed_name, billed_org_id, billed_party_type, tier, period_year, period_month, round_no, total_amount, status, issuer_org_id, created_at')
-      .order('created_at', { ascending: false })
-      .limit(500);
+      .select(STATEMENT_LIST_FIELDS, { count: 'exact' });
+
     if (filter?.billedOrgId) query = query.eq('billed_org_id', filter.billedOrgId);
+    if (filter?.target) {
+      const parsed = parseStatementTarget(filter.target);
+      if (parsed?.type === 'ORG') {
+        query = query.eq('billed_org_id', parsed.value);
+      } else if (parsed?.type === 'ADHOC') {
+        // ADHOC은 billed_org_id가 NULL이고 이름이 대상 키다(DB CHECK).
+        query = query.eq('billed_party_type', 'ADHOC').eq('billed_name', parsed.value);
+      }
+    }
     if (filter?.year) query = query.eq('period_year', filter.year);
     if (filter?.month) query = query.eq('period_month', filter.month);
+    query = applyPeriodRange(query, period);
     if (filter?.status) query = query.eq('status', filter.status);
 
-    const { data, error } = await query;
+    // 범위(scope)도 서버 질의에서 적용한다 — RLS가 허용한 행 안에서만.
+    if (filter?.scope === 'MINE') {
+      query = query.eq('issuer_org_id', ctx.orgId);
+    } else if (filter?.scope === 'RECEIVED') {
+      query = query.neq('issuer_org_id', ctx.orgId);
+    } else if (filter?.scope === 'SUPERVISED') {
+      query = query.neq('issuer_org_id', ctx.orgId);
+    }
+
+    const { data, error, count } = await query
+      // 같은 생성 시각의 순서가 흔들리지 않도록 id를 보조 정렬 키로 둔다.
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, from + pageSize - 1);
     if (error) {
       logger.error('[getBillingStatements] lookup failed', error);
       return { success: false, error: await trError('generic', { code: 'STATEMENT_LOOKUP' }) };
@@ -833,12 +972,65 @@ export async function getBillingStatements(filter?: GetStatementsFilter): Promis
       scope: scopeOf(r.issuer_org_id, ctx.orgId, ctx.role),
       createdAt: r.created_at,
     }));
-    return { success: true, statements: rows, total: rows.length };
+    return { success: true, statements: rows, total: count ?? rows.length, page, pageSize };
   } catch (err) {
     logger.error('[getBillingStatements] failed:', err);
     return { success: false, error: await trError('generic', { code: 'UNEXPECTED' }) };
   }
 }
+
+export interface StatementTargetOption {
+  value: string;
+  label: string;
+}
+
+const TARGET_BATCH_SIZE = 1000;
+
+/**
+ * TASK-B-423: 「대상」 선택지 — 현재 페이지가 아니라 **볼 수 있는 청구서 전체**에서 만든다.
+ * Supabase/PostgREST의 1,000행 제한에 잘리지 않도록 1,000행 배치를 끝까지 순회한다.
+ */
+export async function getBillingStatementTargets(): Promise<{
+  success: boolean;
+  targets?: StatementTargetOption[];
+  error?: string;
+}> {
+  try {
+    const auth = await profileContext();
+    if ('error' in auth) return { success: false, error: auth.error };
+    const { supabase } = auth;
+
+    const map = new Map<string, string>();
+    for (let offset = 0; ; offset += TARGET_BATCH_SIZE) {
+      const { data, error } = await supabase
+        .from('zen_billing_statements')
+        .select('id, billed_org_id, billed_name')
+        .order('billed_name', { ascending: true })
+        .order('id', { ascending: true })
+        .range(offset, offset + TARGET_BATCH_SIZE - 1);
+      if (error) {
+        logger.error('[getBillingStatementTargets] lookup failed', error);
+        return { success: false, error: await trError('generic', { code: 'STATEMENT_LOOKUP' }) };
+      }
+      const batch = data ?? [];
+      batch.forEach((r: any) => {
+        const value = encodeStatementTarget(r.billed_org_id, r.billed_name);
+        if (!value) return;
+        map.set(value, r.billed_name ?? value);
+      });
+      if (batch.length < TARGET_BATCH_SIZE) break;
+    }
+
+    const targets = Array.from(map.entries())
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+    return { success: true, targets };
+  } catch (err) {
+    logger.error('[getBillingStatementTargets] failed:', err);
+    return { success: false, error: await trError('generic', { code: 'UNEXPECTED' }) };
+  }
+}
+
 
 // ───────────────────────────────────────────── 8. 청구서 상세 (존재 비노출) (WBS 4.5)
 
