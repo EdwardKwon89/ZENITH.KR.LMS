@@ -132,9 +132,9 @@ date                            # Sat Dec  5 16:59:30 KST 2026
 - 신규·갱신 단위 3파일 **25 passed** (TC-423-1~9, TC-361-01~07·29·30·32, TC-423-P).
 - 실DB 1파일 **17 passed** (TC-423-S 7 + TC-423-R 5 + TC-423-B 2 + TC-423-V 3).
 - `npm run build` — 성공(전체 라우트 컴파일 완료).
-- `npm run test:regression` — 회귀 실행 결과를 아래 커밋에서 기재.
-- `npm run check:lrtm` / `npm run check:ds11` — 아래 커밋에서 기재.
-- R-21 `branch` 출력(마지막 커밋 뒤) — 아래 재점검 커밋에 출력 그대로 기록.
+- `npm run test:regression` — `Test Files 1 failed | 353 passed | 1 skipped (355)` / `Tests 2712 passed | 1 expected fail | 44 skipped (2757)`, 단언 실패 0건(실패 1파일 `task-b360-billing-statements` = hook timeout 기존 환경 유형). 상세는 [Mike 최종 검증] 참조.
+- `npm run check:lrtm` — OK(유령 0 · 미등재 0). `npm run check:ds11` — OK(308 / 언급 188 / 미반영 120). 상세는 [Mike 최종 검증] 참조.
+- R-21 `branch` 출력(마지막 커밋 `54995411d` 뒤) — `A=0` / `B=7` 발견 후 7건 전부 정정 → 재점검 잔여 0건. 출력 전체는 PR #1687 코멘트에 그대로 기재했다.
 
 ## [인계 · Mike 보완] — 2026-12-05 (Baker → Mike)
 
@@ -146,6 +146,8 @@ date                            # Sat Dec  5 16:59:30 KST 2026
   - 기준 브랜치 `origin/TeamB_Dev`의 `getBillingStatements`에는 `yearFrom` 계약이 **없음**(`grep` 0건) → 기간 경계·기간 필터 테스트는 Task 이전 코드에서 FAIL하는 계약이다
   - `npm run build` 성공 · `check:lrtm` OK(유령 0·미등재 0) · `check:ds11` OK(308 / 언급 188 / 미반영 120) · `check:evidence` 증적 0건 · `check:doc-links` OK · 새 문구 키 4로케일 각2건 확인
 ## [Mike 최종 검증] — 2026-12-05
+
+- **보완 커밋(R-17)**: 코드 `0b5d7a152`(검토 1~8 보완 · src/테스트/로케일) · 문서 `edde125cc`(인계 기록·Ds-11·회귀 항목) · `1901dbc0d`·`54995411d`(R-21 정정). PR #1687 최종 head `54995411d`.
 
 - **단위·통합 재실행**: statements 계열 단위 7파일 **57 passed** · 실DB `task-b423-statement-list-paging` **17 passed** (보완 src 임시 revert 시 `6 failed | 20 passed (26)` → 복원 후 26 passed)
 - **`npm run build`**: 성공
