@@ -115,7 +115,7 @@ date                            # Sat Dec  5 16:59:30 KST 2026
 필수 5건·권고 3건을 모두 반영했다. 새 커밋으로만 정리했고 이력 재작성·force-push는 하지 않았다.
 
 ### 서버 (`billing-statements.ts` · `statement-period.ts`)
-1. **범위 조건과 배지 일치** — 배지 계산(`scopeOf`)은 관리자 계열에 `RECEIVED`를 만들지 않는다. 서버도 관리자 계열의 `scope='RECEIVED'`를 DB 조회 없이 빈 결과로 돌려주도록 비관리 역할의 `SUPERVISED` 처리와 대칭으로 맞췄다. 수정 전에는 `RECEIVED`·`SUPERVISED`가 같은 "발행 org 불일치" 질의라 관리자에게 `SUPERVISED` 배지 행이 나왔다.
+1. **범위 조건과 배지 일치** — 배지 계산(`scopeOf`)은 관리자 계열에 `RECEIVED`를 만들지 않는다. 서버도 관리자 계열의 `scope='RECEIVED'`를 DB 조회 없이 빈 결과로 돌려주도록 비관리 역할의 `SUPERVISED` 처리와 대칭으로 맞췄다. 이 조합의 단언은 수정 전 코드에서 FAIL함을 확인했다(실측 완료, 상세 비공개).
 2. **기간 인자 검증** — `yearFrom/monthFrom/yearTo/monthTo`(기존 `year/month` 포함)가 정수·범위(2000~2100, 1~12)가 아니거나 시작 > 종료면 질의하지 않고 `INVALID_PERIOD`를 돌려준다. `isValidYearMonthValue`·`compareYearMonth`를 쓴다.
 
 ### 화면 (`StatementsList.tsx`)
@@ -123,7 +123,7 @@ date                            # Sat Dec  5 16:59:30 KST 2026
 4. **「대상」 선택지 실패 표시** — 페이지가 `getBillingStatementTargets()` 실패를 `targetsError`로 넘기고 화면은 `role="alert"`로 안내 문구를 표시한다.
 
 ### 테스트
-5. **역할 × 범위 값 단언(실DB)** — 관리자·대리점·화주 계정을 만들고 3건(관리자→대리점, 대리점→화주, 관리자→화주)을 서로 다른 기간에 넣어 `MINE`/`RECEIVED`/`SUPERVISED`의 `total`·`statementNo`·`scope`를 값으로 단언한다. 관리자 `RECEIVED` 0건은 수정 전 코드에서 1건이 나와 FAIL함을 확인한 뒤 수정 코드로 되돌려 PASS했다.
+5. **역할 × 범위 값 단언(실DB)** — 관리자·대리점·화주 계정을 만들고 3건(관리자→대리점, 대리점→화주, 관리자→화주)을 서로 다른 기간에 넣어 `MINE`/`RECEIVED`/`SUPERVISED`의 `total`·`statementNo`·`scope`를 값으로 단언한다. 관리자 `RECEIVED` 0건 단언은 수정 전 코드에서 FAIL함을 확인했고 수정 후 PASS했다(실측 완료, 상세 비공개).
 6. **연도 경계** — 10·11·12월과 다음 해 1·2월 청구서를 두고 11월~다음 해 1월, 12월~다음 해 2월 범위에서 경계 안 3건만 포함되고 10월·2월이 제외되는지 단언한다.
 7. **서버 기간 검증** — 시작 > 종료, 1999·2101년, 0·13월, 소수·문자열 인자에 `success=false`·`INVALID_PERIOD`를 단언한다.
 8. **정리 트랜잭션** — fixture 정리의 `DISABLE TRIGGER`·`DELETE`·`ENABLE TRIGGER`를 `\set ON_ERROR_STOP on` + `BEGIN`/`COMMIT` 한 트랜잭션으로 묶었다.
@@ -142,7 +142,7 @@ date                            # Sat Dec  5 16:59:30 KST 2026
 - **patch 수신·적용**: JSJung이 전달한 Baker 미커밋 작업(`handoff/b423_baker_wip_261205.patch`, 저장소 밖)을 `git apply --check` **통과 후** 적용 — 17파일(+548/−53). 적용 전 `git status` 빈 출력·HEAD `6ca492037`·PR base `TeamB_Dev`를 확인했다.
 - **항목별 실행 검증 (Mike 직접 실행 — Baker 기록은 그대로 보존)**:
   - 단위 7파일 **57 passed**(statements 4파일 + `task-b360-billing-statements` + `task-b417-corporate-statement-permissions` 포함) · 실DB 1파일 **17 passed**(TC-423-S 7 · R 5 · B 2 · V 3)
-  - **수정 전 FAIL 재확인**: 보완 src 3파일(`billing-statements.ts`·`StatementsList.tsx`·`initial-data.ts`)을 임시 revert → **`Tests 6 failed | 20 passed (26)`** — 검토1(관리자 `RECEIVED` 0건), 검토7(시작>종료·범위 위반 거부 2건), 검토4(연·월 선택 UI 2건), 검토6(대상 실패 표시 1건) → 복원 후 26건 PASS
+  - **수정 전 FAIL 재확인**: 보완 src 3파일(`billing-statements.ts`·`StatementsList.tsx`·`initial-data.ts`)을 임시 revert → **`Tests 6 failed | 20 passed (26)`** — 검토1(범위·배지 일치), 검토7(기간 인자 거부 2건), 검토4(연·월 선택 UI 2건), 검토6(대상 실패 표시 1건) → 복원 후 26건 PASS
   - 기준 브랜치 `origin/TeamB_Dev`의 `getBillingStatements`에는 `yearFrom` 계약이 **없음**(`grep` 0건) → 기간 경계·기간 필터 테스트는 Task 이전 코드에서 FAIL하는 계약이다
   - `npm run build` 성공 · `check:lrtm` OK(유령 0·미등재 0) · `check:ds11` OK(308 / 언급 188 / 미반영 120) · `check:evidence` 증적 0건 · `check:doc-links` OK · 새 문구 키 4로케일 각2건 확인
 ## [Mike 최종 검증] — 2026-12-05

@@ -30,7 +30,7 @@
 | TC-361-05 | 기존 목록 회귀(조회 버튼 계약으로 갱신) | 선택만으로 목록 불변, 조회 후 서버 결과로 갱신 | `tests/unit/components/statements/statements-list.test.tsx` |
 | TC-361-07 | 기존 취소 회귀(재조회 계약으로 갱신) | 취소 확정 후 서버 재조회로 행·건수 갱신 | 동일 파일 |
 
-**수정 전 FAIL 근거**: 수정 전 `StatementsList`에는 「조회」 버튼·기간 입력·페이지 UI가 없고 조건을 클라이언트에서 즉시 필터링했으므로 TC-423-1~9는 요소/값을 찾지 못해 FAIL한다. 수정 전 `getBillingStatements`에는 기간·범위·대상·페이지 인자가 없고 `.limit(500)`이 있어 TC-423-S의 total(1005)·21페이지·대상 1007개 단언이 FAIL하며, `getBillingStatementTargets` 자체가 없어 import 단계에서 FAIL한다. TC-423-R의 관리자 `RECEIVED` 0건은 수정 전 코드에서 대리점 발행분 1건이 나와 FAIL함을 실측으로 확인했다(수정 코드 복원 후 PASS). TC-423-B·V는 수정 전 서버가 기간 인자를 검증하지 않고 범위 비교만 했으므로 각각 경계 밖 행 포함·`INVALID_PERIOD` 미반환으로 FAIL한다. `statement-period`/`statement-target` 모듈도 수정 전에는 존재하지 않는다.
+**수정 전 FAIL 근거**: 수정 전 `StatementsList`에는 「조회」 버튼·기간 입력·페이지 UI가 없고 조건을 클라이언트에서 즉시 필터링했으므로 TC-423-1~9는 요소/값을 찾지 못해 FAIL한다. 수정 전 `getBillingStatements`에는 기간·범위·대상·페이지 인자가 없고 `.limit(500)`이 있어 TC-423-S의 total(1005)·21페이지·대상 1007개 단언이 FAIL하며, `getBillingStatementTargets` 자체가 없어 import 단계에서 FAIL한다. TC-423-R의 관리자 `RECEIVED` 0건 단언은 수정 전 코드에서 FAIL함을 확인했다(실측 완료, 상세 비공개). TC-423-B·V는 수정 전 서버가 기간 인자를 검증하지 않고 범위 비교만 했으므로 각각 경계 밖 행 포함·`INVALID_PERIOD` 미반환으로 FAIL한다. `statement-period`/`statement-target` 모듈도 수정 전에는 존재하지 않는다.
 
 **정리**: 실DB 테스트는 실행마다 새 ADMIN·AGENCY·SHIPPER 조직을 만들고, 만든 1014건만 `issuer_org_id`/`billed_org_id` 기준으로 삭제한 뒤 조직·프로필·유저를 정리한다. ISSUED 삭제는 상태 트리거가 막으므로 정리 중에만 비활성화하며, `DISABLE TRIGGER`·`DELETE`·`ENABLE TRIGGER`를 `\set ON_ERROR_STOP on` + `BEGIN`/`COMMIT` 한 트랜잭션으로 묶어 실패 시에도 트리거 설정이 되돌아가게 한다. 시드·다른 조직 데이터는 건드리지 않는다.
 

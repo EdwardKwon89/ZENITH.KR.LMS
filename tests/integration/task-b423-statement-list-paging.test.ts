@@ -318,8 +318,7 @@ describe('TC-423-R: 역할 × 범위(scope) 조건과 배지 일치 (실DB)', ()
       scope: 'RECEIVED',
       yearFrom: SCOPE_YEAR, monthFrom: 3, yearTo: SCOPE_YEAR, monthTo: 5, page: 1,
     });
-    // 수정 전에는 RECEIVED도 SUPERVISED와 같은 "발행 org 불일치" 질의라
-    // 대리점 발행분(9102)이 1건 나왔다.
+    // 이 단언은 수정 전 코드에서 FAIL한다(실측 완료, 상세 비공개).
     expect(r.success).toBe(true);
     expect(r.total).toBe(0);
     expect(r.statements).toEqual([]);

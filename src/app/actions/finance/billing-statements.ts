@@ -835,8 +835,9 @@ interface ResolvedPeriod {
 }
 
 /**
- * TASK-B-423 보완(Jaison): 기간 인자는 클라이언트 문자열이 그대로 PostgREST 필터에 들어간다.
- * 정수·범위(2000~2100, 1~12)가 아니거나 시작 > 종료면 질의하지 않고 오류로 돌려준다.
+ * TASK-B-423 보완(Jaison): 기간 인자는 질의 문자열로 들어가므로,
+ * 정수·범위(2000~2100, 1~12)와 순서(시작 ≤ 종료)를 검증한 뒤 사용한다.
+ * 부적합하면 질의하지 않고 오류로 돌려준다.
  * `year`/`month`(기존 호환)도 같은 기준으로 검증한다.
  */
 function resolvePeriodFilter(filter?: GetStatementsFilter): ResolvedPeriod | null {
