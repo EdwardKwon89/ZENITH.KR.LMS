@@ -12,6 +12,7 @@ import {
   Download
 } from 'lucide-react';
 import { calculateSettlementAction, generateInvoiceAction, generateInvoicePdf, addManualOrderCost } from '@/app/actions/finance';
+import { isShipperPathTargetRole } from '@/lib/auth/rbac';
 import { getCostTypeLabel } from '@/lib/finance/settlement/cost-type-labels';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
@@ -40,6 +41,8 @@ interface OrderFinanceSummaryProps {
   transportMode?: string | null;
   /** [설계 확정] 비관리자 표시 원천 — run 부가운임 항목 DTO(원가 미반환) */
   additionalCharges?: { items: { lineNo: number; name: string; amount: number; currency: string; tier: string }[] } | null;
+  /** TASK-B-422 (Issue #1679, 판정 기준 10): 로그인 역할 — 화주 4역할은 PDF 내려받기 버튼을 표시하지 않는다(버튼 외 표시는 불변). */
+  role?: string | null;
 }
 
 export default function OrderFinanceSummary({ 
@@ -50,10 +53,13 @@ export default function OrderFinanceSummary({
   isAdmin,
   canManageFinance,
   transportMode,
-  additionalCharges = null
+  additionalCharges = null,
+  role = null
 }: OrderFinanceSummaryProps) {
   const canManage = canManageFinance !== undefined ? canManageFinance : isAdmin;
   const isUps = transportMode === 'UPS';
+  // TASK-B-422 (Issue #1679, 판정 기준 10): 화주 4역할에게는 청구서 PDF 내려받기 버튼을 표시하지 않는다.
+  const canDownloadPdf = !isShipperPathTargetRole(role);
   const t = useTranslations('Finance');
   const te = useTranslations('Errors');
   const [costs, setCosts] = useState<CostItem[]>(initialCosts);
@@ -297,18 +303,22 @@ export default function OrderFinanceSummary({
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{t('active_invoice')}</span>
               <span className="text-[10px] font-mono text-blue-400">#{invoice.invoice_no}</span>
             </div>
-            <button
-              onClick={handlePdfDownload}
-              disabled={isPdfLoading}
-              className="w-full py-2 text-xs font-bold text-blue-400 hover:text-blue-300 disabled:text-slate-600 transition-colors flex items-center justify-center gap-1"
-            >
-              {isPdfLoading ? (
-                <Loader2 className="w-3 h-3 animate-spin" />
-              ) : (
-                <Download className="w-3 h-3" />
-              )}
-              {isPdfLoading ? t('pdf_generating') : t('download_invoice_pdf')}
-            </button>
+            {/* TASK-B-422 (Issue #1679, 판정 기준 10): 화주 4역할에게는 내려받기 버튼을 표시하지 않는다.
+                인보이스 번호 등 버튼 외 표시는 바꾸지 않는다. */}
+            {canDownloadPdf && (
+              <button
+                onClick={handlePdfDownload}
+                disabled={isPdfLoading}
+                className="w-full py-2 text-xs font-bold text-blue-400 hover:text-blue-300 disabled:text-slate-600 transition-colors flex items-center justify-center gap-1"
+              >
+                {isPdfLoading ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <Download className="w-3 h-3" />
+                )}
+                {isPdfLoading ? t('pdf_generating') : t('download_invoice_pdf')}
+              </button>
+            )}
           </div>
         )}
 

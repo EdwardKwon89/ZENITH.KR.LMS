@@ -52,6 +52,11 @@ describe('IMP-153: authenticated 롤 SELECT GRANT 검증', () => {
           AND g.privilege_type = 'SELECT'
           AND g.table_schema = 'public'
         )
+        -- TASK-B-422 (Issue #1679): 마이그레이션 스냅샷 테이블만 제외한다.
+        -- 접근 통제(권한 회수 + RLS 정책 0건)가 목표인 일시 테이블이라 IMP-153의
+        -- "authenticated SELECT GRANT" 범위에 넣지 않는다(제외 근거: 이 테이블의 인증된
+        -- 역할 접근 거부가 이 Task의 판정 기준).
+        AND t.table_name <> 'zen_role_permissions_b422_snapshot'
       `);
       const missingCount = parseInt(result, 10);
       expect(missingCount).toBe(0);

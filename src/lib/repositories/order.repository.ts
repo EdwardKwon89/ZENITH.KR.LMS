@@ -194,7 +194,7 @@ export class OrderRepository extends BaseRepository {
   async getItemsFullByOrderId(orderId: string) {
     return this.db
       .from('zen_order_items')
-      .select('id, order_id, package_id, sku_code, item_name, quantity, unit_price, currency, hs_code, item_packing_unit, volume, weight')
+      .select('id, order_id, package_id, sku_code, item_name, quantity, unit_price, currency, hs_code, item_packing_unit, country_origin, volume, weight')
       .eq('order_id', orderId)
       .order('created_at', { ascending: true });
   }

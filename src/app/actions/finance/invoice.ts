@@ -107,7 +107,7 @@ export async function issueInvoicePdf(invoiceId: string) {
 }
 
 export async function getInvoicePdfHistory(invoiceId: string) {
-  const { supabase } = await validateUserAction();
+  const { supabase } = await validateUserAction({ denyShipperTargetRoles: true });
   const financeRepo = new FinanceRepository(supabase);
 
   const { data, error } = await financeRepo.findPdfHistory(invoiceId);
@@ -280,7 +280,7 @@ export async function sendTaxInvoiceEmail(taxInvoiceId: string, recipientEmail: 
 }
 
 export async function getTaxInvoiceHistory(invoiceId: string) {
-  const { supabase } = await validateUserAction();
+  const { supabase } = await validateUserAction({ denyShipperTargetRoles: true });
   const financeRepo = new FinanceRepository(supabase);
 
   const { data, error } = await financeRepo.findTaxInvoicesByInvoiceId(invoiceId);
@@ -294,7 +294,7 @@ export async function getTaxInvoiceHistory(invoiceId: string) {
 }
 
 export async function getOrderDocumentData(orderNo: string) {
-  const { supabase } = await validateUserAction();
+  const { supabase } = await validateUserAction({ denyShipperTargetRoles: true });
 
   const { data: order, error: orderError } = await supabase
     .from('zen_orders')
@@ -329,7 +329,7 @@ export async function getOrderDocumentData(orderNo: string) {
 
   const { data: items, error: itemsError } = await supabase
     .from('zen_order_items')
-    .select('id, order_id, package_id, item_name, quantity, unit_price, currency, hs_code, sku_code, weight, volume, item_packing_unit, created_at, updated_at')
+    .select('id, order_id, package_id, item_name, quantity, unit_price, currency, hs_code, sku_code, weight, volume, item_packing_unit, country_origin, created_at, updated_at')
     .eq('order_id', order.id)
     .order('created_at', { ascending: true });
 

@@ -24,6 +24,10 @@ const U_SUPER = randomUUID();    // ZENITH_SUPER_ADMIN @ ORG_STRANGER (TASK-B-37
 const KEY = randomUUID().substring(0, 8);
 const madeOrders: string[] = [];
 
+// TASK-B-420 (Issue #1675): 카운터 삭제 범위 격리 — 테스트 전용 연도.
+// period_year CHECK 허용 범위(2000~2100) 안, 2099(직접 INSERT 거부 케이스)와 비충돌.
+const TEST_PERIOD_YEAR = 2088;
+
 function psql(sql: string): string {
   const escaped = sql.replace(/"/g, '\\"').replace(/\$/g, '\\$').replace(/`/g, '\\`');
   const result = execSync(
@@ -118,7 +122,7 @@ function cleanupFixture() {
         WHERE issuer_org_id IN (SELECT id FROM public.zen_organizations WHERE name LIKE 'B359%')`);
   psql(`ALTER TABLE public.zen_billing_statements ENABLE TRIGGER trg_billing_statement_before_delete;
         ALTER TABLE public.zen_billing_statement_items ENABLE TRIGGER trg_billing_statement_items_guard;`);
-  psql(`DELETE FROM public.zen_billing_statement_seq WHERE period_year = 2026`);
+  psql(`DELETE FROM public.zen_billing_statement_seq WHERE period_year = ${TEST_PERIOD_YEAR}`);
   psql(`DELETE FROM public.zen_agency_shippers
         WHERE agency_org_id IN (SELECT id FROM public.zen_organizations WHERE name LIKE 'B359%')`);
   if (madeOrders.length) {
@@ -160,7 +164,7 @@ function createStatement(
   const [no, round] = psqlAs(
     profileId,
     `SELECT stmt_no || '|' || stmt_round
-     FROM public.create_billing_statement('${opts.tier ?? 'AGENCY_TO_SHIPPER'}', ${opts.year ?? 2026}, ${opts.month ?? 10}, ${orgArg}, ${nameArg}, NULL, DATE '2026-10-01', DATE '2026-10-31');`
+     FROM public.create_billing_statement('${opts.tier ?? 'AGENCY_TO_SHIPPER'}', ${opts.year ?? TEST_PERIOD_YEAR}, ${opts.month ?? 10}, ${orgArg}, ${nameArg}, NULL, DATE '2088-10-01', DATE '2088-10-31');`
   ).split('|');
   // party/key는 헤더 테이블에서 조회 (RPC는 id/no/round만 반환)
   const rest = psql(`SELECT billed_party_type || '|' || billed_key FROM public.zen_billing_statements WHERE statement_no='${no}'`);
@@ -252,14 +256,14 @@ describe('TASK-B-359 (Issue #1365): 청구서 DB — 헤더·항목·채번 RPC�
     it('TC-359-R1: ORG 대상 생성 → ST-YYYYMM-NN-SSSS + round 1, 재생성 → round 2', () => {
       const first = createStatement(U_ISSUER, { orgId: ORG_SHIPPER });
       const [no1, round1, party1, key1] = first.split('|');
-      expect(no1).toMatch(/^ST-202610-01-\d{4}$/);
+      expect(no1).toMatch(/^ST-208810-01-\d{4}$/);
       expect(round1).toBe('1');
       expect(party1).toBe('ORG');
       expect(key1).toBe(`ORG:${ORG_SHIPPER}`);
 
       const second = createStatement(U_ISSUER, { orgId: ORG_SHIPPER });
       const [no2, round2] = second.split('|');
-      expect(no2).toMatch(/^ST-202610-02-\d{4}$/);
+      expect(no2).toMatch(/^ST-208810-02-\d{4}$/);
       expect(round2).toBe('2');
       // seq는 월 내 전체 순번 → 1,2 연속 소급 확인
       expect(no1.split('-')[3]).toBe('0001');
@@ -281,17 +285,17 @@ describe('TASK-B-359 (Issue #1365): 청구서 DB — 헤더·항목·채번 RPC�
 
     it('TC-359-R3: 조건 6 — Admin 발행자 ADHOC 거부 + 대리점의 비연결 ORG 대상 거부', () => {
       const adminErr = psqlAsErr(U_ADMIN, `
-        SELECT stmt_no FROM public.create_billing_statement('AGENCY_TO_SHIPPER', 2026, 10, NULL, 'Adhoc By Admin', NULL, NULL, NULL);`);
+        SELECT stmt_no FROM public.create_billing_statement('AGENCY_TO_SHIPPER', ${TEST_PERIOD_YEAR}, 10, NULL, 'Adhoc By Admin', NULL, NULL, NULL);`);
       expect(adminErr).toContain('adhoc_requires_agency_issuer');
 
       const notLinkedErr = psqlAsErr(U_OTHER, `
-        SELECT stmt_no FROM public.create_billing_statement('AGENCY_TO_SHIPPER', 2026, 10, '${ORG_SHIPPER}', NULL, NULL, NULL, NULL);`);
+        SELECT stmt_no FROM public.create_billing_statement('AGENCY_TO_SHIPPER', ${TEST_PERIOD_YEAR}, 10, '${ORG_SHIPPER}', NULL, NULL, NULL, NULL);`);
       expect(notLinkedErr).toContain('target_not_linked');
     });
 
     it('TC-359-R4: 발행자는 auth.uid() 도출 — 화주 role로 생성 시 create_not_allowed', () => {
       const err = psqlAsErr(U_SHIPPER, `
-        SELECT stmt_no FROM public.create_billing_statement('AGENCY_TO_SHIPPER', 2026, 10, '${ORG_SHIPPER}', NULL, NULL, NULL, NULL);`);
+        SELECT stmt_no FROM public.create_billing_statement('AGENCY_TO_SHIPPER', ${TEST_PERIOD_YEAR}, 10, '${ORG_SHIPPER}', NULL, NULL, NULL, NULL);`);
       expect(err).toContain('create_not_allowed');
     });
   });
@@ -301,10 +305,10 @@ describe('TASK-B-359 (Issue #1365): 청구서 DB — 헤더·항목·채번 RPC�
     it('TC-359-C1: 별도 커넥션 4개 병렬 RPC → round 4건·statement_no 4건 전부 고유 (1~4)', async () => {
       // 선행 정리로 round를 1부터 시작
       psql(`DELETE FROM public.zen_billing_statements WHERE issuer_org_id='${ORG_ISSUER}' AND period_month=11`);
-      psql(`DELETE FROM public.zen_billing_statement_seq WHERE period_year=2026 AND period_month=11`);
+      psql(`DELETE FROM public.zen_billing_statement_seq WHERE period_year=${TEST_PERIOD_YEAR} AND period_month=11`);
 
       const call = () => psqlAsAsync(U_ISSUER,
-        `SELECT stmt_no || '|' || stmt_round FROM public.create_billing_statement('AGENCY_TO_SHIPPER', 2026, 11, '${ORG_SHIPPER}', NULL, NULL, DATE '2026-11-01', DATE '2026-11-30');`);
+        `SELECT stmt_no || '|' || stmt_round FROM public.create_billing_statement('AGENCY_TO_SHIPPER', ${TEST_PERIOD_YEAR}, 11, '${ORG_SHIPPER}', NULL, NULL, DATE '2088-11-01', DATE '2088-11-30');`);
 
       const results = await Promise.all([call(), call(), call(), call()]);
       const rounds = results.map((r) => r.split('|')[1]).sort();
@@ -314,14 +318,14 @@ describe('TASK-B-359 (Issue #1365): 청구서 DB — 헤더·항목·채번 RPC�
       expect(new Set(nos).size).toBe(4);    // statement_no 중복 0
       expect(new Set(rounds).size).toBe(4); // round 중복 0
       expect(rounds).toEqual(['1', '2', '3', '4']);
-      nos.forEach((n) => expect(n).toMatch(/^ST-202611-\d{2}-\d{4}$/));
+      nos.forEach((n) => expect(n).toMatch(/^ST-208811-\d{2}-\d{4}$/));
     }, 60000);
   });
 
   // ========== 조건 1: 카운터 보호 ==========
   describe('TC-359-Q1: 카운터 테이블 보호 (조건 1)', () => {
     it('TC-359-Q1a: authenticated 직접 INSERT 거부(RLS) + UPDATE 0건(값 불변) + SELECT 0건', () => {
-      const before = psql(`SELECT last_seq FROM public.zen_billing_statement_seq WHERE period_year=2026 AND period_month=10`);
+      const before = psql(`SELECT last_seq FROM public.zen_billing_statement_seq WHERE period_year=${TEST_PERIOD_YEAR} AND period_month=10`);
       expect(Number(before)).toBeGreaterThan(0); // R·C 블록이 월 10에서 이미 사용
 
       const insertErr = psqlAsErr(U_ISSUER, `
@@ -329,8 +333,8 @@ describe('TASK-B-359 (Issue #1365): 청구서 DB — 헤더·항목·채번 RPC�
       expect(insertErr.toLowerCase()).toContain('row-level security');
 
       // authenticated UPDATE: 행이 안 보이므로 0건 → 값 불변으로 단언
-      psqlAs(U_ISSUER, `UPDATE public.zen_billing_statement_seq SET last_seq = 99999 WHERE period_year = 2026`);
-      const after = psql(`SELECT last_seq FROM public.zen_billing_statement_seq WHERE period_year=2026 AND period_month=10`);
+      psqlAs(U_ISSUER, `UPDATE public.zen_billing_statement_seq SET last_seq = 99999 WHERE period_year = ${TEST_PERIOD_YEAR}`);
+      const after = psql(`SELECT last_seq FROM public.zen_billing_statement_seq WHERE period_year=${TEST_PERIOD_YEAR} AND period_month=10`);
       expect(after).toBe(before);
 
       expect(psqlAs(U_ISSUER, `SELECT count(*) FROM public.zen_billing_statement_seq`)).toBe('0');
@@ -338,33 +342,33 @@ describe('TASK-B-359 (Issue #1365): 청구서 DB — 헤더·항목·채번 RPC�
 
     it('TC-359-Q1b: seq 역할 검사 — 허용(AGENCY·ADMIN·ZENITH_SUPER_ADMIN) 양성 + 비허용(INDIVIDUAL·MANAGER·OPERATOR) 거부 (TASK-B-378)', () => {
       // ── 양성 대조: 허용 역할은 원자 증분이 계속된다
-      const a = psqlAs(U_ISSUER, `SELECT public.next_billing_statement_seq(2026, 12)`);   // AGENCY
-      const b = psqlAs(U_ISSUER, `SELECT public.next_billing_statement_seq(2026, 12)`);   // AGENCY (증분 확인)
+      const a = psqlAs(U_ISSUER, `SELECT public.next_billing_statement_seq(${TEST_PERIOD_YEAR}, 12)`);   // AGENCY
+      const b = psqlAs(U_ISSUER, `SELECT public.next_billing_statement_seq(${TEST_PERIOD_YEAR}, 12)`);   // AGENCY (증분 확인)
       expect(Number(a)).toBeGreaterThan(0);
       expect(Number(b)).toBe(Number(a) + 1);
-      const c = psqlAs(U_ADMIN, `SELECT public.next_billing_statement_seq(2026, 12)`);    // ADMIN
+      const c = psqlAs(U_ADMIN, `SELECT public.next_billing_statement_seq(${TEST_PERIOD_YEAR}, 12)`);    // ADMIN
       expect(Number(c)).toBe(Number(b) + 1);
-      const d = psqlAs(U_SUPER, `SELECT public.next_billing_statement_seq(2026, 12)`);    // ZENITH_SUPER_ADMIN
+      const d = psqlAs(U_SUPER, `SELECT public.next_billing_statement_seq(${TEST_PERIOD_YEAR}, 12)`);    // ZENITH_SUPER_ADMIN
       expect(Number(d)).toBe(Number(c) + 1);
 
       // ── 음성 대조: 비허용 역할은 create_not_allowed (두 RPC와 동일 오류 코드)
-      expect(psqlAsErr(U_SHIPPER, `SELECT public.next_billing_statement_seq(2026, 12)`))
+      expect(psqlAsErr(U_SHIPPER, `SELECT public.next_billing_statement_seq(${TEST_PERIOD_YEAR}, 12)`))
         .toContain('create_not_allowed: role=INDIVIDUAL');
       // MANAGER: 이슈 본문은 "허용 역할"에 적혀 있으나 두 RPC(b359/b360) 모두 거부 → 코드 정합 우선(불일치는 task file·PR에 보고)
-      expect(psqlAsErr(U_MANAGER, `SELECT public.next_billing_statement_seq(2026, 12)`))
+      expect(psqlAsErr(U_MANAGER, `SELECT public.next_billing_statement_seq(${TEST_PERIOD_YEAR}, 12)`))
         .toContain('create_not_allowed: role=MANAGER');
-      expect(psqlAsErr(U_OPERATOR, `SELECT public.next_billing_statement_seq(2026, 12)`))
+      expect(psqlAsErr(U_OPERATOR, `SELECT public.next_billing_statement_seq(${TEST_PERIOD_YEAR}, 12)`))
         .toContain('create_not_allowed: role=OPERATOR');
 
       // ── 거부가 증분을 만들지 않음 (카운터는 마지막 허용 호출 d에서 정지)
-      expect(psql(`SELECT last_seq FROM public.zen_billing_statement_seq WHERE period_year=2026 AND period_month=12`)).toBe(String(d));
+      expect(psql(`SELECT last_seq FROM public.zen_billing_statement_seq WHERE period_year=${TEST_PERIOD_YEAR} AND period_month=12`)).toBe(String(d));
 
       // ── auth.uid() 없는 직접 호출(슈퍼유저)도 차단 (SECURITY DEFINER 방어)
       let superErr = '';
-      try { psql(`SELECT public.next_billing_statement_seq(2026, 12)`); } catch (err) { superErr = String(err); }
+      try { psql(`SELECT public.next_billing_statement_seq(${TEST_PERIOD_YEAR}, 12)`); } catch (err) { superErr = String(err); }
       expect(superErr).toContain('profile_not_found');
 
-      psql(`DELETE FROM public.zen_billing_statement_seq WHERE period_year=2026 AND period_month=12`);
+      psql(`DELETE FROM public.zen_billing_statement_seq WHERE period_year=${TEST_PERIOD_YEAR} AND period_month=12`);
     });
 
     it('TC-359-Q1c: 월 seq 4자리 상한 소진 — 10000 도달 시 lpad 절단 → statement_no UNIQUE 충돌로 생성 실패 (TASK-B-378)', () => {
@@ -372,28 +376,28 @@ describe('TASK-B-359 (Issue #1365): 청구서 DB — 헤더·항목·채번 RPC�
       expect(psql(`SELECT lpad('10000',4,'0')`)).toBe('1000');
 
       const M = 6;
-      psql(`DELETE FROM public.zen_billing_statement_seq WHERE period_year=2026 AND period_month=${M}`);
-      psql(`INSERT INTO public.zen_billing_statement_seq (period_year, period_month, last_seq) VALUES (2026, ${M}, 999)`);
+      psql(`DELETE FROM public.zen_billing_statement_seq WHERE period_year=${TEST_PERIOD_YEAR} AND period_month=${M}`);
+      psql(`INSERT INTO public.zen_billing_statement_seq (period_year, period_month, last_seq) VALUES (${TEST_PERIOD_YEAR}, ${M}, 999)`);
 
-      // ② seq 1000에서 정상 생성 → ST-202606-01-1000
+      // ② seq 1000에서 정상 생성 → ST-208806-01-1000
       const first = createStatement(U_ISSUER, { orgId: ORG_SHIPPER, month: M });
-      expect(first.split('|')[0]).toBe('ST-202606-01-1000');
+      expect(first.split('|')[0]).toBe('ST-208806-01-1000');
 
       // ③ 카운터 소진(9999) 후 다른 발행자(Admin, round 1)로 생성 시도 → seq 10000이 같은 번호로 절단 → UNIQUE 충돌
-      psql(`UPDATE public.zen_billing_statement_seq SET last_seq=9999 WHERE period_year=2026 AND period_month=${M}`);
-      const err = psqlAsErr(U_ADMIN, `SELECT stmt_no FROM public.create_billing_statement('ADMIN_TO_AGENCY', 2026, ${M}, '${ORG_SHIPPER}', NULL, NULL, DATE '2026-06-01', DATE '2026-06-30')`);
+      psql(`UPDATE public.zen_billing_statement_seq SET last_seq=9999 WHERE period_year=${TEST_PERIOD_YEAR} AND period_month=${M}`);
+      const err = psqlAsErr(U_ADMIN, `SELECT stmt_no FROM public.create_billing_statement('ADMIN_TO_AGENCY', ${TEST_PERIOD_YEAR}, ${M}, '${ORG_SHIPPER}', NULL, NULL, DATE '2088-06-01', DATE '2088-06-30')`);
       expect(err).toContain('zen_billing_statements_statement_no_key');
 
       // ④ 실패는 트랜잭션 롤백 → 카운터도 9999로 복귀 (재시도도 동일하게 실패)
-      expect(psql(`SELECT last_seq FROM public.zen_billing_statement_seq WHERE period_year=2026 AND period_month=${M}`)).toBe('9999');
+      expect(psql(`SELECT last_seq FROM public.zen_billing_statement_seq WHERE period_year=${TEST_PERIOD_YEAR} AND period_month=${M}`)).toBe('9999');
 
       // 정리: 생성 헤더 + 카운터 제거 (이후 블록의 월 6 생성·전체 카운터 검증에 영향 없도록)
       psql(`ALTER TABLE public.zen_billing_statements DISABLE TRIGGER trg_billing_statement_before_delete;
             ALTER TABLE public.zen_billing_statement_items DISABLE TRIGGER trg_billing_statement_items_guard;`);
-      psql(`DELETE FROM public.zen_billing_statements WHERE statement_no='ST-202606-01-1000'`);
+      psql(`DELETE FROM public.zen_billing_statements WHERE statement_no='ST-208806-01-1000'`);
       psql(`ALTER TABLE public.zen_billing_statements ENABLE TRIGGER trg_billing_statement_before_delete;
             ALTER TABLE public.zen_billing_statement_items ENABLE TRIGGER trg_billing_statement_items_guard;`);
-      psql(`DELETE FROM public.zen_billing_statement_seq WHERE period_year=2026 AND period_month=${M}`);
+      psql(`DELETE FROM public.zen_billing_statement_seq WHERE period_year=${TEST_PERIOD_YEAR} AND period_month=${M}`);
     });
   });
 
@@ -721,11 +725,11 @@ describe('TASK-B-359 (Issue #1365): 청구서 DB — 헤더·항목·채번 RPC�
     it('TC-359-FX3: tier 정합성 — 대리점의 ADMIN_TO_AGENCY 거부, Admin의 AGENCY_TO_SHIPPER 거부 (수정 3)', () => {
       // RPC 경로
       const agencyErr = psqlAsErr(U_ISSUER, `
-        SELECT stmt_no FROM public.create_billing_statement('ADMIN_TO_AGENCY', 2026, 10, '${ORG_SHIPPER}', NULL, NULL, NULL, NULL);`);
+        SELECT stmt_no FROM public.create_billing_statement('ADMIN_TO_AGENCY', ${TEST_PERIOD_YEAR}, 10, '${ORG_SHIPPER}', NULL, NULL, NULL, NULL);`);
       expect(agencyErr).toContain('tier_mismatch_for_issuer');
 
       const adminErr = psqlAsErr(U_ADMIN, `
-        SELECT stmt_no FROM public.create_billing_statement('AGENCY_TO_SHIPPER', 2026, 10, '${ORG_SHIPPER}', NULL, NULL, NULL, NULL);`);
+        SELECT stmt_no FROM public.create_billing_statement('AGENCY_TO_SHIPPER', ${TEST_PERIOD_YEAR}, 10, '${ORG_SHIPPER}', NULL, NULL, NULL, NULL);`);
       expect(adminErr).toContain('tier_mismatch_for_issuer');
 
       // INSERT 정책 경로 (RLS WITH CHECK)

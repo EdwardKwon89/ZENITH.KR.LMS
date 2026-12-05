@@ -512,6 +512,8 @@ export async function updateOrder(orderId: string, payload: OrderRegistrationInp
           currency: item.currency || 'USD',
           hs_code: item.hs_code,
           item_packing_unit: item.item_packing_unit,
+          // TASK-B-421: 원산지 — 스키마가 빈 값을 KR로 채우므로 항상 값이 있다.
+          country_origin: item.country_origin ?? 'KR',
         }));
 
         const { error: itemsErr } = await orderRepo.insertItems(itemsToInsert);

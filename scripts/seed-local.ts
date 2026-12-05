@@ -1023,8 +1023,8 @@ async function seedOrders(supabase: any, shipperOrgId: string) {
         .single();
       if (newPkg) {
         await supabase.from('zen_order_items').insert([
-          { order_id: orderId, package_id: newPkg.id, item_name: 'Sample Widget A', quantity: 10, unit_price: 15.50, currency: 'USD', hs_code: '8471.30' },
-          { order_id: orderId, package_id: newPkg.id, item_name: 'Sample Widget B', quantity: 5, unit_price: 22.00, currency: 'USD', hs_code: '8471.60' },
+          { order_id: orderId, package_id: newPkg.id, item_name: 'Sample Widget A', quantity: 10, unit_price: 15.50, currency: 'USD', hs_code: '8471.30', country_origin: 'KR' },
+          { order_id: orderId, package_id: newPkg.id, item_name: 'Sample Widget B', quantity: 5, unit_price: 22.00, currency: 'USD', hs_code: '8471.60', country_origin: 'KR' },
         ]);
         console.log(`  - Seeded package + 2 items for order: ${order.order_no}`);
       }

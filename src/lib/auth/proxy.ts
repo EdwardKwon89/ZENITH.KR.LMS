@@ -3,7 +3,7 @@ import { logger } from '@/lib/logger';
 import { type NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { isFeatureEnabled } from '@/lib/params/feature-flags';
-import { USER_ROLES } from '@/lib/auth/rbac';
+import { USER_ROLES, isShipperPathTargetRole, isDeniedShipperPath } from '@/lib/auth/rbac';
 import { ORG_ROUTE_MAP, DEFAULT_REDIRECTS } from '@/config/routes';
 import { routing } from '@/i18n/routing';
 
@@ -134,6 +134,7 @@ export async function authGuard(
 
     // metadata 누락 세션 fallback: app_metadata 갱신 hook 미적용 레거시 세션
     const hasCompleteMetadata = !!(user.app_metadata?.role && user.app_metadata?.org_type && user.app_metadata?.status);
+    let fallbackRole: string | undefined;
 
     if (!hasCompleteMetadata) {
       try {
@@ -141,6 +142,7 @@ export async function authGuard(
 
         if (profile) {
           userStatus = profile.status || userStatus;
+          fallbackRole = (profile as any).role as string | undefined;
           
           let dbOrgType: string | undefined;
           if (profile.org_id) {
@@ -167,6 +169,16 @@ export async function authGuard(
     }
 
     const allowedRoot = ORG_ROUTE_MAP[orgType as keyof typeof ORG_ROUTE_MAP] || '/';
+
+    // TASK-B-422 (Issue #1679, Q1): 화주 4역할은 거부 경로(/billing·/finance·/settlement)를
+    // **입구(프록시)에서도 역할 기준으로** 거부한다 — org_type 화이트리스트는 다른 역할의
+    // 동작을 바꾸지 않는다(판정 기준 5·Q4). 레거시 세션은 DB fallback 역할을 쓴다.
+    const resolvedRole = hasCompleteMetadata ? metadataRole : (fallbackRole ?? metadataRole);
+    if (isShipperPathTargetRole(resolvedRole) && isDeniedShipperPath(purePath)) {
+      const url = request.nextUrl.clone();
+      url.pathname = `/${locale}${allowedRoot}`;
+      return { response: mergeHeaders(NextResponse.redirect(url), supabaseResponse), redirectUrl: url.pathname };
+    }
 
     if (userStatus === 'PENDING' || userStatus === 'SUPPLEMENT_REQUIRED') {
       const pendingPath = DEFAULT_REDIRECTS.PENDING;
