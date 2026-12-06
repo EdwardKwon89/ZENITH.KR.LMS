@@ -66,6 +66,7 @@ tags: ["governance"]
 | **210** | **AI 에이전트 개발 재작업 방지 가이드** | [210_AI_AGENT_REWORK_PREVENTION_GUIDE.md](./210_AI_AGENT_REWORK_PREVENTION_GUIDE.md) | VIOLATION_TRACKER·DEF·SAR·IMP 전수(309건) 분석 기반 반복 실패 패턴 정량화 + 타 프로젝트 이식 가능한 재작업 방지 체크리스트 |
 | **211** | **프로덕션 배포 실행 런북** | [211_PRODUCTION_DEPLOY_RUNBOOK.md](./211_PRODUCTION_DEPLOY_RUNBOOK.md) | 209 SOP의 실행 체크리스트 — 배포 전·후 게이트, row count 증적, 롤백, 2026-10-29 실제 장애 사례 (IMP-179) |
 | **212** | **Aiden R-01 검토 절차** | [212_AIDEN_R01_REVIEW_PROCEDURE.md](./212_AIDEN_R01_REVIEW_PROCEDURE.md) | 위험 등급(H1~H6·R-21 축), 독립 대조 선행 순서, 이중 검증 축소 단계·자동 복귀 규칙, 적용 시점 |
+| **213** | **Headless CLI 호출 가이드** | [213_HEADLESS_CLI_GUIDE.md](./213_HEADLESS_CLI_GUIDE.md) | 운영자가 `agy`·`opencode`·`codex`를 비대화형으로 호출하는 방법, 허용 목록 기본·자동 승인 예외 원칙, 디스패치·감시·검증 절차 |
 | **231** | **테스트 커버리지 전략 가이드** | [231_TEST_COVERAGE_STRATEGY_GUIDE.md](./231_TEST_COVERAGE_STRATEGY_GUIDE.md) | SAR·회귀 체계 보완 — 9개 테스트 차원(분기·입력·권한·외부계약·전이·정합·동시성·관측성·UI), 결정표·권한 매트릭스·커버 맵, 검출력 측정, PoC 로드맵 (**v1.1 — 방법론 확정(2026-11-13), §7-2 원칙 A 반영, §10 미결 항목은 별도 결정**) |
 
 ---

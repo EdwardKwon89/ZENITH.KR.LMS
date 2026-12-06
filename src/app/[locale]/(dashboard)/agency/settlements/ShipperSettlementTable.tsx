@@ -78,7 +78,10 @@ export function ShipperSettlementTable({ shippersData, ordersData }: ShipperSett
               const subOrders = ordersData.filter((o) => o.shipperId === row.shipperId);
 
               return (
-                <optgroup key={row.shipperId} label={row.shipperName} style={{ display: 'contents' }}>
+                // TASK-B-426 (Issue #1693): optgroup은 select 전용 요소라 tbody 안에서
+                // label이 별도 글자로 그려져 화주명이 중복 표시됐다. 행 묶음은 Fragment로
+                // key만 유지한다(판정 기준 3).
+                <Fragment key={row.shipperId}>
                   <tr className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors">
                     <td className="px-6 py-4 text-sm font-bold text-slate-900">{row.shipperName}</td>
                     <td className="px-6 py-4 text-sm text-right text-slate-600 font-semibold">{row.orderCount}</td>
@@ -159,7 +162,7 @@ export function ShipperSettlementTable({ shippersData, ordersData }: ShipperSett
                       </td>
                     </tr>
                   )}
-                </optgroup>
+                </Fragment>
               );
             })
           )}
