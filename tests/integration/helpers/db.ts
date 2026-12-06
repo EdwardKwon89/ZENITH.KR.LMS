@@ -133,6 +133,8 @@ export interface JwtOptions {
   email: string;
   role: string;
   orgId?: string | null;
+  /** TASK-B-428: user_metadata 지정 (app_metadata와 구분되는 판별 조건 단언용). */
+  userMetadata?: Record<string, unknown>;
   /** 음성 테스트(RLS가 조용히 실패하는 케이스 재현)에서만 true. */
   allowMissingOrgId?: boolean;
   ttlSeconds?: number;
@@ -159,7 +161,7 @@ export function makeJwt(options: JwtOptions): string {
     aud: 'authenticated',
     iss: 'supabase',
     app_metadata: { provider: 'email', role: options.role, org_id: options.orgId ?? null },
-    user_metadata: {},
+    user_metadata: options.userMetadata ?? {},
   });
   const signature = createHmac('sha256', secret).update(`${header}.${payload}`).digest('base64url');
   return `${header}.${payload}.${signature}`;

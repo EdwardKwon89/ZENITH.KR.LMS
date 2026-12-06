@@ -9,6 +9,7 @@ import { syncAuthMetadata } from '@/lib/auth/sync';
 import { sendInAppNotification } from "../notifications";
 import { USER_ROLES } from '@/lib/auth/rbac';
 import { AdminRepository } from '@/lib/repositories';
+import { createAdminClient } from '@/utils/supabase/server';
 // TASK-B-427 (Issue #1695): 개인 주소 조회·수정의 공용 규칙
 import { validateSignupAddress, toAddressUpdatePayload, type SignupAddressInput } from '@/lib/validation/address';
 
@@ -299,11 +300,17 @@ export const reviewGradePromotion = withAction(async function (payload: {
  * 5. 회원 탈퇴 (Soft Delete)
  */
 export async function withdrawUser() {
+  // TASK-B-428 (Issue #1700, v2 보완 4 · Aiden 조건 3): 본인 세션 검증 후
+  // 본인 행의 is_active 한 항목만 서버 권한으로 변경한다(다른 컬럼·다른 행은 전달하지 않는다).
+  // 대상 ID는 세션에서만 정한다(인자로 받지 않는다) — 보호 항목 장치 적용 후에도 탈퇴가 동작한다.
   const { user, supabase } = await validateUserAction();
-  const adminRepo = new AdminRepository(supabase);
 
   try {
-    const { error } = await adminRepo.deactivateProfile(user.id);
+    const admin = await createAdminClient();
+    const { error } = await admin
+      .from('zen_profiles')
+      .update({ is_active: false })
+      .eq('id', user.id);
     if (error) throw error;
 
     await supabase.auth.signOut();
