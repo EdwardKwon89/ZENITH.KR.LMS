@@ -77,11 +77,19 @@
 |:--|:--|
 | 대리점 화주 등록·수정의 영문 필드 | **미해소 (범위 밖 제안)** — 발령 범위 밖이라 미변경. Jaison·JSJung의 별도 Issue 결정 대기 |
 
+### PR #1703 검토 보완 (Jaison, 2026-12-06)
+
+| 필수 | 반영 |
+|:--|:--|
+| 1. 영문 제한의 mode 한정 | 해외 주소 영문 게이트·상세주소 영문 게이트·placeholder를 **`mode === 'form-action'` 한정**으로 변경 — 오더(rhf)는 이번 변경 전과 같은 입력을 허용(판정 기준 4·TASK-B-305 유지). **값 단언**: `TC-B429-UI-8`(오더 해외 비영문 허용) — **수정 전 FAIL**(`AddressInput` 게이트 revert 시 `expected '' to be '서울시 테스트로'`) → 복원 후 PASS |
+| **왜 기존 테스트가 못 잡았나** | 기존 UI-7은 rhf의 국가 전환 정리와 hidden input 부재만 확인하고 **영문 게이트·placeholder의 `mode` 적용 여부는 확인하지 않아** 누락 → UI-8 추가로 보완 |
+| 2. 번역 파일 변경 범위 | json 재작성(재정렬·중복키·빈 줄 정리)을 되돌리고 **원본 복원 후 텍스트 삽입**으로 키만 추가 — diff `24 insertions`(키 2종 × ns 3(Orders·Dashboard·AgencyShippers) × 4개 언어), 재정렬 0건. 4ns × 4locale 키 보유 JSON 유효성 검증 |
+
 ### 기록 (건수·메타)
 
 - **변경**: `AddressInput.tsx`(해외 경로) · `profile/page.tsx`(카드 안내) · `messages` 4개 언어(2종 × 2 ns) — `validation/address.ts`는 단일 출처 유지로 변경 없음
-- **테스트 3파일 13건**: `address-input-foreign.test.tsx`(7) · `task-b429-foreign-address.test.ts`(4, 실DB 값 단언) · `profile-page.test.tsx` +2
-- **수정 전 FAIL**: `src/` revert → `Tests 5 failed | 2 passed (7)` → 복원 후 전부 PASS
+- **테스트 3파일 14건**: `address-input-foreign.test.tsx`(8, UI-8 오더 허용 포함) · `task-b429-foreign-address.test.ts`(4, 실DB 값 단언) · `profile-page.test.tsx` +2
+- **수정 전 FAIL 2차**: ① 해외 경로 → `Tests 5 failed | 2 passed (7)` ② 오더 게이트 → UI-8 `1 failed` → 복원 후 전부 PASS
 - **`npm run build` 성공** · **`npm run test:regression` = `Test Files 363 passed | 1 skipped (364)` / `Tests 2791 passed | 1 expected fail | 16 skipped (2808)` — 실패 0건**
 - **점검**: `check:ds11` OK · `check:lrtm` OK · `check:evidence` OK · `check:doc-links` OK
 - **보완 3건 반영 기록**: 덮어쓰기 규칙(주소 미변경 시 기존 영문 유지) · 국가 전환 정리(form-action 한정) · 상세주소 영문 반영

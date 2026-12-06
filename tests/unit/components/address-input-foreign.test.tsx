@@ -124,6 +124,28 @@ describe('TC-B429-UI: 해외 주소 영문 입력 경로 (안 A)', () => {
     expect(getHidden(container, 'zipcode').value).toBe('061234');
   });
 
+  it('TC-B429-UI-8 (판정 기준 4): 오더(rhf)의 해외 국가에서 영문 외 문자 입력이 이전과 같이 허용된다', () => {
+    const mockSetValue = vi.fn();
+    const mockRegister = vi.fn((n: string) => ({ name: n }));
+    render(
+      <AddressInput t={mockT} mode="rhf" prefix="shipper" register={mockRegister} setValue={mockSetValue} />
+    );
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'US' } });
+
+    const address = document.querySelector('input[name="shipper_address"]') as HTMLInputElement;
+    expect(address).not.toBeNull();
+
+    // rhf(오더)는 영문 게이트가 적용되지 않는다 — 비영문도 이전과 같이 입력·반영된다
+    fireEvent.change(address, { target: { value: '서울시 테스트로' } });
+    expect(address.value).toBe('서울시 테스트로');
+    expect(screen.queryByText('form_english_only')).toBeNull();
+
+    // 상세주소도 동일 (게이트 없음 · placeholder도 기존 방식)
+    const detail = document.querySelector('input[name="shipper_address_detail"]') as HTMLInputElement;
+    fireEvent.change(detail, { target: { value: '101호' } });
+    expect(detail.value).toBe('101호');
+  });
+
   it('TC-B429-UI-7 (판정 기준 4): 오더(rhf mode)의 국가 전환 시 값 정리·영문 반영이 적용되지 않는다', () => {
     const mockSetValue = vi.fn();
     const { container } = render(

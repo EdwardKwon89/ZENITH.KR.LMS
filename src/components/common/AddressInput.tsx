@@ -343,7 +343,9 @@ export function AddressInput({
                 // TASK-B-429 (Issue #1702, 안 A 확정): 해외는 주소 칸에 영문으로 직접 입력 —
                 // 영문만 허용하고 그 값을 영문 주소(address_english)로도 동일하게 반영한다.
                 // 주소를 건드리지 않으면 저장된 영문 주소(defaultValues.address_english)는 유지된다(보완 1).
-                if (value && !ENGLISH_ONLY_REGEX.test(value)) {
+                // 영문 게이트는 form-action(가입·내 정보·법인 관리) 한정 — 오더(rhf)는
+                // 이번 변경 전과 같은 입력을 허용한다(판정 기준 4, TASK-B-305 유지).
+                if (mode === 'form-action' && value && !ENGLISH_ONLY_REGEX.test(value)) {
                   setStreetError(t('form_english_only'));
                   return;
                 }
@@ -381,9 +383,9 @@ export function AddressInput({
                   setDetailError('상세주소는 영문만 입력 가능합니다 (English only)');
                   return;
                 }
-                // TASK-B-429 (보완 3): 해외 상세주소도 영문만 허용하고 영문 상세주소로 동일 반영
-                // (오더의 englishDetailOnly 규칙은 그대로 — KR 분기에서만 적용되던 기존 게이트 유지)
-                if (countryCode !== 'KR' && value && !ENGLISH_ONLY_REGEX.test(value)) {
+                // TASK-B-429 (보완 3): 해외 상세주소도 영문만 허용하고 영문 상세주소로 동일 반영 —
+                // form-action 한정(오더 rhf는 englishDetailOnly 기존 규칙만 적용, 판정 기준 4).
+                if (mode === 'form-action' && countryCode !== 'KR' && value && !ENGLISH_ONLY_REGEX.test(value)) {
                   setDetailError(t('form_english_only'));
                   return;
                 }
@@ -401,7 +403,7 @@ export function AddressInput({
                 }
               }}
                 disabled={readOnly}
-                placeholder={(englishDetailOnly || countryCode !== 'KR') ? t('form_english_only_placeholder') : ''}
+                placeholder={(englishDetailOnly || (mode === 'form-action' && countryCode !== 'KR')) ? t('form_english_only_placeholder') : ''}
                 className={`w-full h-10 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${readOnly ? 'bg-slate-50' : ''}`}
               />
               {(fieldErrors.address_detail || detailError) && (
