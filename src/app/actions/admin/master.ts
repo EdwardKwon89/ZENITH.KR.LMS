@@ -269,11 +269,15 @@ export async function getCurrentUserAffiliation() {
       addressDetailEnglish: modernRes.data?.address_detail_english ?? null,
     };
   } else if (profile?.id) {
-    const { data: personalRes } = await supabase
+    const { data: personalRes, error: personalErr } = await supabase
       .from("zen_profiles")
       .select("country_code, state_province, city, address, address_detail, zipcode, address_english, address_detail_english")
       .eq("id", profile.id)
       .maybeSingle();
+    // (Jaison PR#1699 rework 필수 3) 개인 주소 조회 실패 시 로그를 남긴다(오더 자동채움이빈 주소로 진행됨을 추적).
+    if (personalErr) {
+      logger.error('[MASTER_ACTION] getCurrentUserAffiliation personal address lookup failed:', personalErr);
+    }
     personalAddress = personalRes ?? null;
   }
 

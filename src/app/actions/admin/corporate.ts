@@ -6,6 +6,9 @@ import { revalidatePath } from "next/cache";
 import { validateUserAction } from "@/lib/auth/guards";
 import { USER_ROLES, canEditCorporateAddress } from "@/lib/auth/rbac";
 import { normalizePhoneDigits } from "@/lib/validation/shxk-limits";
+import { validateSignupAddress, toAddressUpdatePayload } from "@/lib/validation/address";
+import { createAdminClient } from "@/utils/supabase/server";
+import { trError } from "@/lib/i18n/action-error";
 
 /**
  * TASK-B-267 (Issue #1028): 법인정보/부서 관리 허용 역할 — CORPORATE·ADMIN + AGENCY·SHIPPER.
@@ -103,6 +106,31 @@ export const updateOrganizationInfo = withAction(async function (payload: {
       // 안 A: 신규 유형은 주소 항목만 수정할 수 있다(주소 외 항목은 거부)
       throw new Error("주소 항목만 수정할 수 있습니다.");
     }
+
+    // (Jaison PR#1699 rework 필수 2) 주소 전용 저장에도 공용 주소 규칙을 적용한다 —
+    // 필수 항목·영문 필수·길이·쉼표를 가입/내 정보(updateMyProfile)와 동일 기준으로 검증한다.
+    const addrCheck = validateSignupAddress(payload);
+    if (!addrCheck.valid) {
+      logger.warn('[CORPORATE_ACTION] address-only save validation failed:', addrCheck.invalidFields);
+      throw new Error(await trError('signup_address_invalid'));
+    }
+
+    // (rework 필수 1) 서버 권한(관리자 클라이언트)로 본인 org_id 1건의 주소 8컬럼만 저장한다.
+    // 사용자 스코프 세션은 DB 정책(4역할)상 자기 조직 UPDATE가 불가하므로, 신규 유형
+    // (CARRIER·CUSTOMS_BROKER·DELIVERY_AGENT)의 주소 저장은 이 경로로만 수행된다.
+    const admin = await createAdminClient();
+    const { error: addrError } = await admin
+      .from("zen_organizations")
+      .update(toAddressUpdatePayload(payload))
+      .eq("id", profile.org_id);
+
+    if (addrError) {
+      logger.error("Error updating organization address (admin):", addrError);
+      throw new Error("조직 정보 저장 중 오류가 발생했습니다.");
+    }
+
+    revalidatePath("/mypage/corporate");
+    return true;
   }
 
   // payload 필드 → 실제 컬럼 매핑

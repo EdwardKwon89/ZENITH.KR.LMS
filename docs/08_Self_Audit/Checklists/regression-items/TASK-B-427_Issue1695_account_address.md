@@ -18,8 +18,8 @@
 | TC-B427-DB | 소유 격리 (실DB) | 본인 저장·재조회 성공 · 타 계정 조회 0행 · 타 계정 수정 시 본인 값 불변 | `tests/integration/task-b427-profile-address-isolation.test.ts` | CI (vitest) |
 | TC-B427-F | 오더 「내 정보 사용」 자동채움 | 개인 주소 채움 ·법인 주소 채움 · 주소 없음 시 빈 값 유지 | `tests/unit/orders/b427-personal-affiliation-address.test.tsx` | CI (vitest) |
 | TC-B427-ED | defaultValues 계산(순수 함수) | 개인 8필드 ·법인+영문 8필드 · 빈 주소 유지 | `tests/unit/orders/edit-defaults.test.ts` (추가 3건) | CI (vitest) |
-| TC-B427-C | 안 A 주소 수정 권한 (단위) | 신규 유형 6종 주소 전용 저장 성공 · 주소 외 거부 · MEMBER/AGENCY_SHIPPER 거부 · 링크 조건 진실표 | `tests/unit/member/corporate.test.ts` (추가 3건 + TC-267-05 갱신) | CI (vitest) |
-| TC-B427-CORP | 안 A 자기 법인 주소 저장 (실DB 값 단언) | DB·앱 양쪽 저장된 값 일치 + `canEditAddress/canEditInfo` 신호 · 주소 외 값 불변 · 다른 법인 값 불변(액션+RLS 0행) · AGENCY_SHIPPER·MEMBER 조회만(수정 거부+DB 0행+신호 false) | `tests/integration/task-b427-corporate-address-roles.test.ts` | CI (vitest) |
+| TC-B427-C | 안 A 주소 수정 권한 (단위) | 신규 유형 6종 주소 전용 저장 성공(현행 역할=사용자 스코프 / 신규 3종=서버 권한 분기) · 주소 외 거부 · MEMBER/AGENCY_SHIPPER 거부 · 링크 조건 진실표 · **영문 주소 미입력 거부(C-4)** · **관리자 클라이언트 own-org 8컬럼 저장(C-5)** | `tests/unit/member/corporate.test.ts` (추가 5건 + TC-267-05 갱신) | CI (vitest) |
+| TC-B427-CORP | 안 A 자기 법인 주소 저장 (실DB 값 단언) | **(rework)** 사용자 세션 직접 DB 접근 시 주소·주소 외 **전부 값 불변**(정책 4역할 복원) + 앱 저장은 서버 권한(관리자)로 성공 + `canEditAddress/canEditInfo` 신호 · 다른 법인 값 불변 · AGENCY_SHIPPER·MEMBER 조회만 · **영문 주소 미입력 payload 거부(CORP-6)** | `tests/integration/task-b427-corporate-address-roles.test.ts` | CI (vitest) |
 | 갱신 | 기존 계약 반영 | 가입 주소 필수로 인한 기존 테스트 FormData 보강 · `getMyProfile` 주소 조회 계약 · 개인 affiliation 주소 계약 · Errors 키 동기화 기준 | `tests/unit/auth/signup-role-mapping.test.ts` · `tests/unit/auth/task-b356-login-locale.test.ts` · `tests/unit/member/profile.test.ts` · `tests/unit/logistics/affiliation.test.ts` · `tests/unit/i18n/errors-key-sync.test.ts` | CI (vitest) |
 
 **수정 전 FAIL 근거**: ① 보완 `src/` 일괄 revert → **`Tests 14 failed | 25 passed (39)`**(게이트·서버 거부·저장 위치·자동채움·defaultValues·내 정보 조회 전부 FAIL) → 복원 후 전부 PASS. ② 안 A(`src/` revert) → **`Tests 8 failed | 13 passed (21)`**(주소 전용 저장·주소 외 거부·링크 조건·실DB 저장/신호 전부 FAIL) → 복원 후 전부 PASS.

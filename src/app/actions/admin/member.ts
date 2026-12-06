@@ -67,6 +67,10 @@ export async function getMyProfile() {
   if (addressResult.error) {
     logger.error('[MEMBER_ACTION] getMyProfile address lookup failed:', addressResult.error);
   }
+  // (Jaison PR#1699 rework 필수 3) 소속 조직 법인 주소 조회 실패도 로그를 남긴다.
+  if (orgAddressResult.error) {
+    logger.error('[MEMBER_ACTION] getMyProfile org address lookup failed:', orgAddressResult.error);
+  }
 
   return {
     ...profile,

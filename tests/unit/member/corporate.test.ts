@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getOrganizationInfo, updateOrganizationInfo, createDepartment, updateDepartment, deleteDepartment } from '@/app/actions/corporate';
 import { validateUserAction } from '@/lib/auth/guards';
 import { USER_ROLES } from '@/lib/auth/rbac';
+import { createAdminClient } from '@/utils/supabase/server';
 
 vi.mock('@/lib/auth/guards', () => ({
   validateUserAction: vi.fn(),
@@ -9,6 +10,14 @@ vi.mock('@/lib/auth/guards', () => ({
 
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
+}));
+
+// TASK-B-427 rework (Jaison PR#1699): 주소 전용 저장은 서버 권한(관리자 클라이언트)으로 수행한다.
+vi.mock('@/utils/supabase/server', () => ({
+  createAdminClient: vi.fn(),
+}));
+vi.mock('@/lib/i18n/action-error', () => ({
+  trError: vi.fn(async (key: string) => `ERR:${key}`),
 }));
 
 describe('Corporate Actions Unit Tests', () => {
@@ -139,12 +148,27 @@ describe('Corporate Actions — AGENCY/SHIPPER 확장 (TASK-B-267 / Issue #1028)
     then: vi.fn(),
   };
 
+  // rework 필수 1: 주소 전용 저장은 createAdminClient()로 수행 — 관리자 클라이언트 mock
+  // then을 두지 않는다 — await createAdminClient()가 {data,error}로 풀리지 않도록(non-thenable)
+  const mockAdmin = {
+    from: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(),
+    update: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+  };
+  const VALID_ADDRESS = {
+    address: '1 Test-ro', city: 'Seoul', zipcode: '06236',
+    country_code: 'KR', address_english: '1 Test-ro', address_detail_english: '1F',
+    state_province: 'Seoul', address_detail: '101',
+  };
+
   function setup(role: string) {
     vi.clearAllMocks();
     const profile = { id: 'user-123', org_id: 'org-456', role };
     (validateUserAction as any).mockResolvedValue({ user: mockUser, profile, supabase: mockSupabase });
     mockSupabase.then.mockImplementation((cb) => cb({ data: {}, error: null }));
     mockSupabase.single.mockResolvedValue({ data: {}, error: null });
+    (createAdminClient as any).mockResolvedValue(mockAdmin);
   }
 
   it('TC-267-01: AGENCY 역할은 updateOrganizationInfo 성공 (법인정보 수정 허용)', async () => {
@@ -210,21 +234,47 @@ describe('Corporate Actions — AGENCY/SHIPPER 확장 (TASK-B-267 / Issue #1028)
   });
 
   it('TC-B427-C-1: 안 A — 자기 법인 주소는 신규 법인 등록 역할 6종 모두 저장한다 (주소 전용 payload)', async () => {
+    // 현행 허용 역할(info editor)은 사용자 스코프로, 신규 유형 3종은 서버 권한(관리자)으로 저장한다
+    const INFO_EDIT_ROLES = [USER_ROLES.SHIPPER, USER_ROLES.AGENCY, USER_ROLES.CORPORATE];
     for (const role of [
       USER_ROLES.SHIPPER, USER_ROLES.CARRIER, USER_ROLES.AGENCY,
       USER_ROLES.CORPORATE, USER_ROLES.CUSTOMS_BROKER, USER_ROLES.DELIVERY_AGENT,
     ]) {
       setup(role);
-      const result = await updateOrganizationInfo({
-        address: '1 Test-ro', city: 'Seoul', zipcode: '06236',
-        country_code: 'KR', address_english: '1 Test-ro', address_detail_english: '1F',
-        state_province: 'Seoul', address_detail: '101',
-      });
+      const result = await updateOrganizationInfo(VALID_ADDRESS);
       expect(result.error, role).toBeNull();
-      expect(mockSupabase.update, role).toHaveBeenCalledWith(
+      const target = INFO_EDIT_ROLES.includes(role as any) ? mockSupabase : mockAdmin;
+      expect(target.update, role).toHaveBeenCalledWith(
         expect.objectContaining({ address: '1 Test-ro', city: 'Seoul' })
       );
     }
+  });
+
+  it('TC-B427-C-4: 주소 전용 저장에도 공용 주소 규칙 — 영문 주소 없는 payload는 거부한다 (rework 필수 2)', async () => {
+    setup(USER_ROLES.CARRIER);
+    const result = await updateOrganizationInfo({
+      address: '1 Test-ro', city: 'Seoul', zipcode: '06236', country_code: 'KR',
+      // address_english(필수) 누락
+    });
+    expect(result.data).toBeNull();
+    expect(result.error).toContain('ERR:signup_address_invalid');
+    expect(mockAdmin.update).not.toHaveBeenCalled();
+    expect(mockSupabase.update).not.toHaveBeenCalled();
+  });
+
+  it('TC-B427-C-5: 주소 전용 저장은 서버 권한(관리자)로 자기 org_id 1건의 주소 8컬럼만 저장한다 (rework 필수 1)', async () => {
+    setup(USER_ROLES.CARRIER);
+    const result = await updateOrganizationInfo(VALID_ADDRESS);
+    expect(result.error).toBeNull();
+    expect(createAdminClient).toHaveBeenCalledTimes(1);
+    expect(mockAdmin.update).toHaveBeenCalledWith({
+      country_code: 'KR', state_province: 'Seoul', city: 'Seoul',
+      address: '1 Test-ro', address_detail: '101', zipcode: '06236',
+      address_english: '1 Test-ro', address_detail_english: '1F',
+    });
+    expect(mockAdmin.eq).toHaveBeenCalledWith('id', 'org-456');
+    // 사용자 스코프로는 저장하지 않는다 (정책 4역할 — 신규 유형 직접 접근 0행)
+    expect(mockSupabase.update).not.toHaveBeenCalled();
   });
 
   it('TC-B427-C-2: 합류 구성원(MEMBER)·대리점 화주 계정(AGENCY_SHIPPER)은 주소도 저장할 수 없다 (조회만)', async () => {

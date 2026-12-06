@@ -58,7 +58,10 @@
 | `src/app/actions/admin/corporate.ts` | `updateOrganizationInfo` — 주소 외 편집은 현행 허용 역할만, 주소는 안 A 역할까지(그 외·주소 외 항목은 거부) · `getOrganizationInfo`에 `canEditInfo`/`canEditAddress` 신호 추가 · `canManageCorporate` = 안 A 기준 |
 | `src/components/layout/NaviSidebar.tsx` | 「법인 관리」 메뉴 노출 조건을 안 A 주소 수정 역할로 (현행 4종 + 신규 3종) |
 | `src/app/[locale]/(dashboard)/mypage/corporate/page.tsx` | 주소 전용 편집 역할에는 주소 외 입력 숨김·부서 탭 숨김·주소만 전송, 주소 입력 `readOnly`는 `canEditAddress` 기준 |
-| `supabase/migrations/20261206043000_task_b427_corporate_address_update_rls.sql` | `zen_organizations` UPDATE RLS 정책 role 목록에 신규 유형 3종 추가(own-org 조건 유지) · 롤백 SQL 첨부 · 로컬 적용 완료(사전 통보) |
+| ~~`supabase/migrations/20261206043000_task_b427_corporate_address_update_rls.sql`~~ | **제거(Jaison PR#1699 rework 필수 1)** — 정책 확장 대신 서버 액션에서 서버 권한(관리자 클라이언트)로 처리. 로컬 정책은 이전 상태(4역할)로 복원 완료(사전 통보) · `schema_migrations` 행 제거 |
+| `src/app/actions/admin/corporate.ts` (rework) | 주소 전용 저장 = 공용 규칙(`validateSignupAddress`·`toAddressUpdatePayload`) + **서버 권한(관리자 클라이언트)**로 자기 `org_id` 1건·주소 8컬럼만 저장 · `logger.warn`/`logger.error` |
+| `src/app/actions/admin/member.ts` (rework) | `getMyProfile` 법인 주소 조회 `error` → `logger.error` |
+| `src/app/actions/admin/master.ts` (rework) | `getCurrentUserAffiliation` 개인 주소 조회 `error` → `logger.error` |
 | Ds-11 `Ds_11_01_Auth_Master.md` | `signup` 입출력 갱신 · `canManageCorporate` 신규 · `getCurrentUserAffiliation` Output 갱신 |
 | 회귀 항목 `regression-items/TASK-B-427_*.md` | 아래 테스트 행 |
 
@@ -88,6 +91,7 @@
 - [x] 값 단언 테스트(수정 전 FAIL 2차 확인) · Ds-11 · 회귀 항목 · task file
 - [x] `npm run build` 성공 · `npm run test:regression` `Tests 2775 passed`(실패 0건) · `check:lrtm` OK · `check:ds11` OK
 - [x] R-21 점검(`branch`·`text`, 출력은 아래 [R-21 점검 결과]) → PR(base `TeamB_Dev`, `Refs #1695`) → `gh pr checks` 최종 head(결과는 PR 코멘트 기재) → `status:review`
+- [x] **rework (Jaison PR#1699)**: 필수 1(마이그레이션 제거·정책 복원·서버 권한 저장) · 필수 2(주소 전용 공용 규칙) · 필수 3(조회 실패 로깅 2건) · 확인(full-path 영향 기록 + Jaison 알림)
 
 ## [작업 결과] — 해소됨 / 미해소
 
@@ -105,6 +109,9 @@
 | 판정 8 (테스트·문서) | **해소** — 값 단언 5파일 31건(신규/추가), 수정 전 FAIL 2차 확인, Ds-11·회귀 항목·task file 갱신 |
 | 판정 10 (내 정보) | **해소** — 개인 주소 수정 + 법인 주소 읽기 전용 카드 + `canManageCorporate` 링크(안 A 기준) |
 | 확정 4 (안 A) | **해소** — 6종+관리자 자기 법인 주소 저장(앱·DB·화면), 주소 외·타 법인 거부, `MEMBER`·`AGENCY_SHIPPER` 조회만 — 전부 **저장된 값** 단언 |
+| **rework 필수 1** (주소만 DB 수준 제한) | **해소** — 정책 확장 마이그레이션 **제거**(로컬 정책 4역할 복원 + `schema_migrations` 행 제거, 사전 통보) → 주소 전용 저장은 **서버 권한(관리자 클라이언트)**로 자기 `org_id` 1건·주소 8컬럼만. 실DB 단언: 사용자 세션 직접 DB 접근 시 주소·주소 외 **전부 값 불변**(CORP-1) |
+| **rework 필수 2** (주소 전용에도 공용 규칙) | **해소** — `validateSignupAddress`(필수 항목·영문 필수·길이·쉼표) + `toAddressUpdatePayload` 적용, 미충족 시 `signup_address_invalid` 거부 + 값 불변 단언(CORP-6, unit C-4) |
+| **rework 필수 3** (조회 실패 로깅) | **해소** — `getMyProfile` 법인 주소·`getCurrentUserAffiliation` 개인 주소 조회 `error` → `logger.error` |
 
 ### 미해소 · 대기
 
@@ -112,6 +119,7 @@
 |:--|:--|
 | 운영 DB 적용 | **미해소** — Edward 승인 후 Aiden이 수행(R-14). 로컬은 정책 마이그레이션 적용 완료(사전 통보), `db reset` 없음 |
 | 워크트리 스크립트 중첩 경로 | **미해소** — 정리 여부 회신 대기(삭제하지 않음, TASK-B-426 착수 시 보고) |
+| **확인: 공용 규칙의 full-path 적용 여부** (Jaison PR#1699 rework 「확인」) | **미결정 · Jaison 회신 대기** — rework 필수 2는 **주소 전용 저장**에만 적용했다(현행 법인정보 관리 역할의 full-path save는 기존대로). **영향**: full-path에도 적용하면 기존 법인 중 **영문 주소 미입력** 계정은 주소 외 항목(대표자명 등)만 수정하려 해도 전체 주소 검증 실패로 저장이 거부될 수 있다(현재 영문 주소 미입력 법인 존재 가능성). 임의로 넓히지 않았다. |
 
 ### 기록 (건수·메타)
 
