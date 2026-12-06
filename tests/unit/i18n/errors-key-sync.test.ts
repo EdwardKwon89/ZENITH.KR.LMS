@@ -129,6 +129,7 @@ describe('Errors 네임스페이스 로케일 키 동기화 (TASK-B-350)', () =>
       'shxk_generic',
       'shxk_required_missing',
       'shxk_validation_failed',
+      'signup_address_invalid',
       'statement_empty',
       'statement_includes_order',
       'statement_not_found',
