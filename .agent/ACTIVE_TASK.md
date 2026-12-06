@@ -50,13 +50,13 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 <!-- GH_ISSUES_SYNC:START -->
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
-| [#1700](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1700) | [Team B] TASK-B-428: 계정 프로필 보호 항목의 변경 경로 정렬 (목표 상태, 시연 전, 설계 의견부터) | b | p1 | open | 미배정 | 2026-12-06 |
+| [#1700](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1700) | [Team B] TASK-B-428: 계정 프로필 보호 항목의 변경 경로 정렬 (목표 상태, 시연 전, 설계 의견부터) | b | p1 | draft | 미배정 | 2026-12-06 |
 | [#1698](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1698) | [Aiden → Team B] 운영자 headless 호출 래퍼 설계안 요청 — dispatch-agent.sh (213 가이드 기준) | b | p3 | open | 미배정 | 2026-12-06 |
 | [#1695](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1695) | [Team B] TASK-B-427: 계정 가입 시 주소 입력·내 정보에서 주소 수정 (설계 의견부터) | b | p2 | review | 미배정 | 2026-12-06 |
 | [#1693](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1693) | [Team B] TASK-B-426: 대리점 정산 조회 화주별 요약 표의 화주명 중복 표시 수정 | b | p3 | review | 미배정 | 2026-12-05 |
 | [#1692](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1692) | [Team B] TASK-B-425: UPS 원가 정보 접근 범위 정렬 (IS #1451 후속) | b | p1 | open | 미배정 | 2026-12-05 |
 | [#1689](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1689) | [Team B] EPIC: TASK-B-424 창고작업자용 안드로이드 모바일 앱 · 앱 지원 웹 기능 · Agency/화주 사용자 매뉴얼 | b | p2 | draft | 미배정 | 2026-12-05 |
-| [#1686](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1686) | [Team B] TASK-B-423: 청구서 목록 조회 버튼·서버 조건 조회·페이지 나누기 (관리자·대리점·화주 공통) | b | p2 | review | 미배정 | 2026-12-05 |
+| [#1686](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1686) | [Team B] TASK-B-423: 청구서 목록 조회 버튼·서버 조건 조회·페이지 나누기 (관리자·대리점·화주 공통) | b | p2 | review | 미배정 | 2026-12-06 |
 | [#1679](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1679) | [Team B] TASK-B-422: 화주 역할 4종의 경로 권한 정렬 (JSJung 확정 목표표) | b | p1 | review | 미배정 | 2026-12-05 |
 | [#1677](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1677) | [Team B] TASK-B-421: 오더 품목 원산지(alpha-3) 추가·SHXK invoice.country_origin 연결 (고객 요청, 오늘 완료 목표) | b | p1 | review | 미배정 | 2026-12-05 |
 | [#1676](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1676) | [IMP 제안] 오더정산 상세: 출고확정 이력이 없을 때 「출고확정일」 칸에 대체 날짜가 표시되는 혼동 | b | - | - | 미배정 | 2026-12-04 |
