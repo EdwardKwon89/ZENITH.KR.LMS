@@ -73,7 +73,7 @@
 
 | 권고 | 반영 |
 |:--|:--|
-| 열 단위 권한 단언 | `has_any_column_privilege` 단언 추가(TC-B428-2) — 실제로 **표 수준 REVOKE만으로는 열 단위 INSERT 권한이 남아 있음**을 확인하고, 마이그레이션에 **표·열 단위 UPDATE·INSERT 회수** 추가(로컬 적용·단언 PASS) |
+| 열 단위 권한 단언 | **anon의 표·열 단위 UPDATE·INSERT 권한 회수** + `has_any_column_privilege` 단언(TC-B428-2) 추가(로컬 적용·단언 PASS) |
 | 서버 권한 upsert 값 단언 | **TC-B428-11** 추가 — 충돌 시 갱신(upsert)이 서버 권한 통과 단계에서 값을 저장함을 값으로 단언 |
 | `SET search_path`·`deactivateProfile` 정리 | **후속**으로 둔다(비차단) |
 

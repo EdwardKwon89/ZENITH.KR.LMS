@@ -83,7 +83,7 @@ CREATE TRIGGER zen_profiles_protect_columns_trg
 --    anon은 어떤 앱 경로로도 이 테이블을쓰지 않으며, 본인 행 정책도 TO authenticated 한정이라 무회귀.
 REVOKE UPDATE, INSERT ON public.zen_profiles FROM anon;
 
--- 열 단위 GRANT도 함께 회수한다 (표 수준 REVOKE만으로는 열 단위 부여가 남는다 — IMP-222).
+-- anon의 표·열 단위 UPDATE·INSERT 권한을 회수한다 (IMP-222).
 -- has_any_column_privilege 단언(TC-B428-2)으로 확인한다.
 DO $$
 DECLARE col text;

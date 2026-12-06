@@ -162,7 +162,7 @@ describe('TC-B428: 보호 항목 변경 차단 (실DB 값 단언 · 같은 테�
     expect(after).toEqual(before);
     void error;
 
-    // Aiden 비차단 권고: 열 단위 권한까지 회수됐음을 단언 (표 수준만으로는 열 단위 부여를 놓친다)
+    // anon의 표·열 단위 UPDATE·INSERT 권한 회수를 단언한다 (IMP-222)
     const anonUpdatePriv = psql(`SELECT has_any_column_privilege('anon', 'public.zen_profiles', 'UPDATE');`);
     expect(anonUpdatePriv).toBe('f');
     const anonInsertPriv = psql(`SELECT has_any_column_privilege('anon', 'public.zen_profiles', 'INSERT');`);
