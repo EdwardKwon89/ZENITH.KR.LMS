@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getOrganizationInfo, updateOrganizationInfo, createDepartment, updateDepartment, deleteDepartment } from '@/app/actions/corporate';
 import { validateUserAction } from '@/lib/auth/guards';
 import { USER_ROLES } from '@/lib/auth/rbac';
+import { createAdminClient } from '@/utils/supabase/server';
 
 vi.mock('@/lib/auth/guards', () => ({
   validateUserAction: vi.fn(),
@@ -9,6 +10,14 @@ vi.mock('@/lib/auth/guards', () => ({
 
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
+}));
+
+// TASK-B-427 rework (Jaison PR#1699): 주소 전용 저장은 서버 권한(관리자 클라이언트)으로 수행한다.
+vi.mock('@/utils/supabase/server', () => ({
+  createAdminClient: vi.fn(),
+}));
+vi.mock('@/lib/i18n/action-error', () => ({
+  trError: vi.fn(async (key: string) => `ERR:${key}`),
 }));
 
 describe('Corporate Actions Unit Tests', () => {
@@ -139,12 +148,27 @@ describe('Corporate Actions — AGENCY/SHIPPER 확장 (TASK-B-267 / Issue #1028)
     then: vi.fn(),
   };
 
+  // rework 필수 1: 주소 전용 저장은 createAdminClient()로 수행 — 관리자 클라이언트 mock
+  // then을 두지 않는다 — await createAdminClient()가 {data,error}로 풀리지 않도록(non-thenable)
+  const mockAdmin = {
+    from: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(),
+    update: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+  };
+  const VALID_ADDRESS = {
+    address: '1 Test-ro', city: 'Seoul', zipcode: '06236',
+    country_code: 'KR', address_english: '1 Test-ro', address_detail_english: '1F',
+    state_province: 'Seoul', address_detail: '101',
+  };
+
   function setup(role: string) {
     vi.clearAllMocks();
     const profile = { id: 'user-123', org_id: 'org-456', role };
     (validateUserAction as any).mockResolvedValue({ user: mockUser, profile, supabase: mockSupabase });
     mockSupabase.then.mockImplementation((cb) => cb({ data: {}, error: null }));
     mockSupabase.single.mockResolvedValue({ data: {}, error: null });
+    (createAdminClient as any).mockResolvedValue(mockAdmin);
   }
 
   it('TC-267-01: AGENCY 역할은 updateOrganizationInfo 성공 (법인정보 수정 허용)', async () => {
@@ -193,12 +217,88 @@ describe('Corporate Actions — AGENCY/SHIPPER 확장 (TASK-B-267 / Issue #1028)
     }
   });
 
-  it('TC-267-05: 여전히 권한 없는 역할(CARRIER/INDIVIDUAL/USER 등)은 updateOrganizationInfo 거부', async () => {
-    for (const role of [USER_ROLES.CARRIER, USER_ROLES.INDIVIDUAL, USER_ROLES.USER, USER_ROLES.OPERATOR]) {
+  it('TC-267-05: 주소 외 권한이 없는 역할은 updateOrganizationInfo 거부 (TASK-B-427 안 A 갱신)', async () => {
+    // 안 A: 신규 법인 등록 역할(CARRIER)은 자기 법인 **주소만** 저장 가능 → 주소 외 항목은 거부
+    setup(USER_ROLES.CARRIER);
+    const carrierNonAddress = await updateOrganizationInfo({ representative: 'Nope' });
+    expect(carrierNonAddress.data).toBeNull();
+    expect(carrierNonAddress.error).toBe('주소 항목만 수정할 수 있습니다.');
+
+    // 그 외 비법인 역할은 여전히 권한 자체가 없다
+    for (const role of [USER_ROLES.INDIVIDUAL, USER_ROLES.USER, USER_ROLES.OPERATOR]) {
       setup(role);
       const result = await updateOrganizationInfo({ representative: 'Nope' });
       expect(result.data).toBeNull();
       expect(result.error).toBe('조직 정보를 수정할 권한이 없습니다.');
+    }
+  });
+
+  it('TC-B427-C-1: 안 A — 자기 법인 주소는 신규 법인 등록 역할 6종 모두 저장한다 (주소 전용 payload)', async () => {
+    // 현행 허용 역할(info editor)은 사용자 스코프로, 신규 유형 3종은 서버 권한(관리자)으로 저장한다
+    const INFO_EDIT_ROLES = [USER_ROLES.SHIPPER, USER_ROLES.AGENCY, USER_ROLES.CORPORATE];
+    for (const role of [
+      USER_ROLES.SHIPPER, USER_ROLES.CARRIER, USER_ROLES.AGENCY,
+      USER_ROLES.CORPORATE, USER_ROLES.CUSTOMS_BROKER, USER_ROLES.DELIVERY_AGENT,
+    ]) {
+      setup(role);
+      const result = await updateOrganizationInfo(VALID_ADDRESS);
+      expect(result.error, role).toBeNull();
+      const target = INFO_EDIT_ROLES.includes(role as any) ? mockSupabase : mockAdmin;
+      expect(target.update, role).toHaveBeenCalledWith(
+        expect.objectContaining({ address: '1 Test-ro', city: 'Seoul' })
+      );
+    }
+  });
+
+  it('TC-B427-C-4: 주소 전용 저장에도 공용 주소 규칙 — 영문 주소 없는 payload는 거부한다 (rework 필수 2)', async () => {
+    setup(USER_ROLES.CARRIER);
+    const result = await updateOrganizationInfo({
+      address: '1 Test-ro', city: 'Seoul', zipcode: '06236', country_code: 'KR',
+      // address_english(필수) 누락
+    });
+    expect(result.data).toBeNull();
+    expect(result.error).toContain('ERR:signup_address_invalid');
+    expect(mockAdmin.update).not.toHaveBeenCalled();
+    expect(mockSupabase.update).not.toHaveBeenCalled();
+  });
+
+  it('TC-B427-C-5: 주소 전용 저장은 서버 권한(관리자)로 자기 org_id 1건의 주소 8컬럼만 저장한다 (rework 필수 1)', async () => {
+    setup(USER_ROLES.CARRIER);
+    const result = await updateOrganizationInfo(VALID_ADDRESS);
+    expect(result.error).toBeNull();
+    expect(createAdminClient).toHaveBeenCalledTimes(1);
+    expect(mockAdmin.update).toHaveBeenCalledWith({
+      country_code: 'KR', state_province: 'Seoul', city: 'Seoul',
+      address: '1 Test-ro', address_detail: '101', zipcode: '06236',
+      address_english: '1 Test-ro', address_detail_english: '1F',
+    });
+    expect(mockAdmin.eq).toHaveBeenCalledWith('id', 'org-456');
+    // 사용자 스코프로는 저장하지 않는다 (정책 4역할 — 신규 유형 직접 접근 0행)
+    expect(mockSupabase.update).not.toHaveBeenCalled();
+  });
+
+  it('TC-B427-C-2: 합류 구성원(MEMBER)·대리점 화주 계정(AGENCY_SHIPPER)은 주소도 저장할 수 없다 (조회만)', async () => {
+    for (const role of [USER_ROLES.MEMBER, USER_ROLES.AGENCY_SHIPPER]) {
+      setup(role);
+      const result = await updateOrganizationInfo({ address: 'Hack-ro' });
+      expect(result.data, role).toBeNull();
+      expect(result.error, role).toBe('조직 정보를 수정할 권한이 없습니다.');
+    }
+  });
+
+  it('TC-B427-C-3: 「내 정보」 법인 관리 링크 조건 = 안 A 주소 수정 역할 (canManageCorporate)', async () => {
+    const { canManageCorporate } = await import('@/app/actions/corporate');
+    for (const role of [
+      USER_ROLES.SHIPPER, USER_ROLES.CARRIER, USER_ROLES.AGENCY,
+      USER_ROLES.CORPORATE, USER_ROLES.CUSTOMS_BROKER, USER_ROLES.DELIVERY_AGENT,
+      USER_ROLES.ADMIN,
+    ]) {
+      setup(role);
+      expect(await canManageCorporate(), role).toBe(true);
+    }
+    for (const role of [USER_ROLES.MEMBER, USER_ROLES.AGENCY_SHIPPER, USER_ROLES.INDIVIDUAL, USER_ROLES.USER]) {
+      setup(role);
+      expect(await canManageCorporate(), role).toBe(false);
     }
   });
 

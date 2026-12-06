@@ -51,6 +51,27 @@ export const SHIPPER_PATH_TARGET_ROLES = [
 
 export type ShipperPathTargetRole = (typeof SHIPPER_PATH_TARGET_ROLES)[number];
 
+/** TASK-B-427 (Issue #1695, 판별 기준 안 A — JSJung 확정 2026-12-06):
+ *  법인 주소를 수정할 수 있는 역할 = 신규 법인 가입 시 부여 역할 6종
+ *  (SHIPPER·CARRIER·AGENCY·CORPORATE·CUSTOMS_BROKER·DELIVERY_AGENT = ORG_TYPE_TO_ROLE 값)
+ *  + 관리자(현행 법인정보 관리 허용 역할과의 교집합 유지).
+ *  합류 구성원(MEMBER)·화주 대리점 계정(AGENCY_SHIPPER)·개인(INDIVIDUAL)은 제외 — 조회만.
+ *  주소 외 법인정보 수정 권한(CORPORATE_MGMT_ROLES)은 바꾸지 않는다(현행 유지). */
+export const CORPORATE_ADDRESS_EDIT_ROLES = [
+  USER_ROLES.SHIPPER,
+  USER_ROLES.CARRIER,
+  USER_ROLES.AGENCY,
+  USER_ROLES.CORPORATE,
+  USER_ROLES.CUSTOMS_BROKER,
+  USER_ROLES.DELIVERY_AGENT,
+  USER_ROLES.ADMIN,
+] as const;
+
+/** 자기 법인 주소를 수정할 수 있는 역할인지 (안 A 판별 기준). */
+export function canEditCorporateAddress(role: string | null | undefined): boolean {
+  return (CORPORATE_ADDRESS_EDIT_ROLES as readonly string[]).includes(role || '');
+}
+
 /** TASK-B-422 (Issue #1679): 목표표의 거부 경로 최상위 접두사 — 프록시(입구)·화면·서버 액션 공용. */
 export const DENIED_PATH_PREFIXES = ['/billing', '/finance', '/settlement'] as const;
 

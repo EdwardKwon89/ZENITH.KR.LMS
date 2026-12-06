@@ -202,3 +202,66 @@ describe('TASK-B-346 PR②: buildOrderEditDefaults — 수하인 회사명 복�
     expect((buildOrderEditDefaults(baseOrder({ recipient_company: undefined })) as any).recipient_company).toBe('');
   });
 });
+
+describe('TASK-B-427: resolveShipperAddressDefaults — 판정 4 (개인 주소·법인 영문 주소)', () => {
+  const personalAddress = {
+    country_code: 'JP',
+    state_province: '도쿄도',
+    city: '주오구',
+    address: '1-1 Chuo',
+    address_detail: 'Rm 501',
+    zipcode: '103-0027',
+    address_english: '1-1 Chuo, Chuo-ku',
+    address_detail_english: 'Room 501',
+  };
+
+  it('TC-B427-ED-1: 개인 계정 auto → 개인 프로필 주소 8필드(국가·시/도·시/군/구·주소·상세·우편·영문)로 채워진다', () => {
+    const result = resolveShipperAddressDefaults({
+      isEdit: false,
+      touched: false,
+      mode: 'auto',
+      affiliation: { isIndividual: true, personalAddress } as any,
+    });
+    expect(result).toEqual(personalAddress);
+  });
+
+  it('TC-B427-ED-2: 법인 계정 auto → 법인 주소 + 영문 주소까지 채워진다 (판정 4)', () => {
+    const result = resolveShipperAddressDefaults({
+      isEdit: false,
+      touched: false,
+      mode: 'auto',
+      affiliation: {
+        orgCountryCode: 'KR',
+        orgStateProvince: '경기도',
+        orgCity: '성남시',
+        orgAddressStreet: '판교로 1',
+        orgAddressDetail: 'B동',
+        orgZipcode: '13487',
+        orgAddressEnglish: '1 Pangyo-ro',
+        orgAddressDetailEnglish: 'Bldg B',
+      } as any,
+    });
+    expect(result).toEqual({
+      country_code: 'KR',
+      state_province: '경기도',
+      city: '성남시',
+      address: '판교로 1',
+      address_detail: 'B동',
+      zipcode: '13487',
+      address_english: '1 Pangyo-ro',
+      address_detail_english: 'Bldg B',
+    });
+  });
+
+  it('TC-B427-ED-3: 개인 주소가 없는 개인 계정 auto → 주소를 비워 둔다 (빈 값 덮어쓰기 없음)', () => {
+    const result = resolveShipperAddressDefaults({
+      isEdit: false,
+      touched: false,
+      mode: 'auto',
+      affiliation: { isIndividual: true, personalAddress: null } as any,
+    });
+    expect(result.city).toBe('');
+    expect(result.address).toBe('');
+    expect(result.address_english).toBe('');
+  });
+});

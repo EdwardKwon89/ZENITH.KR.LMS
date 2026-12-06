@@ -31,6 +31,9 @@ function setupAuthClient() {
   const adminChain: any = {};
   adminChain.update = vi.fn(() => adminChain);
   adminChain.eq = vi.fn(() => adminChain);
+  // TASK-B-427: 신규 법인 주소 저장이 조직 id 조회(select/single)를 수행한다
+  adminChain.select = vi.fn(() => adminChain);
+  adminChain.single = vi.fn(() => adminChain);
   mockRpc.mockResolvedValue({ data: { allowed: true, retry_after: 0 }, error: null });
   mockCreateAdminClient.mockResolvedValue({ rpc: mockRpc, from: vi.fn(() => adminChain) });
 }
@@ -49,6 +52,15 @@ const BASE = {
   org_name: '신규대리점',
   business_number: '123-45-67890',
   org_type: 'AGENCY',
+  // TASK-B-427 (Issue #1695): 신규 법인 가입은 주소 필수 — 서버 검증을 통과해야 role 매핑까지간다
+  country_code: 'KR',
+  state_province: '서울특별시',
+  city: '강남구',
+  address: '테헤란로 1',
+  address_detail: '3층',
+  zipcode: '06236',
+  address_english: '1 Teheran-ro',
+  address_detail_english: '3F',
 };
 
 describe('DEF-B-039: signup 신규 조직 role 매핑 (Issue #1026)', () => {
@@ -121,6 +133,15 @@ describe('DEF-B-039: signup 신규 조직 role 매핑 (Issue #1026)', () => {
       password: 'pw123456!',
       full_name: '개인',
       is_new_org: 'false',
+      // TASK-B-427: 개인 가입은 주소 필수
+      country_code: 'KR',
+      state_province: '서울특별시',
+      city: '강남구',
+      address: '테헤란로 1',
+      address_detail: '3층',
+      zipcode: '06236',
+      address_english: '1 Teheran-ro',
+      address_detail_english: '3F',
     }));
 
     const args = mockSignUp.mock.calls[0][0];
