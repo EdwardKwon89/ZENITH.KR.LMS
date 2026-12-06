@@ -9,7 +9,7 @@ import { randomBytes, randomUUID } from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 import {
   createTestOrg, getServiceClient, getUserClient, makeJwt,
-  getSupabaseUrl,
+  getSupabaseUrl, psql,
 } from './helpers/db';
 
 const mockValidateUserAction = vi.hoisted(() => vi.fn());
@@ -161,6 +161,12 @@ describe('TC-B428: 보호 항목 변경 차단 (실DB 값 단언 · 같은 테�
     const after = await readProfile(identity.userId);
     expect(after).toEqual(before);
     void error;
+
+    // Aiden 비차단 권고: 열 단위 권한까지 회수됐음을 단언 (표 수준만으로는 열 단위 부여를 놓친다)
+    const anonUpdatePriv = psql(`SELECT has_any_column_privilege('anon', 'public.zen_profiles', 'UPDATE');`);
+    expect(anonUpdatePriv).toBe('f');
+    const anonInsertPriv = psql(`SELECT has_any_column_privilege('anon', 'public.zen_profiles', 'INSERT');`);
+    expect(anonInsertPriv).toBe('f');
   });
 
   it('TC-B428-3: 일반 세션의 허용 항목(이름·주소) 변경은 정상 저장된다 (판정 기준 2)', async () => {
@@ -321,6 +327,27 @@ describe('TC-B428: 보호 항목 변경 차단 (실DB 값 단언 · 같은 테�
       await service.from('zen_profiles').delete().eq('id', userId);
       await service.from('zen_organizations').delete().eq('id', orgId);
     }
+  });
+
+  it('TC-B428-11: 서버 권한의 upsert(충돌 시 갱신)가 통과한다 — 값 단언 (Aiden 비차단 권고)', async () => {
+    const service = getServiceClient();
+
+    // 충돌 시 갱신(upsert) 경로가 장치의 서버 권한 통과 단계에서 값을 저장함을 값으로 단언한다
+    const { error } = await service.from('zen_profiles').upsert({
+      id: subjectId,
+      email: `b428_subject_${RUN}@test.kr`,
+      full_name: 'B428 Subject Upsert',
+      role: 'INDIVIDUAL',
+      status: 'ACTIVE',
+      is_active: true,
+      grade_code: 'IRON',
+      org_id: null,
+    }, { onConflict: 'id' });
+    expect(error).toBeNull();
+
+    const after = await readProfile(subjectId);
+    expect(after.full_name).toBe('B428 Subject Upsert');
+    expect(after.role).toBe('INDIVIDUAL');
   });
 
   it('TC-B428-10: 신규 가입 트리거(handle_new_user)가 무회귀한다 — 프로필이 생성된다 (판정 기준 5)', async () => {

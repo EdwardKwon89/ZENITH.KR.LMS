@@ -33,7 +33,7 @@
 
 | 파일 | 내용 |
 |:--|:--|
-| `supabase/migrations/20261206180000_task_b428_profile_protected_columns.sql` | 보호 항목 차단 트리거(`zen_profiles_protect_columns`) + `anon` UPDATE 권한 회수 · 롤백 SQL 포함(장치 제거 + 권한 복원 1회) · 멱등 |
+| `supabase/migrations/20261206180000_task_b428_profile_protected_columns.sql` | 보호 항목 차단 트리거(`zen_profiles_protect_columns`) + `anon` **표·열 단위** UPDATE·INSERT 권한 회수(IMP-222) · 롤백 SQL 포함(장치 제거 + 권한 복원 1회) · 멱등 |
 | `src/app/actions/admin/member.ts` | `withdrawUser` — 사용자 스코프 → **서버 권한**(본인 행 `is_active` 1항목만) |
 | `tests/integration/helpers/db.ts` | `makeJwt`에 `userMetadata` 옵션(Aiden 조건 5 단언용, 기존 호출 무영향) |
 
@@ -69,13 +69,21 @@
 - [x] `npm run build` 성공 · `npm run test:regression` `Tests 2788 passed`(실패 0건) · `check:ds11`·`check:lrtm`·`check:evidence`·`check:doc-links` OK
 - [x] R-21(`branch`·`text`, 출력은 아래 [R-21 점검 결과]) → PR(base `TeamB_Dev`, `Refs #1700`) → `gh pr checks` 최종 head(결과는 PR 코멘트) → `status:review`
 
+### Aiden 비차단 권고(IMP-222) 반영 (2026-12-06)
+
+| 권고 | 반영 |
+|:--|:--|
+| 열 단위 권한 단언 | `has_any_column_privilege` 단언 추가(TC-B428-2) — 실제로 **표 수준 REVOKE만으로는 열 단위 INSERT 권한이 남아 있음**을 확인하고, 마이그레이션에 **표·열 단위 UPDATE·INSERT 회수** 추가(로컬 적용·단언 PASS) |
+| 서버 권한 upsert 값 단언 | **TC-B428-11** 추가 — 충돌 시 갱신(upsert)이 서버 권한 통과 단계에서 값을 저장함을 값으로 단언 |
+| `SET search_path`·`deactivateProfile` 정리 | **후속**으로 둔다(비차단) |
+
 ## [작업 결과] — 해소됨 / 미해소
 
 ### 해소됨
 
 | 판정 | 상태 |
 |:--|:--|
-| 1 (7개 역할 보호 항목 값 불변) | **해소** — 트리거(실행 주체+app_metadata 판별 · `IS DISTINCT FROM`) 적용. 실DB 값 단언 TC-B428-1: 적용 전 FAIL → **후 PASS** |
+| 1 (7개 역할 보호 항목 값 불변) | **해소** — 트리거(실행 주체+app_metadata 판별 · `IS DISTINCT FROM`) 적용. 실DB 값 단언 TC-B428-1 |
 | 2 (허용 항목 정상) | **해소** — 이름·주소 저장 정상(TC-B428-3, 실DB 값 단언) |
 | 3 (관리자 경로 무회귀) | **해소** — ADMIN·최고관리자는 타인 행 보호 항목 변경 **값 저장**(TC-B428-4) · MANAGER·SUB_ADMIN은 **전후 동일**(TC-B428-5, 비공개 기준값과 같은 반환+같은 저장값) |
 | 4 (탈퇴·승인 흐름 무회귀) | **해소** — 탈퇴는 서버 권한으로 본인 `is_active`만(TC-B428-8) · `approve_organization`(DEFINER) 값 저장(TC-B428-9) |

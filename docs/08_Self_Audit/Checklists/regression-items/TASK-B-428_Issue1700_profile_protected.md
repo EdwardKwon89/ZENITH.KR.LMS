@@ -22,6 +22,7 @@
 | TC-B428-8 | 신규 (무회귀) | 탈퇴 — 서버 권한으로 본인 `is_active`만 변경 | 동상 | CI |
 | TC-B428-9 | 신규 (무회귀) | `approve_organization`(DEFINER) 보호 항목 변경 → 값 저장 | 동상 | CI |
 | TC-B428-10 | 신규 (무회귀) | 가입 트리거 `handle_new_user` 프로필 생성 | 동상 | CI |
+| TC-B428-11 | 신규 | 서버 권한의 upsert(충돌 시 갱신) 통과 — 값 단언 · 열 단위 권한 회수 단언 포함 | 동상 | CI |
 | 갱신 | 기존 계약 | `updateMyProfile` 허용 항목 저장 · `getMyProfile` 조회 · affiliation | `tests/unit/member/profile.test.ts` · `tests/unit/logistics/affiliation.test.ts` | CI |
 
 **수정 전 검증 실측 완료, 상세 비공개**(R-21 §2) — 같은 테스트로 적용 전후 상태를 검증.

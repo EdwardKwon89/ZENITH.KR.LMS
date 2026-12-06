@@ -24,7 +24,7 @@
 -- 롤백 (장치 제거 + 익명 권한 복원, 1회로끝나는 멱등):
 --   DROP TRIGGER IF EXISTS zen_profiles_protect_columns_trg ON public.zen_profiles;
 --   DROP FUNCTION IF EXISTS public.zen_profiles_protect_columns();
---   GRANT UPDATE ON public.zen_profiles TO anon;
+--   GRANT UPDATE, INSERT ON public.zen_profiles TO anon;
 --
 -- 적용: 로컬은 사전 통보 후 supabase migration up (db reset 아님). 운영은 Edward 승인(R-14).
 -- ============================================================================
@@ -81,7 +81,21 @@ CREATE TRIGGER zen_profiles_protect_columns_trg
 
 -- 2. 익명(anon)의 컬럼 변경 권한 회수 (Aiden 조건 4 — 정책이 막고 있는 것의 위생 정리)
 --    anon은 어떤 앱 경로로도 이 테이블을쓰지 않으며, 본인 행 정책도 TO authenticated 한정이라 무회귀.
-REVOKE UPDATE ON public.zen_profiles FROM anon;
+REVOKE UPDATE, INSERT ON public.zen_profiles FROM anon;
+
+-- 열 단위 GRANT도 함께 회수한다 (표 수준 REVOKE만으로는 열 단위 부여가 남는다 — IMP-222).
+-- has_any_column_privilege 단언(TC-B428-2)으로 확인한다.
+DO $$
+DECLARE col text;
+BEGIN
+  FOR col IN
+    SELECT column_name FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = 'zen_profiles'
+  LOOP
+    EXECUTE format('REVOKE UPDATE (%I) ON public.zen_profiles FROM anon', col);
+    EXECUTE format('REVOKE INSERT (%I) ON public.zen_profiles FROM anon', col);
+  END LOOP;
+END $$;
 
 COMMENT ON FUNCTION public.zen_profiles_protect_columns() IS
   'TASK-B-428 (Issue #1700): 보호 항목 변경 차단 — 실행 주체+app_metadata 판별, IS DISTINCT FROM으로 실제 변경만 거부';
