@@ -51,7 +51,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
 | [#1698](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1698) | [Aiden → Team B] 운영자 headless 호출 래퍼 설계안 요청 — dispatch-agent.sh (213 가이드 기준) | b | p3 | open | 미배정 | 2026-12-06 |
-| [#1695](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1695) | [Team B] TASK-B-427: 계정 가입 시 주소 입력·내 정보에서 주소 수정 (설계 의견부터) | b | p2 | rework | 미배정 | 2026-12-06 |
+| [#1695](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1695) | [Team B] TASK-B-427: 계정 가입 시 주소 입력·내 정보에서 주소 수정 (설계 의견부터) | b | p2 | review | 미배정 | 2026-12-06 |
 | [#1693](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1693) | [Team B] TASK-B-426: 대리점 정산 조회 화주별 요약 표의 화주명 중복 표시 수정 | b | p3 | review | 미배정 | 2026-12-05 |
 | [#1692](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1692) | [Team B] TASK-B-425: UPS 원가 정보 접근 범위 정렬 (IS #1451 후속) | b | p1 | open | 미배정 | 2026-12-05 |
 | [#1689](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1689) | [Team B] EPIC: TASK-B-424 창고작업자용 안드로이드 모바일 앱 · 앱 지원 웹 기능 · Agency/화주 사용자 매뉴얼 | b | p2 | draft | 미배정 | 2026-12-05 |
