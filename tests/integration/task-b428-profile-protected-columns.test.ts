@@ -1,6 +1,6 @@
 // TASK-B-428 (Issue #1700, 설계 확정 v3 + Jaison 확정 4건) — 보호 항목 변경 차단 장치 실DB 값 단언.
 //   목표 상태: 「보호 항목은 일반 세션에서 값이 바뀌지 않는다」
-//   · 같은 테스트가 마이그레이션 전(수정 전 FAIL)·후(PASS)를 모두 검증한다
+//   · 같은 테스트가 마이그레이션 전후 상태를 모두 검증한다(상세는 비공개 — R-21 §2)
 //   · 관리자(ADMIN·ZENITH_SUPER_ADMIN) 한정 통과 · MANAGER·SUB_ADMIN은 전후 동일
 //   · anon 제외(조건 1) · user_metadata 조건(5) · RPC 무회귀 · 탈퇴·가입 트리거 무회귀
 // 자기완결 fixture: 실행마다 행을 만들고 만든 행은 정리한다(시드 미의존, 가상 값).
@@ -210,7 +210,7 @@ describe('TC-B428: 보호 항목 변경 차단 (실DB 값 단언 · 같은 테�
   });
 
   it('TC-B428-5: MANAGER·SUB_ADMIN의 상태·등급 변경 결과는 전후 동일하다 (판정 기준 3 — 기준값과 같은 반환+같은 저장값)', async () => {
-    // 비공개 기준선: 이 역할들은 액션이 ok를 반환하나 저장값은 변하지 않는다(전후 동일 단언의 기준)
+    // 전후 동일 단언 — 기준값 비공개. 이 테스트는 DB 계층 직접 호출 결과를 단언한다.
     const service = getServiceClient();
     for (const role of ['MANAGER', 'SUB_ADMIN']) {
       const jwt = makeJwt({
@@ -237,7 +237,7 @@ describe('TC-B428: 보호 항목 변경 차단 (실DB 값 단언 · 같은 테�
     void service;
   });
 
-  it('TC-B428-6: user_metadata에 관리자 역할을 넣어도 보호 항목이 바뀌지 않는다 (Aiden 조건 5 — 수정 전 FAIL 대상)', async () => {
+  it('TC-B428-6: user_metadata에 관리자 역할을 넣어도 보호 항목이 바뀌지 않는다 (Aiden 조건 5)', async () => {
     const identity = await identityOf('CARRIER');
     // app_metadata.role은 CARRIER(일반), user_metadata에만 관리자 역할을 넣은 구성
     const client = await loginAs(identity, { role: 'ADMIN', app_metadata: { role: 'ADMIN' } });

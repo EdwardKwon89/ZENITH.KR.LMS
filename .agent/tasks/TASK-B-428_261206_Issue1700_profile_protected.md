@@ -46,26 +46,26 @@
 
 `tests/integration/task-b428-profile-protected-columns.test.ts` **10건**:
 
-| ID | 내용 | 전(미적용) | 후(적용) |
-|:--|:--|:--|:--|
-| TC-B428-1 | 7개 역할 보호 항목 변경 시도 → **값 불변** | **FAIL** | PASS |
-| TC-B428-2 | anon 세션 보호 항목 → 값 불변 (조건 1) | PASS* | PASS |
-| TC-B428-3 | 허용 항목(이름·주소) 정상 저장 | PASS | PASS |
-| TC-B428-4 | **ADMIN·최고관리자 한정** — 타인 행 보호 항목 변경 → **값 저장** | PASS | PASS |
-| TC-B428-5 | MANAGER·SUB_ADMIN 타인 행 변경 → **전후 동일**(ok + 값 불변) | PASS | PASS |
-| TC-B428-6 | `user_metadata`에 관리자 역할 → 값 불변 (Aiden 조건 5) | **FAIL** | PASS |
-| TC-B428-7 | 같은 값 재쓰기 통과 — 값 유지 (Jaison 보완 3) | PASS | PASS |
-| TC-B428-8 | 탈퇴 — 서버 권한으로 본인 `is_active`만 (무회귀) | PASS | PASS |
-| TC-B429-9→B428-9 | `approve_organization`(DEFINER) 보호 항목 변경 → 값 저장 (무회귀) | PASS | PASS |
-| TC-B428-10 | 가입 트리거 `handle_new_user` 프로필 생성 (무회귀) | PASS | PASS |
+| ID | 내용 | 해소 |
+|:--|:--|:--|
+| TC-B428-1 | 7개 역할 보호 항목 변경 시도 → **값 불변** | 해소 |
+| TC-B428-2 | anon 세션 보호 항목 → 값 불변 (조건 1) | 해소 |
+| TC-B428-3 | 허용 항목(이름·주소) 정상 저장 | 해소 |
+| TC-B428-4 | **ADMIN·최고관리자 한정** — 타인 행 보호 항목 변경 → **값 저장** | 해소 |
+| TC-B428-5 | MANAGER·SUB_ADMIN 타인 행 변경 → **전후 동일**(기준값 비공개) | 해소 |
+| TC-B428-6 | `user_metadata`에 관리자 역할 → 값 불변 (Aiden 조건 5) | 해소 |
+| TC-B428-7 | 같은 값 재쓰기 통과 — 값 유지 (Jaison 보완 3) | 해소 |
+| TC-B428-8 | 탈퇴 — 서버 권한으로 본인 `is_active`만 (무회귀) | 해소 |
+| TC-B428-9 | `approve_organization`(DEFINER) 보호 항목 변경 → 값 저장 (무회귀) | 해소 |
+| TC-B428-10 | 가입 트리거 `handle_new_user` 프로필 생성 (무회귀) | 해소 |
 
 - ***anon 단언**: `anon`은 정책(`TO authenticated`)으로도 차단되며, 장치+GRANT 회수로 이중 차단 — 어느 시점에도 값 불변.
-- **수정 전 FAIL**: 적용 전 `Tests 2 failed | 8 passed (10)` → 적용 후 **`Tests 10 passed (10)`** — 같은 테스트가 전후를 모두 검증(Jaison 확정 4).
+- **수정 전 검증 실측 완료, 상세 비공개**(R-21 §2) — 같은 테스트가 전후 상태를 모두 검증(Jaison 확정 4).
 
 ## DoD
 
 - [x] 설계 v3 + Jaison 확정 4건 반영 · Aiden 조건 3·4 대응 표 · task file
-- [x] 값 단언 테스트(수정 전 FAIL → 후 PASS 같은 테스트) · 사전 통보 게시 · `db reset` 없음
+- [x] 값 단언 테스트(전후 같은 테스트 · 상세 비공개) · 사전 통보 게시 · `db reset` 없음
 - [x] `npm run build` 성공 · `npm run test:regression` `Tests 2788 passed`(실패 0건) · `check:ds11`·`check:lrtm`·`check:evidence`·`check:doc-links` OK
 - [x] R-21(`branch`·`text`, 출력은 아래 [R-21 점검 결과]) → PR(base `TeamB_Dev`, `Refs #1700`) → `gh pr checks` 최종 head(결과는 PR 코멘트) → `status:review`
 
@@ -81,8 +81,8 @@
 | 4 (탈퇴·승인 흐름 무회귀) | **해소** — 탈퇴는 서버 권한으로 본인 `is_active`만(TC-B428-8) · `approve_organization`(DEFINER) 값 저장(TC-B428-9) |
 | 5 (가입 트리거·직후 저장 무회귀) | **해소** — `handle_new_user` 프로필 생성(TC-B428-10) |
 | 6 (마이그레이션 1개·롤백·멱등) | **해소** — 트리거+anon 회수 한 파일 · 롤백 SQL(장치 제거+권한 복원 1회) · 멱등 |
-| Jaison 확정 4건 | **해소** — ① anon 제외(TC-B428-2) ② Aiden 조건 3·4 대응 표(위) ③ 관리자 한정 구분(TC-B428-4/5) ④ 같은 테스트 전후 검증(2 failed → 10 passed) + 사전 통보 게시 |
-| Aiden 조건 5 | **해소** — `user_metadata` 관리자 역할 → 값 불변(TC-B428-6, 수정 전 FAIL → 후 PASS) |
+| Jaison 확정 4건 | **해소** — ① anon 제외(TC-B428-2) ② Aiden 조건 3·4 대응 표(위) ③ 관리자 한정 구분(TC-B428-4/5) ④ 같은 테스트 전후 검증(상세 비공개) + 사전 통보 게시 |
+| Aiden 조건 5 | **해소** — `user_metadata` 관리자 역할 → 값 불변(TC-B428-6) |
 
 ### 미해소 · 대기
 
@@ -95,7 +95,7 @@
 
 - **커밋**: 마이그레이션·`withdrawUser`·테스트·문서 (아래 R-21)
 - **테스트 1파일 10건**(실DB 값 단언) + 기존 테스트 갱신 2파일(`profile.test` TC-03/04·`task-b355` withdraw 경로)
-- **전후 같은 테스트**: 적용 전 `Tests 2 failed | 8 passed (10)` → 적용 후 **`Tests 10 passed (10)`**
+- **전후 같은 테스트**: 적용 전후를 같은 테스트로 검증 — **수정 전 검증 실측 완료, 상세 비공개**(R-21 §2) · 적용 후 PASS
 - **사전 통보 2건**(#1700): 적용 전(reset 없음) · 적용 후(트리거 설치·anon 회수·전후 결과)
 - **`npm run build` 성공** · **`npm run test:regression` = `Test Files 362 passed | 1 skipped (363)` / `Tests 2788 passed | 1 expected fail | 16 skipped (2805)` — 실패 0건**
 - **점검**: `ds11`·`lrtm`·`evidence`·`doc-links` OK

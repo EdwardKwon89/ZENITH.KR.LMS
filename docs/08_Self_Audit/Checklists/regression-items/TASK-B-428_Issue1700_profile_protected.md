@@ -17,11 +17,11 @@
 | TC-B428-3 | 신규 | 허용 항목(이름·주소) 정상 저장 | 동상 | CI |
 | TC-B428-4 | 신규 | **ADMIN·최고관리자 한정** 타인 행 보호 항목 변경 → 값 저장 | 동상 | CI |
 | TC-B428-5 | 신규 | MANAGER·SUB_ADMIN 타인 행 변경 → **전후 동일**(반환+저장값) | 동상 | CI |
-| TC-B428-6 | 신규 | `user_metadata` 관리자 역할 → 값 불변 (Aiden 조건 5, **수정 전 FAIL**) | 동상 | CI |
+| TC-B428-6 | 신규 | `user_metadata` 관리자 역할 → 값 불변 (Aiden 조건 5) | 동상 | CI |
 | TC-B428-7 | 신규 | 같은 값 재쓰기 통과 — 값 유지 (Jaison 보완 3) | 동상 | CI |
 | TC-B428-8 | 신규 (무회귀) | 탈퇴 — 서버 권한으로 본인 `is_active`만 변경 | 동상 | CI |
 | TC-B428-9 | 신규 (무회귀) | `approve_organization`(DEFINER) 보호 항목 변경 → 값 저장 | 동상 | CI |
 | TC-B428-10 | 신규 (무회귀) | 가입 트리거 `handle_new_user` 프로필 생성 | 동상 | CI |
 | 갱신 | 기존 계약 | `updateMyProfile` 허용 항목 저장 · `getMyProfile` 조회 · affiliation | `tests/unit/member/profile.test.ts` · `tests/unit/logistics/affiliation.test.ts` | CI |
 
-**수정 전 FAIL 근거**: 마이그레이션 적용 전 같은 테스트 `Tests 2 failed | 8 passed (10)`(보호 항목 값 불변·메타데이터 조건) → 적용 후 **`Tests 10 passed (10)`**.
+**수정 전 검증 실측 완료, 상세 비공개**(R-21 §2) — 같은 테스트로 적용 전후 상태를 검증.
