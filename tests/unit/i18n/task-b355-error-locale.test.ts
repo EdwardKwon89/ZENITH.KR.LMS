@@ -24,7 +24,12 @@ vi.mock('@/lib/auth/guards', () => ({
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/utils/supabase/server', () => ({
-  createAdminClient: vi.fn().mockResolvedValue({}),
+  // TASK-B-428: withdrawUser가 서버 권한으로 전환 — 에러를 내는 admin 체인으로 모의한다
+  createAdminClient: vi.fn().mockResolvedValue({
+    from: vi.fn().mockReturnThis(),
+    update: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockResolvedValue({ error: { message: 'DB Error' } }),
+  }),
   createClient: vi.fn().mockResolvedValue({}),
 }));
 vi.mock('@/lib/repositories', () => ({
