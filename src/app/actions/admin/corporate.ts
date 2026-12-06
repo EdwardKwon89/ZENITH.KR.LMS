@@ -4,7 +4,7 @@ import { logger } from '@/lib/logger';
 import { withAction } from '@/lib/actions/wrapper';
 import { revalidatePath } from "next/cache";
 import { validateUserAction } from "@/lib/auth/guards";
-import { USER_ROLES } from "@/lib/auth/rbac";
+import { USER_ROLES, canEditCorporateAddress } from "@/lib/auth/rbac";
 import { normalizePhoneDigits } from "@/lib/validation/shxk-limits";
 
 /**
@@ -24,11 +24,12 @@ function canManageCorporateInfo(profile: { role: string } | null): boolean {
 
 /**
  * TASK-B-427 (Issue #1695): 「내 정보」에서 「법인 관리」 진입 링크를 줄 계정인지 조회한다.
- * (권한 기준은 현행 CORPORATE_MGMT_ROLES와 동일 — 법인 주소 수정 권한 확장은 확정 후 갱신)
+ * (안 A 확정 — Issue #1695): 법인 주소를 수정할 수 있는 역할만 링크를 받는다.
+ * 합류 구성원(MEMBER)·대리점 화주 계정(AGENCY_SHIPPER)은 제외되어「내 정보」의 읽기 전용 카드로 조회한다.
  */
 export async function canManageCorporate(): Promise<boolean> {
   const { profile } = await validateUserAction();
-  return canManageCorporateInfo(profile as { role: string } | null);
+  return canEditCorporateAddress(profile?.role);
 }
 
 /**
@@ -52,7 +53,13 @@ export async function getOrganizationInfo() {
     throw new Error("조직 정보를 불러오는 데 실패했습니다.");
   }
 
-  return data;
+  // TASK-B-427 (Issue #1695): 화면이 편집 범위를 알 수 있게 한다 —
+  //   canEditInfo = 현행 법인정보 관리 허용 역할(주소 외 포함) / canEditAddress = 안 A 주소 수정 역할
+  return {
+    ...data,
+    canEditInfo: canManageCorporateInfo(profile),
+    canEditAddress: canEditCorporateAddress(profile?.role),
+  };
 }
 
 /**
@@ -74,12 +81,28 @@ export const updateOrganizationInfo = withAction(async function (payload: {
 }) {
   const { profile, supabase } = await validateUserAction();
 
-  if (!canManageCorporateInfo(profile)) {
-    throw new Error("조직 정보를 수정할 권한이 없습니다.");
-  }
-
   if (!profile.org_id) {
     throw new Error("소속된 조직 정보가 없습니다.");
+  }
+
+  // TASK-B-427 (Issue #1695, 안 A): 주소 외 법인정보는 현행 허용 역할만,
+  // 자기 법인 주소는 안 A 판별 기준(신규 법인 등록 역할 6종 + 관리자)이 저장한다.
+  // 합류 구성원(MEMBER)·대리점 화주 계정(AGENCY_SHIPPER)은 여기서 거부된다(조회만).
+  const isInfoEditor = canManageCorporateInfo(profile);
+  const isAddressEditor = canEditCorporateAddress(profile?.role);
+  if (!isInfoEditor && !isAddressEditor) {
+    throw new Error("조직 정보를 수정할 권한이 없습니다.");
+  }
+  if (!isInfoEditor) {
+    const ADDRESS_FIELDS = [
+      'address', 'address_detail', 'city', 'state_province', 'zipcode',
+      'country_code', 'address_english', 'address_detail_english',
+    ];
+    const keys = Object.keys(payload).filter((k) => (payload as Record<string, unknown>)[k] !== undefined);
+    if (keys.length === 0 || keys.some((k) => !ADDRESS_FIELDS.includes(k))) {
+      // 안 A: 신규 유형은 주소 항목만 수정할 수 있다(주소 외 항목은 거부)
+      throw new Error("주소 항목만 수정할 수 있습니다.");
+    }
   }
 
   // payload 필드 → 실제 컬럼 매핑

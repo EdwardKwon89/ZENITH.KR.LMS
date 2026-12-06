@@ -62,7 +62,7 @@ export default function CorporatePage() {
     e.preventDefault();
     setIsSaving(true);
     const formData = new FormData(e.currentTarget);
-    const payload = {
+    const fullPayload = {
       representative: formData.get('representative') as string,
       bizNo: formData.get('bizNo') as string,
       country_code: formData.get('country_code') as string,
@@ -75,6 +75,17 @@ export default function CorporatePage() {
       address_detail_english: formData.get('address_detail_english') as string,
       contact: formData.get('contact') as string,
       email: formData.get('email') as string,
+    };
+    // 안 A: 주소 전용 편집 역할은 주소 필드만 보낸다 (주소 외는 서버에서도 거부된다)
+    const payload = canEditInfo ? fullPayload : {
+      country_code: fullPayload.country_code,
+      state_province: fullPayload.state_province,
+      city: fullPayload.city,
+      address: fullPayload.address,
+      address_detail: fullPayload.address_detail,
+      zipcode: fullPayload.zipcode,
+      address_english: fullPayload.address_english,
+      address_detail_english: fullPayload.address_detail_english,
     };
 
     try {
@@ -145,6 +156,11 @@ export default function CorporatePage() {
     }
   }
 
+  // TASK-B-427 (Issue #1695, 안 A): 주소 외 법인정보는 현행 허용 역할만 편집,
+  // 자기 법인 주소는 안 A 판별 기준 역할까지 편집(값이 없으면 현행 동작).
+  const canEditInfo = org?.canEditInfo ?? true;
+  const canEditAddress = org?.canEditAddress ?? true;
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -179,21 +195,23 @@ export default function CorporatePage() {
         >
           {t('tab_corporate_info')}
         </button>
-        <button
-          onClick={() => setActiveTab('dept')}
-          className={`px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
-            activeTab === 'dept' 
-              ? 'bg-white text-brand-600 shadow-md scale-[1.02]' 
-              : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
-          }`}
-        >
-          {t('tab_dept_mgmt')}
-        </button>
+        {canEditInfo && (
+          <button
+            onClick={() => setActiveTab('dept')}
+            className={`px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${
+              activeTab === 'dept' 
+                ? 'bg-white text-brand-600 shadow-md scale-[1.02]' 
+                : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
+            }`}
+          >
+            {t('tab_dept_mgmt')}
+          </button>
+        )}
       </div>
 
       {/* Content Area */}
       <div className="transition-all duration-500">
-        {activeTab === 'info' ? (
+        {activeTab === 'info' || !canEditInfo ? (
           <ZenCard className="p-10 bg-white border-slate-200 shadow-xl shadow-slate-200/50 rounded-3xl">
             <form onSubmit={handleUpdateOrg} className="space-y-8">
               <div className="flex items-center gap-4 mb-2">
@@ -216,6 +234,7 @@ export default function CorporatePage() {
                   <p className="text-[10px] text-slate-400 ml-1">{t('org_name_help')}</p>
                 </div>
                 
+                {canEditInfo && (<>
                 <div className="space-y-2.5">
                   <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">{t('label_representative')}</label>
                   <div className="relative group">
@@ -248,11 +267,13 @@ export default function CorporatePage() {
                     <ZenInput name="email" defaultValue={org?.contact_email || ''} className="pl-11 h-12 border-slate-200 rounded-xl focus:ring-brand-500/20" />
                   </div>
                 </div>
+                </>)}
 
                 <div className="md:col-span-2 space-y-2.5">
                   <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">{t('label_address')}</label>
                   <AddressInput
                     t={t}
+                    readOnly={!canEditAddress}
                     defaultValues={{
                       country_code: org?.country_code || 'KR',
                       state_province: org?.state_province || '',

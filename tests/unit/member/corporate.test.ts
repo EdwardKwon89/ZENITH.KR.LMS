@@ -193,12 +193,62 @@ describe('Corporate Actions — AGENCY/SHIPPER 확장 (TASK-B-267 / Issue #1028)
     }
   });
 
-  it('TC-267-05: 여전히 권한 없는 역할(CARRIER/INDIVIDUAL/USER 등)은 updateOrganizationInfo 거부', async () => {
-    for (const role of [USER_ROLES.CARRIER, USER_ROLES.INDIVIDUAL, USER_ROLES.USER, USER_ROLES.OPERATOR]) {
+  it('TC-267-05: 주소 외 권한이 없는 역할은 updateOrganizationInfo 거부 (TASK-B-427 안 A 갱신)', async () => {
+    // 안 A: 신규 법인 등록 역할(CARRIER)은 자기 법인 **주소만** 저장 가능 → 주소 외 항목은 거부
+    setup(USER_ROLES.CARRIER);
+    const carrierNonAddress = await updateOrganizationInfo({ representative: 'Nope' });
+    expect(carrierNonAddress.data).toBeNull();
+    expect(carrierNonAddress.error).toBe('주소 항목만 수정할 수 있습니다.');
+
+    // 그 외 비법인 역할은 여전히 권한 자체가 없다
+    for (const role of [USER_ROLES.INDIVIDUAL, USER_ROLES.USER, USER_ROLES.OPERATOR]) {
       setup(role);
       const result = await updateOrganizationInfo({ representative: 'Nope' });
       expect(result.data).toBeNull();
       expect(result.error).toBe('조직 정보를 수정할 권한이 없습니다.');
+    }
+  });
+
+  it('TC-B427-C-1: 안 A — 자기 법인 주소는 신규 법인 등록 역할 6종 모두 저장한다 (주소 전용 payload)', async () => {
+    for (const role of [
+      USER_ROLES.SHIPPER, USER_ROLES.CARRIER, USER_ROLES.AGENCY,
+      USER_ROLES.CORPORATE, USER_ROLES.CUSTOMS_BROKER, USER_ROLES.DELIVERY_AGENT,
+    ]) {
+      setup(role);
+      const result = await updateOrganizationInfo({
+        address: '1 Test-ro', city: 'Seoul', zipcode: '06236',
+        country_code: 'KR', address_english: '1 Test-ro', address_detail_english: '1F',
+        state_province: 'Seoul', address_detail: '101',
+      });
+      expect(result.error, role).toBeNull();
+      expect(mockSupabase.update, role).toHaveBeenCalledWith(
+        expect.objectContaining({ address: '1 Test-ro', city: 'Seoul' })
+      );
+    }
+  });
+
+  it('TC-B427-C-2: 합류 구성원(MEMBER)·대리점 화주 계정(AGENCY_SHIPPER)은 주소도 저장할 수 없다 (조회만)', async () => {
+    for (const role of [USER_ROLES.MEMBER, USER_ROLES.AGENCY_SHIPPER]) {
+      setup(role);
+      const result = await updateOrganizationInfo({ address: 'Hack-ro' });
+      expect(result.data, role).toBeNull();
+      expect(result.error, role).toBe('조직 정보를 수정할 권한이 없습니다.');
+    }
+  });
+
+  it('TC-B427-C-3: 「내 정보」 법인 관리 링크 조건 = 안 A 주소 수정 역할 (canManageCorporate)', async () => {
+    const { canManageCorporate } = await import('@/app/actions/corporate');
+    for (const role of [
+      USER_ROLES.SHIPPER, USER_ROLES.CARRIER, USER_ROLES.AGENCY,
+      USER_ROLES.CORPORATE, USER_ROLES.CUSTOMS_BROKER, USER_ROLES.DELIVERY_AGENT,
+      USER_ROLES.ADMIN,
+    ]) {
+      setup(role);
+      expect(await canManageCorporate(), role).toBe(true);
+    }
+    for (const role of [USER_ROLES.MEMBER, USER_ROLES.AGENCY_SHIPPER, USER_ROLES.INDIVIDUAL, USER_ROLES.USER]) {
+      setup(role);
+      expect(await canManageCorporate(), role).toBe(false);
     }
   });
 
