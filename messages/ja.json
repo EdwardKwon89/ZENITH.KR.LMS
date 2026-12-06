@@ -417,7 +417,9 @@
       "title": "簡易インボイス",
       "shipper": "荷送人",
       "consignee": "荷受人"
-    }
+    },
+    "form_english_only": "住所は英語のみ入力できます (English only)。",
+    "form_english_only_placeholder": "英語のみ入力 (例: 123 Test-ro, Suite 100)"
   },
   "Auth": {
     "login_title": "Zenithにサインイン",
@@ -727,6 +729,8 @@
     "form_country": "国",
     "form_zipcode": "郵便番号",
     "form_address": "住所",
+    "form_english_only": "住所は英語のみ入力できます (English only)。",
+    "form_english_only_placeholder": "英語のみ入力 (例: 123 Test-ro, Suite 100)",
     "form_address_detail": "詳細住所",
     "form_address_english": "住所（英語）",
     "form_address_detail_english": "詳細住所（英語）",

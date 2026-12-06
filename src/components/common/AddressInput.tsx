@@ -74,6 +74,8 @@ export function AddressInput({
   const [addressDetailEnglish, setAddressDetailEnglish] = useState(defaultValues.address_detail_english || '');
   const [showPostcode, setShowPostcode] = useState(false);
   const [detailError, setDetailError] = useState<string>('');
+  // TASK-B-429 (Issue #1702, 안 A): 해외 주소 칸의 영문만 허용 게이트 오류
+  const [streetError, setStreetError] = useState<string>('');
 
   // TASK-B-305: 영문 전용 검증 정규식 (화주/수하인 상세주소) — TASK-B-343 입력 차단 포함
   // (단일 출처: @/lib/validation/address — TASK-B-427에서 공용화)
@@ -123,11 +125,32 @@ export function AddressInput({
         <select
           value={countryCode}
           onChange={(e) => {
-            setCountryCode(e.target.value);
+            const nextCountry = e.target.value;
+            // TASK-B-429 (보완 2): 국가를 바꾸면 이전 국가에서 채워진 주소·영문 값이
+            // 저장되지 않도록 정리한다. form-action(가입·내 정보·법인) 한정 —
+            // 오더(rhf)의 국가 전환 동작은 바꾸지 않는다(판정 기준 4).
+            if (nextCountry !== countryCode && mode === 'form-action') {
+              setStreetAddress('');
+              setDetailAddress('');
+              setPostalCode('');
+              setRoadAddress('');
+              setAddressEnglish('');
+              setAddressDetailEnglish('');
+              setStreetError('');
+              setDetailError('');
+              if (setValue && prefix) {
+                setValue(`${prefix}_address`, '');
+                setValue(`${prefix}_address_detail`, '');
+                setValue(`${prefix}_zipcode`, '');
+                setValue(`${prefix}_address_english`, '');
+                setValue(`${prefix}_address_detail_english`, '');
+              }
+            }
+            setCountryCode(nextCountry);
             setSelectedState('');
             setSelectedCity('');
             if (setValue && prefix) {
-              setValue(`${prefix}_country_code`, e.target.value);
+              setValue(`${prefix}_country_code`, nextCountry);
               setValue(`${prefix}_state_province`, '');
               setValue(`${prefix}_city`, '');
             }
@@ -317,15 +340,29 @@ export function AddressInput({
               value={streetAddress}
               onChange={(e) => {
                 const value = sanitizeAddressComma(e.target.value);
+                // TASK-B-429 (Issue #1702, 안 A 확정): 해외는 주소 칸에 영문으로 직접 입력 —
+                // 영문만 허용하고 그 값을 영문 주소(address_english)로도 동일하게 반영한다.
+                // 주소를 건드리지 않으면 저장된 영문 주소(defaultValues.address_english)는 유지된다(보완 1).
+                if (value && !ENGLISH_ONLY_REGEX.test(value)) {
+                  setStreetError(t('form_english_only'));
+                  return;
+                }
+                setStreetError('');
                 setStreetAddress(value);
                 if (setValue && prefix) {
                   setValue(`${prefix}_address`, value);
                 }
+                if (mode === 'form-action') {
+                  setAddressEnglish(value);
+                }
               }}
               disabled={readOnly}
+              placeholder={t('form_english_only_placeholder')}
               className={`w-full h-10 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${readOnly ? 'bg-slate-50' : ''}`}
             />
-            {fieldErrors.address && <p className="text-xs text-red-500 mt-1">{fieldErrors.address}</p>}
+            {(fieldErrors.address || streetError) && (
+              <p className="text-xs text-red-500 mt-1">{streetError || fieldErrors.address}</p>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div>
@@ -344,8 +381,17 @@ export function AddressInput({
                   setDetailError('상세주소는 영문만 입력 가능합니다 (English only)');
                   return;
                 }
+                // TASK-B-429 (보완 3): 해외 상세주소도 영문만 허용하고 영문 상세주소로 동일 반영
+                // (오더의 englishDetailOnly 규칙은 그대로 — KR 분기에서만 적용되던 기존 게이트 유지)
+                if (countryCode !== 'KR' && value && !ENGLISH_ONLY_REGEX.test(value)) {
+                  setDetailError(t('form_english_only'));
+                  return;
+                }
                 setDetailError('');
                 setDetailAddress(value);
+                if (mode === 'form-action' && countryCode !== 'KR') {
+                  setAddressDetailEnglish(value);
+                }
                 if (setValue && prefix) {
                   setValue(`${prefix}_address_detail`, value);
                   // TASK-B-305: 영문 전용 입력 시 address_detail_english에도 동일 반영
@@ -355,7 +401,7 @@ export function AddressInput({
                 }
               }}
                 disabled={readOnly}
-                placeholder={englishDetailOnly ? 'English only (e.g., Apt 101, Suite 200)' : ''}
+                placeholder={(englishDetailOnly || countryCode !== 'KR') ? t('form_english_only_placeholder') : ''}
                 className={`w-full h-10 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${readOnly ? 'bg-slate-50' : ''}`}
               />
               {(fieldErrors.address_detail || detailError) && (

@@ -407,7 +407,9 @@
       "title": "简易发票",
       "shipper": "发货人",
       "consignee": "收货人"
-    }
+    },
+    "form_english_only": "地址仅支持英文输入 (English only)。",
+    "form_english_only_placeholder": "仅限英文 (例: 123 Test-ro, Suite 100)"
   },
   "Auth": {
     "login_title": "登录 Zenith",
@@ -739,6 +741,8 @@
     "form_country": "国家",
     "form_zipcode": "邮政编码",
     "form_address": "地址",
+    "form_english_only": "地址仅支持英文输入 (English only)。",
+    "form_english_only_placeholder": "仅限英文 (例: 123 Test-ro, Suite 100)",
     "form_address_detail": "详细地址",
     "form_address_english": "地址（英文）",
     "form_address_detail_english": "详细地址（英文）",
