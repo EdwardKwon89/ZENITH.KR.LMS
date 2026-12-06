@@ -4,12 +4,12 @@ import { useState, useEffect } from 'react';
 import { DaumPostcodeEmbed } from 'react-daum-postcode';
 import { Country, State, City } from 'country-state-city';
 import type { ICountry, IState, ICity } from 'country-state-city';
-
-// TASK-B-343: 주소 입력 시 쉼표 차단 - 공백 치환 후 연속 공백 정리
-function sanitizeAddressComma(value: string): string {
-  if (!value) return value;
-  return value.replace(/,/g, ' ').replace(/\s+/g, ' ');
-}
+// TASK-B-427 (Issue #1695): 주소 규칙 공용화 — 가입/내 정보 서버 검증과 같은 함수를 쓴다.
+// (TASK-B-343 쉼표 차단 · TASK-B-305 영문 전용 정규식의 단일 출처)
+import {
+  sanitizeAddressComma,
+  ADDRESS_ENGLISH_ONLY_REGEX as ENGLISH_ONLY_REGEX,
+} from '@/lib/validation/address';
 
 interface AddressInputProps {
   t: (key: string) => string;
@@ -75,9 +75,8 @@ export function AddressInput({
   const [showPostcode, setShowPostcode] = useState(false);
   const [detailError, setDetailError] = useState<string>('');
 
-  // TASK-B-305: 영문 전용 검증 정규식 (화주/수하인 상세주소)
-  // TASK-B-343: 입력 차단 범위 전체 - 쉼표는 허용하지 않음(즉시 제거)
-  const ENGLISH_ONLY_REGEX = /^[A-Za-z0-9\s.\-()&'"/#%+:]*$/;
+  // TASK-B-305: 영문 전용 검증 정규식 (화주/수하인 상세주소) — TASK-B-343 입력 차단 포함
+  // (단일 출처: @/lib/validation/address — TASK-B-427에서 공용화)
 
   useEffect(() => {
     setCountries(Country.getAllCountries());

@@ -15,8 +15,11 @@ describe('Profile Actions Unit Tests', () => {
   const mockProfile = { id: 'user-123', email: 'test@zenith.kr', full_name: 'Test User' };
   const mockSupabase = {
     from: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(),
     update: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockReturnThis(),
+    single: vi.fn().mockReturnThis(),
     auth: {
       signOut: vi.fn().mockResolvedValue({ error: null }),
     },
@@ -32,7 +35,10 @@ describe('Profile Actions Unit Tests', () => {
 
   it('TC-PROFILE-01: should get my profile successfully', async () => {
     const result = await getMyProfile();
-    expect(result).toEqual(mockProfile);
+    // TASK-B-427: 프로필 + 개인 주소(없으면 null) + 소속 조직 법인 주소(조직 없으면 null)가 함께 조회된다
+    expect(result).toMatchObject(mockProfile);
+    expect('address' in result).toBe(true);
+    expect(result.orgAddress).toBeNull();
   });
 
   it('TC-PROFILE-02: should update my profile successfully', async () => {

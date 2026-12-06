@@ -66,9 +66,19 @@ describe('ZENITH Logistics: User Affiliation & Order Settings Logic', () => {
       org_id: null
     };
 
+    // TASK-B-427 (Issue #1695): 개인은 자기 프로필 주소를 함께 조회한다
+    const mockSupabase = {
+      from: vi.fn().mockReturnThis(),
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: { city: 'Seoul', address: '1 Test-ro', address_english: '1 Test-ro' },
+        error: null,
+      }),
+    };
     (guards.validateUserAction as any).mockResolvedValue({
       profile: mockProfile,
-      supabase: {}
+      supabase: mockSupabase
     });
 
     // When: Calling the affiliation action
@@ -79,6 +89,10 @@ describe('ZENITH Logistics: User Affiliation & Order Settings Logic', () => {
     expect(result.orgId).toBeNull();
     expect(result.dummyIndividualId).toBe(SYSTEM_INDIVIDUAL_SHIPPER_ID);
     expect(result.orgName).toBeNull();
+    // 판정 4: 개인 주소가 함께 반환된다
+    expect(mockSupabase.from).toHaveBeenCalledWith('zen_profiles');
+    expect((result as any).personalAddress?.city).toBe('Seoul');
+    expect((result as any).personalAddress?.address_english).toBe('1 Test-ro');
   });
 
   it('TC-A.3: 시스템 개인 화주 ID(Dummy)는 프로젝트 표준 규격과 일치해야 함', () => {
