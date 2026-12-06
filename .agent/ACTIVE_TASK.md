@@ -50,8 +50,8 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 <!-- GH_ISSUES_SYNC:START -->
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
-| [#1702](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1702) | [Team B] TASK-B-429: 해외 국가 선택 시 가입·내 정보·법인 주소 영문 입력 경로 완성 (TASK-B-427 후속, 설계 의견부터) | b | p1 | open | 미배정 | 2026-12-06 |
-| [#1700](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1700) | [Team B] TASK-B-428: 계정 프로필 보호 항목의 변경 경로 정렬 (목표 상태, 시연 전, 설계 의견부터) | b | p1 | draft | 미배정 | 2026-12-06 |
+| [#1702](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1702) | [Team B] TASK-B-429: 해외 국가 선택 시 가입·내 정보·법인 주소 영문 입력 경로 완성 (TASK-B-427 후속, 설계 의견부터) | b | p1 | open | jungjs | 2026-12-06 |
+| [#1700](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1700) | [Team B] TASK-B-428: 계정 프로필 보호 항목의 변경 경로 정렬 (목표 상태, 시연 전, 설계 의견부터) | b | p1 | draft | jungjs | 2026-12-06 |
 | [#1698](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1698) | [Aiden → Team B] 운영자 headless 호출 래퍼 설계안 요청 — dispatch-agent.sh (213 가이드 기준) | b | p3 | open | 미배정 | 2026-12-06 |
 | [#1695](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1695) | [Team B] TASK-B-427: 계정 가입 시 주소 입력·내 정보에서 주소 수정 (설계 의견부터) | b | p2 | review | 미배정 | 2026-12-06 |
 | [#1693](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1693) | [Team B] TASK-B-426: 대리점 정산 조회 화주별 요약 표의 화주명 중복 표시 수정 | b | p3 | review | 미배정 | 2026-12-05 |
@@ -78,7 +78,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 | [#1640](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1640) | [IMP 제안] 비관리자 스냅샷 조회 경로의 원본 테이블 의존 후속 정리 (PR-E 비차단 권고) | - | - | - | 미배정 | 2026-12-02 |
 | [#1633](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1633) | [Team B] TASK-B-412: 유류할증 계산 기준 변경(표시+계산)·대리점 직접 오더 대리점 청구액 저장 (12/3 시연 긴급) | b | p1 | in-progress | jungjs | 2026-12-04 |
 | [#1629](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1629) | TASK-B-411: 로컬 시드 할인율 조정 (대리점 50% · Global Shipper 25% · Shipper B 20%) | b | p1 | review | jungjs | 2026-12-04 |
-| [#1622](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1622) | [Team B] TASK-B-409: 이번 기능 추가·수정 사용자 매뉴얼 — 청구서관리·UPS 오더·권한·계정 (역할별 3부+공통, 화면 캡처 포함) | b | p2 | - | jungjs | 2026-12-05 |
+| [#1622](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1622) | [Team B] TASK-B-409: 이번 기능 추가·수정 사용자 매뉴얼 — 청구서관리·UPS 오더·권한·계정 (역할별 3부+공통, 화면 캡처 포함) | b | p2 | - | jungjs | 2026-12-06 |
 | [#1573](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1573) | [Team B] TASK-B-401: UPS 오더 수정 모드 화주명 자동 모드 오인·'내 정보 사용' 전환 시 화주 정보 소실 방지 (IMP-220, B-399 PR2 배포 전 처리) | b | p2 | review | 미배정 | 2026-12-04 |
 | [#1566](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1566) | [Team B] TASK-B-399: UPS 오더 발송인 입력 방식별 shipper_company 처리 — 내 정보 사용=화주명·수기입력=필수 입력 컨트롤 (#1552 변경) | b | p1 | review | jungjs | 2026-11-30 |
 | [#1562](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1562) | [Team B] TASK-B-398: SHXK createorder 사전검증 보강·거절 문구 사용자 매핑 (IS #1560 채택, #1552 후속) | b | p2 | open | 미배정 | 2026-11-27 |
