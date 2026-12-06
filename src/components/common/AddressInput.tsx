@@ -4,12 +4,12 @@ import { useState, useEffect } from 'react';
 import { DaumPostcodeEmbed } from 'react-daum-postcode';
 import { Country, State, City } from 'country-state-city';
 import type { ICountry, IState, ICity } from 'country-state-city';
-
-// TASK-B-343: 주소 입력 시 쉼표 차단 - 공백 치환 후 연속 공백 정리
-function sanitizeAddressComma(value: string): string {
-  if (!value) return value;
-  return value.replace(/,/g, ' ').replace(/\s+/g, ' ');
-}
+// TASK-B-427 (Issue #1695): 주소 규칙 공용화 — 가입/내 정보 서버 검증과 같은 함수를 쓴다.
+// (TASK-B-343 쉼표 차단 · TASK-B-305 영문 전용 정규식의 단일 출처)
+import {
+  sanitizeAddressComma,
+  ADDRESS_ENGLISH_ONLY_REGEX as ENGLISH_ONLY_REGEX,
+} from '@/lib/validation/address';
 
 interface AddressInputProps {
   t: (key: string) => string;
@@ -74,10 +74,11 @@ export function AddressInput({
   const [addressDetailEnglish, setAddressDetailEnglish] = useState(defaultValues.address_detail_english || '');
   const [showPostcode, setShowPostcode] = useState(false);
   const [detailError, setDetailError] = useState<string>('');
+  // TASK-B-429 (Issue #1702, 안 A): 해외 주소 칸의 영문만 허용 게이트 오류
+  const [streetError, setStreetError] = useState<string>('');
 
-  // TASK-B-305: 영문 전용 검증 정규식 (화주/수하인 상세주소)
-  // TASK-B-343: 입력 차단 범위 전체 - 쉼표는 허용하지 않음(즉시 제거)
-  const ENGLISH_ONLY_REGEX = /^[A-Za-z0-9\s.\-()&'"/#%+:]*$/;
+  // TASK-B-305: 영문 전용 검증 정규식 (화주/수하인 상세주소) — TASK-B-343 입력 차단 포함
+  // (단일 출처: @/lib/validation/address — TASK-B-427에서 공용화)
 
   useEffect(() => {
     setCountries(Country.getAllCountries());
@@ -124,11 +125,32 @@ export function AddressInput({
         <select
           value={countryCode}
           onChange={(e) => {
-            setCountryCode(e.target.value);
+            const nextCountry = e.target.value;
+            // TASK-B-429 (보완 2): 국가를 바꾸면 이전 국가에서 채워진 주소·영문 값이
+            // 저장되지 않도록 정리한다. form-action(가입·내 정보·법인) 한정 —
+            // 오더(rhf)의 국가 전환 동작은 바꾸지 않는다(판정 기준 4).
+            if (nextCountry !== countryCode && mode === 'form-action') {
+              setStreetAddress('');
+              setDetailAddress('');
+              setPostalCode('');
+              setRoadAddress('');
+              setAddressEnglish('');
+              setAddressDetailEnglish('');
+              setStreetError('');
+              setDetailError('');
+              if (setValue && prefix) {
+                setValue(`${prefix}_address`, '');
+                setValue(`${prefix}_address_detail`, '');
+                setValue(`${prefix}_zipcode`, '');
+                setValue(`${prefix}_address_english`, '');
+                setValue(`${prefix}_address_detail_english`, '');
+              }
+            }
+            setCountryCode(nextCountry);
             setSelectedState('');
             setSelectedCity('');
             if (setValue && prefix) {
-              setValue(`${prefix}_country_code`, e.target.value);
+              setValue(`${prefix}_country_code`, nextCountry);
               setValue(`${prefix}_state_province`, '');
               setValue(`${prefix}_city`, '');
             }
@@ -318,15 +340,31 @@ export function AddressInput({
               value={streetAddress}
               onChange={(e) => {
                 const value = sanitizeAddressComma(e.target.value);
+                // TASK-B-429 (Issue #1702, 안 A 확정): 해외는 주소 칸에 영문으로 직접 입력 —
+                // 영문만 허용하고 그 값을 영문 주소(address_english)로도 동일하게 반영한다.
+                // 주소를 건드리지 않으면 저장된 영문 주소(defaultValues.address_english)는 유지된다(보완 1).
+                // 영문 게이트는 form-action(가입·내 정보·법인 관리) 한정 — 오더(rhf)는
+                // 이번 변경 전과 같은 입력을 허용한다(판정 기준 4, TASK-B-305 유지).
+                if (mode === 'form-action' && value && !ENGLISH_ONLY_REGEX.test(value)) {
+                  setStreetError(t('form_english_only'));
+                  return;
+                }
+                setStreetError('');
                 setStreetAddress(value);
                 if (setValue && prefix) {
                   setValue(`${prefix}_address`, value);
                 }
+                if (mode === 'form-action') {
+                  setAddressEnglish(value);
+                }
               }}
               disabled={readOnly}
+              placeholder={t('form_english_only_placeholder')}
               className={`w-full h-10 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${readOnly ? 'bg-slate-50' : ''}`}
             />
-            {fieldErrors.address && <p className="text-xs text-red-500 mt-1">{fieldErrors.address}</p>}
+            {(fieldErrors.address || streetError) && (
+              <p className="text-xs text-red-500 mt-1">{streetError || fieldErrors.address}</p>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-4 mb-4">
             <div>
@@ -345,8 +383,17 @@ export function AddressInput({
                   setDetailError('상세주소는 영문만 입력 가능합니다 (English only)');
                   return;
                 }
+                // TASK-B-429 (보완 3): 해외 상세주소도 영문만 허용하고 영문 상세주소로 동일 반영 —
+                // form-action 한정(오더 rhf는 englishDetailOnly 기존 규칙만 적용, 판정 기준 4).
+                if (mode === 'form-action' && countryCode !== 'KR' && value && !ENGLISH_ONLY_REGEX.test(value)) {
+                  setDetailError(t('form_english_only'));
+                  return;
+                }
                 setDetailError('');
                 setDetailAddress(value);
+                if (mode === 'form-action' && countryCode !== 'KR') {
+                  setAddressDetailEnglish(value);
+                }
                 if (setValue && prefix) {
                   setValue(`${prefix}_address_detail`, value);
                   // TASK-B-305: 영문 전용 입력 시 address_detail_english에도 동일 반영
@@ -356,7 +403,7 @@ export function AddressInput({
                 }
               }}
                 disabled={readOnly}
-                placeholder={englishDetailOnly ? 'English only (e.g., Apt 101, Suite 200)' : ''}
+                placeholder={(englishDetailOnly || (mode === 'form-action' && countryCode !== 'KR')) ? t('form_english_only_placeholder') : ''}
                 className={`w-full h-10 px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 ${readOnly ? 'bg-slate-50' : ''}`}
               />
               {(fieldErrors.address_detail || detailError) && (

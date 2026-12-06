@@ -9,6 +9,8 @@ import { syncAuthMetadata } from '@/lib/auth/sync';
 import { sendInAppNotification } from "../notifications";
 import { USER_ROLES } from '@/lib/auth/rbac';
 import { AdminRepository } from '@/lib/repositories';
+// TASK-B-427 (Issue #1695): 개인 주소 조회·수정의 공용 규칙
+import { validateSignupAddress, toAddressUpdatePayload, type SignupAddressInput } from '@/lib/validation/address';
 
 export interface GradeMasterItem {
   grade_code: string;
@@ -43,15 +45,38 @@ export async function getGradeMaster(): Promise<GradeMasterItem[]> {
 
 /**
  * 1.1. 내 프로필 정보 조회
+ * TASK-B-427 (Issue #1695): 개인 주소(본인 zen_profiles)와 소속 조직의 법인 주소(읽기 전용)를 함께 반환한다.
  */
+const PROFILE_ADDRESS_COLUMNS =
+  'country_code, state_province, city, address, address_detail, zipcode, address_english, address_detail_english';
+
 export async function getMyProfile() {
-  const { profile } = await validateUserAction();
+  const { user, profile, supabase } = await validateUserAction();
 
   if (!profile) {
     throw new Error(await trError('profile_not_found'));
   }
 
-  return profile;
+  const [addressResult, orgAddressResult] = await Promise.all([
+    supabase.from('zen_profiles').select(PROFILE_ADDRESS_COLUMNS).eq('id', user.id).maybeSingle(),
+    profile.org_id
+      ? supabase.from('zen_organizations').select(PROFILE_ADDRESS_COLUMNS).eq('id', profile.org_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+
+  if (addressResult.error) {
+    logger.error('[MEMBER_ACTION] getMyProfile address lookup failed:', addressResult.error);
+  }
+  // (Jaison PR#1699 rework 필수 3) 소속 조직 법인 주소 조회 실패도 로그를 남긴다.
+  if (orgAddressResult.error) {
+    logger.error('[MEMBER_ACTION] getMyProfile org address lookup failed:', orgAddressResult.error);
+  }
+
+  return {
+    ...profile,
+    address: addressResult.data ?? null,
+    orgAddress: orgAddressResult.data ?? null,
+  };
 }
 
 /**
@@ -59,13 +84,34 @@ export async function getMyProfile() {
  */
 export async function updateMyProfile(payload: {
   fullName: string;
+  /** TASK-B-427: 개인 주소(없으면 주소는 수정하지 않음) */
+  address?: SignupAddressInput | null;
 }) {
   const { user, supabase } = await validateUserAction();
   const adminRepo = new AdminRepository(supabase);
 
   try {
+    // TASK-B-427: 주소는 공용 규칙으로 검증한 뒤 본인 행(id = user.id)만 수정한다(판정 3).
+    if (payload.address) {
+      const addressCheck = validateSignupAddress(payload.address);
+      if (!addressCheck.valid) {
+        return { error: await trError('signup_address_invalid') };
+      }
+    }
+
     const { error: zenError } = await adminRepo.updateProfileFullName(user.id, payload.fullName);
     if (zenError) throw zenError;
+
+    if (payload.address) {
+      const { error: addressError } = await supabase
+        .from('zen_profiles')
+        .update(toAddressUpdatePayload(payload.address))
+        .eq('id', user.id);
+      if (addressError) {
+        logger.error('[MEMBER_ACTION] updateMyProfile address save failed:', addressError);
+        return { error: await trError('generic', { code: 'PROFILE_SAVE' }) };
+      }
+    }
 
     revalidatePath("/mypage/profile");
     return { success: true };

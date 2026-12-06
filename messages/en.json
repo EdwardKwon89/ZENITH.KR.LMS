@@ -289,6 +289,7 @@
     "auth_rate_limited": "Too many requests. Please try again shortly.",
     "auth_unexpected": "An error occurred during sign-in. Please try again shortly.",
     "auth_signup_failed": "Sign-up failed. Please check the information you entered.",
+    "signup_address_invalid": "Please check your address. (Country, city, street, postal code and English address are required.)",
     "auth_signup_profile_failed": "Failed to create the profile. Please try again shortly.",
     "inventory_not_found": "Inventory item not found.",
     "inventory_below_zero": "Inventory quantity cannot be negative.",
@@ -521,6 +522,8 @@
     "form_country": "Country",
     "form_zipcode": "Postal Code",
     "form_address": "Address",
+    "form_english_only": "Address must be in English only.",
+    "form_english_only_placeholder": "English only (e.g., 123 Test-ro, Suite 100)",
     "form_address_detail": "Address Detail",
     "form_address_english": "Address (English)",
     "form_address_detail_english": "Address Detail (English)",
@@ -834,6 +837,10 @@
     }
   },
   "Dashboard": {
+    "my_address_title": "My Address (Personal)",
+    "corp_address_title": "Company Address",
+    "corp_address_edit_note": "The company address can be edited in Company Management.",
+    "address_missing_notice": "No saved address yet. Please enter it below.",
     "corporate_mgmt": "Corporate Management",
     "corporate_mgmt_desc": "Manage corporate information and departments integratedly.",
     "tab_corporate_info": "Corporate Info",
@@ -867,6 +874,8 @@
     "form_country": "Country",
     "form_zipcode": "Postal Code",
     "form_address": "Address",
+    "form_english_only": "Address must be in English only.",
+    "form_english_only_placeholder": "English only (e.g., 123 Test-ro, Suite 100)",
     "form_address_detail": "Address Detail",
     "form_address_english": "Address (English)",
     "form_address_detail_english": "Address Detail (English)",
@@ -1124,7 +1133,8 @@
     "consent": {
       "privacy_required": "[Required] Consent to Collection and Use of Personal Information",
       "terms_required": "[Required] Consent to Terms of Service",
-      "privacy_label": "I consent to the collection and use of my personal information (name, email, phone number, business registration number).",
+      "privacy_label": "I consent to the collection and use of my personal information (name, email, phone number, business registration number, address).",
+      "address_save_failed_notice": "Please enter your address in My Info.",
       "terms_label": "I consent to the terms of service.",
       "error_required": "You must consent to both privacy policy and terms of service."
     }
@@ -1168,6 +1178,8 @@
     "new_title": "Register Shipper",
     "new_description": "Register a new shipper",
     "form_address": "Address",
+    "form_english_only": "Address must be in English only.",
+    "form_english_only_placeholder": "English only (e.g., 123 Test-ro, Suite 100)",
     "form_address_detail": "Address Detail",
     "form_address_search": "Search Address",
     "form_biz_no": "Business Registration No.",

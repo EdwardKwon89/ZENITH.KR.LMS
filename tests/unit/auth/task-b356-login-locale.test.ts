@@ -58,6 +58,15 @@ function signupForm(): FormData {
   fd.set('email', 'user@example.com');
   fd.set('password', 'password123');
   fd.set('full_name', 'Test User');
+  // TASK-B-427 (Issue #1695): 개인 가입은 주소 필수 — 인증 오류 경로 테스트는 주소를 통과시켜 signUp까지간다
+  fd.set('country_code', 'KR');
+  fd.set('state_province', '서울특별시');
+  fd.set('city', '강남구');
+  fd.set('address', '테헤란로 1');
+  fd.set('address_detail', '3층');
+  fd.set('zipcode', '06236');
+  fd.set('address_english', '1 Teheran-ro');
+  fd.set('address_detail_english', '3F');
   return fd;
 }
 

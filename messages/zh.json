@@ -293,6 +293,7 @@
     "auth_rate_limited": "请求过于频繁，请稍后重试。",
     "auth_unexpected": "登录时发生错误，请稍后重试。",
     "auth_signup_failed": "注册失败，请检查输入信息。",
+    "signup_address_invalid": "请重新检查地址。（国家、城市、街道、邮政编码和英文地址为必填项。）",
     "auth_signup_profile_failed": "创建用户资料失败，请稍后重试。",
     "inventory_not_found": "找不到库存项目。",
     "inventory_below_zero": "库存数量不能小于 0。",
@@ -396,6 +397,8 @@
     "shipper_statements_nav": "账单（月度）"
   },
   "Orders": {
+    "form_english_only": "地址仅支持英文输入 (English only)。",
+    "form_english_only_placeholder": "仅限英文 (例: 123 Test-ro, Suite 100)",
     "shipper_company": "发件人公司名称",
     "shipper_company_required": "发件人公司名称为必填项。",
     "shipper_auto_restore_none": "没有可恢复的个人信息，将保留当前输入。",
@@ -609,7 +612,8 @@
     "consent": {
       "privacy_required": "[必填] 同意收集和使用个人信息",
       "terms_required": "[必填] 同意服务条款",
-      "privacy_label": "我同意收集和使用我的个人信息（姓名、电子邮件、电话号码、营业执照号码）。",
+      "privacy_label": "我同意收集和使用我的个人信息（姓名、电子邮件、电话号码、营业执照号码、地址）。",
+      "address_save_failed_notice": "请在「我的信息」中填写地址。",
       "terms_label": "我同意服务条款。",
       "error_required": "您必须同意隐私政策和服务条款。"
     }
@@ -653,6 +657,8 @@
     "new_title": "注册货主",
     "new_description": "注册新货主",
     "form_address": "地址",
+    "form_english_only": "地址仅支持英文输入 (English only)。",
+    "form_english_only_placeholder": "仅限英文 (例: 123 Test-ro, Suite 100)",
     "form_address_detail": "详细地址",
     "form_address_search": "搜索地址",
     "form_biz_no": "营业执照号",
@@ -730,9 +736,15 @@
     "agency_revenue_col": "代理商支付额"
   },
   "Dashboard": {
+    "my_address_title": "我的地址（个人）",
+    "corp_address_title": "公司地址",
+    "corp_address_edit_note": "公司地址可在「公司管理」中修改。",
+    "address_missing_notice": "尚未保存地址，请在下方填写。",
     "form_country": "国家",
     "form_zipcode": "邮政编码",
     "form_address": "地址",
+    "form_english_only": "地址仅支持英文输入 (English only)。",
+    "form_english_only_placeholder": "仅限英文 (例: 123 Test-ro, Suite 100)",
     "form_address_detail": "详细地址",
     "form_address_english": "地址（英文）",
     "form_address_detail_english": "详细地址（英文）",

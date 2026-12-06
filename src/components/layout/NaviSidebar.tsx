@@ -31,7 +31,7 @@ import {
 import { Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import { checkPermission, USER_ROLES } from "@/lib/auth/rbac";
+import { checkPermission, USER_ROLES, canEditCorporateAddress } from "@/lib/auth/rbac";
 
 interface NavItem {
   title: string;
@@ -192,8 +192,9 @@ export default function NaviSidebar({
         { title: t("my_grade"), href: "/mypage/grade" },
         { title: t("my_customs"), href: "/mypage/customs" },
         { title: t("address_book"), href: "/address-book" },
-        ...(profile?.role === USER_ROLES.CORPORATE || profile?.role === USER_ROLES.ADMIN
-          || profile?.role === USER_ROLES.AGENCY || profile?.role === USER_ROLES.SHIPPER
+        // TASK-B-427 (Issue #1695, 안 A): 자기 법인 주소를 수정할 수 있는 역할(현행 4종 + 신규 유형 3종)에게
+        // 「법인 관리」 진입을 연다 — 합류 구성원·대리점 화주 계정은 기존대로 노출하지 않는다.
+        ...(canEditCorporateAddress(profile?.role)
           ? [{ title: t("corporate_mgmt"), href: "/mypage/corporate" }]
           : []),
       ]
