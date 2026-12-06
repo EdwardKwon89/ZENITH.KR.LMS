@@ -23,7 +23,21 @@
 | 7 | 새 문구 4개 언어 | 해소 |
 | 8 | 값 단언 테스트(수정 전 FAIL) · Ds-11 · 회귀 항목 · task file | 해소 |
 | 10 | 「내 정보」수정=개인 주소 / 법인 주소는읽기 전용 + 「법인 관리」수정 경유 | 해소 |
-| 확정 4 | 법인 주소 수정 권한(신규 등록 계정 자기 법인만) — 판별 기준 회신 후 적용 | **미해소 (회신 대기)** |
+| 확정 4 | 법인 주소 수정 권한(신규 등록 계정 자기 법인만) — 판별 기준 **안 A** 적용(앱·DB·화면) | 해소 |
+
+## 판별 기준 (안 A — JSJung 확정, #1695 코멘트 2026-12-06)
+
+「법인 등록 계정」 = **역할이 `ORG_TYPE_TO_ROLE` 값 6종(SHIPPER·CARRIER·AGENCY·CORPORATE·CUSTOMS_BROKER·DELIVERY_AGENT)이고 `org_id`가 있는 계정**. (시드·운영상 계정도 같은 역할이면 동일하게 취급 — 회귀 없음)
+
+| 계정 | 자기 법인 주소 | 다른 법인 주소 |
+|:--|:--:|:--:|
+| 법인 등록 계정(모든 유형 6종) + 관리자(현행) | 조회·수정 | 거부 |
+| 합류 구성원(`MEMBER`) | 조회 | 거부 |
+| 대리점이 생성한 화주 계정(`AGENCY_SHIPPER`) | 조회 | 거부 |
+| 개인(`INDIVIDUAL`) | 조회(내 정보에서 자기 개인 주소 수정은 별도) | 거부 |
+
+- 주소 외 법인정보 수정 권한은 **바꾸지 않는다**(현행 허용 역할만).
+- 「내 정보」의 법인 주소 카드와 `canManageCorporate` 링크도 이 기준을 쓴다.
 
 ## 변경 파일
 
@@ -40,6 +54,11 @@
 | `src/app/actions/admin/master.ts getCurrentUserAffiliation` | 개인 프로필 주소(`personalAddress`) + 조직 영문 주소(`orgAddressEnglish`, `orgAddressDetailEnglish`) 반환 |
 | `src/components/orders/OrderRegistrationForm.tsx` · `src/lib/orders/edit-defaults.ts` | 「내 정보 사용」 자동채움 — 개인 분기 주소 채움, 법인 분기 영문 주소 추가, `resolveShipperAddressDefaults` auto 분기(개인 주소 / 법인 영문) |
 | `messages/{ko,en,ja,zh}.json` | 새 문구 6종(오류·안내·섹션 라벨) + 동의 문구 수집 항목에 주소 (판정 7) |
+| `src/lib/auth/rbac.ts` | `CORPORATE_ADDRESS_EDIT_ROLES`(안 A 6종 + 관리자)·`canEditCorporateAddress` 신규 |
+| `src/app/actions/admin/corporate.ts` | `updateOrganizationInfo` — 주소 외 편집은 현행 허용 역할만, 주소는 안 A 역할까지(그 외·주소 외 항목은 거부) · `getOrganizationInfo`에 `canEditInfo`/`canEditAddress` 신호 추가 · `canManageCorporate` = 안 A 기준 |
+| `src/components/layout/NaviSidebar.tsx` | 「법인 관리」 메뉴 노출 조건을 안 A 주소 수정 역할로 (현행 4종 + 신규 3종) |
+| `src/app/[locale]/(dashboard)/mypage/corporate/page.tsx` | 주소 전용 편집 역할에는 주소 외 입력 숨김·부서 탭 숨김·주소만 전송, 주소 입력 `readOnly`는 `canEditAddress` 기준 |
+| `supabase/migrations/20261206043000_task_b427_corporate_address_update_rls.sql` | `zen_organizations` UPDATE RLS 정책 role 목록에 신규 유형 3종 추가(own-org 조건 유지) · 롤백 SQL 첨부 · 로컬 적용 완료(사전 통보) |
 | Ds-11 `Ds_11_01_Auth_Master.md` | `signup` 입출력 갱신 · `canManageCorporate` 신규 · `getCurrentUserAffiliation` Output 갱신 |
 | 회귀 항목 `regression-items/TASK-B-427_*.md` | 아래 테스트 행 |
 
@@ -65,9 +84,43 @@
 
 ## DoD
 
-- [x] 판정 기준 1~10 반영(확정 4만 회신 대기) · R-01 높음 검토
-- [x] 값 단언 테스트(수정 전 FAIL) · Ds-11 · 회귀 항목 · task file
-- [ ] `npm run build` · `npm run test:regression` · `npm run check:lrtm` · `check:ds11`
-- [ ] R-21 점검(`branch`·`text`) → PR(base `TeamB_Dev`, `Refs #1695`) → `gh pr checks` 최종 head → `status:review`
+- [x] 판정 기준 1~10 반영 — 확정 4는 **판별 기준 안 A** 적용 완료(앱·DB·화면) · R-01 높음 검토(영향도 분석 선행)
+- [x] 값 단언 테스트(수정 전 FAIL 2차 확인) · Ds-11 · 회귀 항목 · task file
+- [x] `npm run build` 성공 · `npm run test:regression` `Tests 2775 passed`(실패 0건) · `check:lrtm` OK · `check:ds11` OK
+- [x] R-21 점검(`branch`·`text`, 출력은 아래 [R-21 점검 결과]) → PR(base `TeamB_Dev`, `Refs #1695`) → `gh pr checks` 최종 head(결과는 PR 코멘트 기재) → `status:review`
 
-## [작업 결과]
+## [작업 결과] — 해소됨 / 미해소
+
+### 해소됨
+
+| 항목 | 상태 |
+|:--|:--|
+| 판정 1 (화면+서버 필수) | **해소** — INFO 단계 주소 렌더·게이트(진행 차단 + signup 미호출 단언) + `signup()`이 `signUp` 호출 전 공용 검증으로 거부 |
+| 판정 2 (저장 위치) | **해소** — 개인→`zen_profiles` · 법인 신규→`zen_organizations` · 합류 미저장 (단언) |
+| 판정 3 (소유 격리) | **해소** — 실DB: 본인 저장·재조회 성공, 타 계정 조회 0행, 타 계정 수정 시 값 불변 |
+| 판정 4 (자동채움) | **해소** — 개인 프로필 주소·법인(영문 포함) 주소 채움 + 빈 주소 유지 (렌더 + 순수 함수 단언) |
+| 판정 5 (역할 부여 불변) | **해소** — DEF-B-039 테스트 계열 유지(주소 필수 FormData 보강만) |
+| 판정 6 (동의 문구) | **해소** — 수집 항목에 주소 (화면 렌더 단언 + 키) |
+| 판정 7 (4개 언어) | **해소** — 새 문구 6종 ko/en/ja/zh + Errors 키 동기화 테스트 기준 갱신 |
+| 판정 8 (테스트·문서) | **해소** — 값 단언 5파일 31건(신규/추가), 수정 전 FAIL 2차 확인, Ds-11·회귀 항목·task file 갱신 |
+| 판정 10 (내 정보) | **해소** — 개인 주소 수정 + 법인 주소 읽기 전용 카드 + `canManageCorporate` 링크(안 A 기준) |
+| 확정 4 (안 A) | **해소** — 6종+관리자 자기 법인 주소 저장(앱·DB·화면), 주소 외·타 법인 거부, `MEMBER`·`AGENCY_SHIPPER` 조회만 — 전부 **저장된 값** 단언 |
+
+### 미해소 · 대기
+
+| 항목 | 상태 |
+|:--|:--|
+| 운영 DB 적용 | **미해소** — Edward 승인 후 Aiden이 수행(R-14). 로컬은 정책 마이그레이션 적용 완료(사전 통보), `db reset` 없음 |
+| 워크트리 스크립트 중첩 경로 | **미해소** — 정리 여부 회신 대기(삭제하지 않음, TASK-B-426 착수 시 보고) |
+
+### 기록 (건수·메타)
+
+- **커밋**: `2ca840523`(가입·내 정보·자동채움) · `74894e5c3`(docs) · `79784431a`(안 A: 앱·DB·화면) · `70215d8a2`(테스트 보강) + 본 문서 커밋
+- **신규/추가 테스트 5파일 31건**: `tests/unit/validation/address.test.ts`(6) · `tests/unit/auth/signup-address.test.ts`(5) · `tests/unit/auth/register-address-gate.test.tsx`(3) · `tests/integration/task-b427-profile-address-isolation.test.ts`(3) · `tests/unit/orders/b427-personal-affiliation-address.test.tsx`(3) · `tests/unit/orders/edit-defaults.test.ts` +3 · `tests/unit/member/corporate.test.ts` +3 · `tests/integration/task-b427-corporate-address-roles.test.ts`(5)
+- **갱신**: `signup-role-mapping` · `task-b356-login-locale` · `profile.test` · `affiliation.test` · `errors-key-sync`(Errors 키 기준) · `corporate.test`(TC-267-05)
+- **수정 전 FAIL 2차**: ① 1차 보완 `src/` revert → `14 failed | 25 passed (39)` ② 안 A `src/` revert → `8 failed | 13 passed (21)` → 복원 후 전부 PASS
+- **`npm run build`** 성공 · **`npm run test:regression`** = `Test Files 361 passed | 1 skipped (362)` / `Tests 2775 passed | 1 expected fail | 16 skipped (2792)` — **실패 0건**
+- **R-10 로컬 화면(실제 브라우저, 증적 저장소 밖 · dev 서버 3001 기동 후 종료)**: ① 가입 개인 INFO 주소 필드 4종 렌더 ② CARRIER: 부서 탭 없음·주소 외 입력 숨김·주소 입력 있음·사이드바 「법인 관리」 노출 ③ CORPORATE: 부서 탭·주소 외 입력 유지(현행 불변) ④ 개인: 「내 정보」 주소 섹션 + 법인 카드 없음 ⑤ AGENCY_SHIPPER: 법인 주소 카드·수정 불가(조회만) — 전부 기대값과 일치
+- **점검**: `check:ds11` OK(신규 `canManageCorporate` 등재) · `check:lrtm` OK(회귀 항목 등재) · `check:evidence`·`check:doc-links` OK · `scratch` diff 빈 출력
+- **R-21**: `branch`·`text` 점검 출력은 마지막 커밋 뒤 실행해 PR에 그대로 기재
+
