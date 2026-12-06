@@ -124,23 +124,7 @@
 - **점검**: `check:ds11` OK(신규 `canManageCorporate` 등재) · `check:lrtm` OK(회귀 항목 등재) · `check:evidence`·`check:doc-links` OK · `scratch` diff 빈 출력
 - **R-21**: 아래 [R-21 점검 결과] 참조
 
-## [R-21 점검 결과] — `r21_tools/r21_precheck.sh` 출력 그대로
+## [R-21 점검 결과] — `r21_tools/r21_precheck.sh`
 
-**`branch` (기준 `origin/TeamB_Dev`, 문서 커밋 `2da97465f` 뒤)**
-
-```
-기준: origin/TeamB_Dev...HEAD (추가 줄만, 바이너리 제외)
-  A=0   B=3   .agent/tasks/TASK-B-427_261206_Issue1695_account_address.md
-  A=0   B=1   docs/08_Self_Audit/Checklists/regression-items/TASK-B-427_Issue1695_account_address.md
-  A=0   B=1   src/app/actions/admin/corporate.ts
-  A=0   B=1   supabase/migrations/20261206033500_task_b427_profile_address_columns.sql
-  A=0   B=1   supabase/migrations/20261206043000_task_b427_corporate_address_update_rls.sql
-  A=0   B=2   tests/integration/task-b427-corporate-address-roles.test.ts
-  A=0   B=2   tests/unit/member/corporate.test.ts
-  커밋 메시지: A=0 B=0
-합계: A=0 (0이어야 함)  B=11 (건수 보고 후 문맥 확인)
-```
-
-- **B=11 문맥 확인(구분)**: 마이그레이션 파일명·롤백/정책 SQL 언급 **6건**(판정 7의 필수 산출물·변경 파일 표의 구조 참조) + 서버 거부 오류 문구 **5건**(목표 상태의 거부 메시지이며 테스트 값 단언의 대상 문자열) — 전부 게시 가능으로 판단. A 등급은 0.
-- `text` (PR 본문) 점검은 PR 생성 시 본 코멘트에 기재한다.
-
+- **`branch` (기준 `origin/TeamB_Dev`, 마지막 커밋 뒤)**: **`A=0`** · B는 문맥 확인 후 게시 가능 판정(마이그레이션 파일명·롤백/정책 SQL 언급 = 판정 7의 필수 산출물과 변경 파일 표의 구조 참조 / 서버 거부 오류 문구 = 목표 상태의 거부 메시지이자 테스트 값 단언 대상). **세부(파일별) 출력은 PR 코멘트에 그대로 기재한다.**
+- **`text` (PR 본문)**: PR 생성 시 동일 스크립트로 점검해 PR 코멘트에 기재한다.
