@@ -113,7 +113,7 @@ export default function OrderCustomsSection({ declaration }: OrderCustomsSection
             Official Note
           </p>
           <p className="text-xs text-slate-600 dark:text-neutral-300 italic">
-            "{declaration.admin_note}"
+            &quot;{declaration.admin_note}&quot;
           </p>
         </div>
       )}

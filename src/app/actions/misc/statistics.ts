@@ -10,7 +10,7 @@ export async function getCostProfitStats(period: 'WEEK' | 'MONTH' | 'YEAR') {
 
   // 1. 기간 설정
   const now = new Date();
-  let startDate = new Date();
+  const startDate = new Date();
   if (period === 'WEEK') startDate.setDate(now.getDate() - 7);
   else if (period === 'MONTH') startDate.setMonth(now.getMonth() - 1);
   else startDate.setFullYear(now.getFullYear() - 1);

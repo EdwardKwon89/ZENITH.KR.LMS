@@ -29,10 +29,6 @@ export function QnaDetail({ qnaId, isAdmin = false, locale = "ko" }: { qnaId: st
   const [answerContent, setAnswerContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    loadQna();
-  }, [qnaId]);
-
   const loadQna = async () => {
     setLoading(true);
     try {
@@ -45,6 +41,10 @@ export function QnaDetail({ qnaId, isAdmin = false, locale = "ko" }: { qnaId: st
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadQna();
+  }, [qnaId]);
 
   const handlePostAnswer = async () => {
     if (!answerContent.trim()) return;

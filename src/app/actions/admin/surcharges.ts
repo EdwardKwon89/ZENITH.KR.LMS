@@ -16,7 +16,7 @@ interface CreateSurchargeData {
   valid_until?: string | null;
 }
 
-interface UpdateSurchargeData extends Partial<CreateSurchargeData> {}
+type UpdateSurchargeData = Partial<CreateSurchargeData>;
 
 export async function createSurcharge(data: CreateSurchargeData) {
   const { supabase, profile } = await validateUserAction();

@@ -36,10 +36,6 @@ export function NoticeSection({ isAdmin = false }: { isAdmin?: boolean }) {
   const [currentNotice, setCurrentNotice] = useState<any>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadNotices();
-  }, []);
-
   const loadNotices = async () => {
     setLoading(true);
     try {
@@ -51,6 +47,10 @@ export function NoticeSection({ isAdmin = false }: { isAdmin?: boolean }) {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadNotices();
+  }, []);
 
   const handleSave = async () => {
     if (!currentNotice.title || !currentNotice.content) return;

@@ -86,7 +86,7 @@ export default function WithdrawalModal({ isOpen, onClose, locale }: WithdrawalM
 
           <div className="space-y-4">
             <label className="text-sm font-bold text-slate-700 px-1">
-              확인을 위해 아래에 <span className="text-red-600">"탈퇴"</span>를 입력해 주세요.
+              확인을 위해 아래에 <span className="text-red-600">&quot;탈퇴&quot;</span>를 입력해 주세요.
             </label>
             <ZenInput
               placeholder="탈퇴"

@@ -47,10 +47,6 @@ export function OrderQnaSection({
   const [isFinal, setIsFinal] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    loadItems();
-  }, [orderId]);
-
   const loadItems = async () => {
     setLoading(true);
     try {
@@ -82,6 +78,10 @@ export function OrderQnaSection({
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadItems();
+  }, [orderId]);
 
   const handleQuickReply = async (qnaId: string) => {
     if (!replyContent.trim()) {
@@ -271,7 +271,7 @@ export function OrderQnaSection({
                         <div className="p-4 space-y-4">
                             <div className="bg-white dark:bg-neutral-800 p-3 rounded-xl border border-slate-200 dark:border-neutral-700 text-xs text-slate-600 dark:text-slate-400">
                                 <p className="font-bold mb-1 text-slate-800 dark:text-slate-200">문의 내용 미리보기:</p>
-                                <p className="line-clamp-3 italic">"{item.content}"</p>
+                                <p className="line-clamp-3 italic">&quot;{item.content}&quot;</p>
                             </div>
 
                             <textarea
@@ -290,7 +290,7 @@ export function OrderQnaSection({
                                         className="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
                                     />
                                     <span className="text-xs font-bold text-slate-600 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-200 transition-colors">
-                                        {t("answer_final")} (상태를 '답변 완료'로 전환)
+                                        {t("answer_final")} (상태를 &apos;답변 완료&apos;로 전환)
                                     </span>
                                 </label>
 
@@ -324,7 +324,7 @@ export function OrderQnaSection({
             <MessageCircle className="mx-auto text-slate-300 mb-2 opacity-50" size={32} />
             <p className="text-slate-400 text-sm font-medium">{t("empty_list")}</p>
             {!isAdmin && (
-              <p className="text-[10px] text-slate-400 mt-1">문의 사항이 있으시면 '문의하기' 버튼을 눌러주세요.</p>
+              <p className="text-[10px] text-slate-400 mt-1">문의 사항이 있으시면 &apos;문의하기&apos; 버튼을 눌러주세요.</p>
             )}
           </div>
         )}

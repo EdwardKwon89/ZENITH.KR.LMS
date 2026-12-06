@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import fs from 'fs';
+import { execSync } from 'child_process';
 
 // Test Data
 const ADMIN_EMAIL = 'admin_e2e@zenith.kr';
@@ -50,7 +51,6 @@ test.describe('E2E-10: Claim Registration & Multilingual Documents', () => {
     
     // --- Ownership Fix: Assign order to new user ---
     console.log(`Assigning Order ${TEST_ORDER_ID} to new user ${USER_EMAIL}`);
-    const { execSync } = require('child_process');
     
     // Wait up to 15 seconds for profile to sync from auth.users via trigger
     let profileExists = false;

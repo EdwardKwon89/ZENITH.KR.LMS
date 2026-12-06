@@ -22,12 +22,6 @@ export default function InventoryHistorySheet({
   const [history, setHistory] = useState<InventoryHistory[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    if (isOpen && inventory.id) {
-      loadHistory();
-    }
-  }, [isOpen, inventory.id]);
-
   const loadHistory = async () => {
     setIsLoading(true);
     try {
@@ -41,6 +35,12 @@ export default function InventoryHistorySheet({
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen && inventory.id) {
+      loadHistory();
+    }
+  }, [isOpen, inventory.id]);
 
   if (!isOpen) return null;
 
@@ -125,7 +125,7 @@ export default function InventoryHistorySheet({
                       <div className="flex items-center gap-2 text-slate-500">
                         <FileText size={14} className="opacity-50" />
                         <p className="text-sm font-medium leading-relaxed italic">
-                          "{record.remarks || 'No description provided'}"
+                          &quot;{record.remarks || 'No description provided'}&quot;
                         </p>
                       </div>
                       
