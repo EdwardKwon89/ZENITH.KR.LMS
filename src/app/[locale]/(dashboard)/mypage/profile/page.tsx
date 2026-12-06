@@ -256,7 +256,10 @@ export default function ProfilePage() {
                   </p>
                 )}
               </div>
-              <p className="text-[10px] text-slate-400 mt-2">{dashT('corp_address_edit_note')}</p>
+              {/* TASK-B-429 (Issue #1702, 판정 기준 5): 수정 안내도 수정 권한이 있는 계정에만 표시한다. */}
+              {canManageCorp && (
+                <p className="text-[10px] text-slate-400 mt-2">{dashT('corp_address_edit_note')}</p>
+              )}
               {canManageCorp && (
                 <ZenButton
                   variant="ghost"
