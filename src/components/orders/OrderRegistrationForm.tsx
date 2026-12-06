@@ -62,6 +62,10 @@ type Affiliation = {
   orgAddressStreet: string | null;
   orgAddressDetail: string | null;
   orgZipcode: string | null;
+  // TASK-B-427 (Issue #1695, 판정 4): 주소 자동채움용 — 개인 프로필 주소와 조직 영문 주소
+  orgAddressEnglish: string | null;
+  orgAddressDetailEnglish: string | null;
+  personalAddress: Record<string, string | null> | null;
   isIndividual: boolean;
   dummyIndividualId: string;
 } | null;
@@ -364,6 +368,18 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
       put('shipper_contact_name', affiliation.userName);
       put('shipper_contact_email', affiliation.userEmail);
       put('shipper_contact_phone', stripNonDigits((affiliation as any)?.userPhone || ''));
+      // TASK-B-427 (판정 4): 개인 프로필 주소 (비어 있지 않은 값만 반영 — 빈 값은 기존 입력 유지)
+      const personal = (affiliation as any).personalAddress;
+      if (personal?.address) {
+        put('shipper_country_code', personal.country_code || 'KR');
+        put('shipper_state_province', personal.state_province);
+        put('shipper_city', personal.city);
+        put('shipper_address', personal.address);
+        put('shipper_address_detail', personal.address_detail);
+        put('shipper_zipcode', personal.zipcode);
+        put('shipper_address_english', personal.address_english);
+        put('shipper_address_detail_english', personal.address_detail_english);
+      }
     } else {
       const matchedShipper = shippers.find((s: any) => s.id === affiliation?.orgId);
       put('shipper_name', autoShipperName);
@@ -377,6 +393,9 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
       put('shipper_city', affiliation?.orgCity);
       put('shipper_address_detail', affiliation?.orgAddressDetail);
       put('shipper_zipcode', affiliation?.orgZipcode);
+      // TASK-B-427 (판정 4): 법인 주소 영문
+      put('shipper_address_english', (affiliation as any)?.orgAddressEnglish);
+      put('shipper_address_detail_english', (affiliation as any)?.orgAddressDetailEnglish);
     }
     return values;
   }, [affiliation, shippers, autoShipperName]);
@@ -556,6 +575,18 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
           setValue('shipper_contact_name', data.userName);
           setValue('shipper_contact_email', data.userEmail);
           setValue('shipper_contact_phone', stripNonDigits(data.userPhone || ''));
+          // TASK-B-427 (판정 4): 개인은 자기 프로필 주소로 채운다 (비어 있지 않은 값만)
+          const personal = (data as any).personalAddress;
+          if (personal?.address) {
+            setValue('shipper_country_code', personal.country_code || 'KR');
+            setValue('shipper_state_province', personal.state_province || '');
+            setValue('shipper_city', personal.city || '');
+            setValue('shipper_address', personal.address || '');
+            setValue('shipper_address_detail', personal.address_detail || '');
+            setValue('shipper_zipcode', personal.zipcode || '');
+            setValue('shipper_address_english', personal.address_english || '');
+            setValue('shipper_address_detail_english', personal.address_detail_english || '');
+          }
         } else {
           const matchedShipper = shippers.find((s: any) => s.id === data.orgId);
           setValue('order_type', 'B2B');
@@ -570,6 +601,9 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
           setValue('shipper_city', data.orgCity || '');
           setValue('shipper_address_detail', data.orgAddressDetail || '');
           setValue('shipper_zipcode', data.orgZipcode || '');
+          // TASK-B-427 (판정 4): 법인 주소는 영문까지 채운다
+          if ((data as any).orgAddressEnglish) setValue('shipper_address_english', (data as any).orgAddressEnglish);
+          if ((data as any).orgAddressDetailEnglish) setValue('shipper_address_detail_english', (data as any).orgAddressDetailEnglish);
         }
       } catch (err) { logger.error(err); } finally { setIsLoadingAffiliation(false); }
     }

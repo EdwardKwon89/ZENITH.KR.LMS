@@ -1,8 +1,11 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import { ZenAurora, ZenCard, ZenButton, ZenInput } from '@/components/ui/ZenUI';
+import { AddressInput } from '@/components/common/AddressInput';
+import { validateSignupAddress, type SignupAddressInput } from '@/lib/validation/address';
 import { ShieldCheck, User, Building, Search, Upload, CheckCircle2, ArrowRight, ArrowLeft } from 'lucide-react';
 import { signup } from '../login/actions';
 import { createClient } from '@/utils/supabase/client';
@@ -43,6 +46,25 @@ export default function RegisterPage() {
   const [termsConsent, setTermsConsent] = useState(false);
 
   const supabase = createClient();
+  const addrT = useTranslations('Orders');
+
+  // TASK-B-427 (Issue #1695): 가입 주소 입력 — 개인/법인 신규만 주소를 받는다(합류는 미입력).
+  const addressRef = useRef<HTMLDivElement>(null);
+  const showAddress = userType === 'PERSONAL' || (userType === 'CORPORATE' && orgAction === 'CREATE');
+  const [addressValues, setAddressValues] = useState<SignupAddressInput | null>(null);
+  const ADDRESS_FIELD_KEYS = [
+    'country_code', 'state_province', 'city', 'address', 'address_detail',
+    'zipcode', 'address_english', 'address_detail_english',
+  ] as const;
+
+  const readAddress = (): SignupAddressInput => {
+    const out: Record<string, string | null> = {};
+    ADDRESS_FIELD_KEYS.forEach((f) => {
+      const el = addressRef.current?.querySelector<HTMLInputElement>(`[name="${f}"]`);
+      out[f] = el ? el.value : null;
+    });
+    return out;
+  };
 
   // 조직 검색 로직
   useEffect(() => {
@@ -69,6 +91,19 @@ export default function RegisterPage() {
     } else if (step === 'ORG_CREATE') {
       setStep('INFO');
     } else if (step === 'INFO') {
+      // TASK-B-427 (판정 1): 주소 필수 항목이 없으면 다음 단계로 진행하지 않는다(화면 게이트).
+      if (showAddress) {
+        const addr = readAddress();
+        setAddressValues(addr);
+        if (!validateSignupAddress(addr).valid) {
+          setError(errT('signup_address_invalid'));
+          return;
+        }
+        setError(null);
+        if (userType === 'CORPORATE' && orgAction === 'CREATE') setStep('DOCS');
+        else handleFinalSubmit(addr);
+        return;
+      }
       if (userType === 'CORPORATE' && orgAction === 'CREATE') setStep('DOCS');
       else handleFinalSubmit();
     } else if (step === 'DOCS') {
@@ -86,7 +121,7 @@ export default function RegisterPage() {
     else if (step === 'DOCS') setStep('INFO');
   };
 
-  const handleFinalSubmit = async () => {
+  const handleFinalSubmit = async (addressArg?: SignupAddressInput | null) => {
     setIsPending(true);
     setError(null);
     
@@ -115,12 +150,25 @@ export default function RegisterPage() {
       formData.append('privacy_consent_at', now);
       formData.append('terms_consent_at', now);
 
+      // TASK-B-427: 가입 주소 전달 (개인/법인 신규 — 합류는 주소 없음)
+      if (showAddress) {
+        const addr = addressArg ?? addressValues;
+        if (addr) {
+          ADDRESS_FIELD_KEYS.forEach((f) => formData.append(f, addr[f] ?? ''));
+        }
+      }
+
       const result = await signup(formData, locale);
       
       if (result?.error) {
         setError(result.error);
         setIsPending(false);
         return;
+      }
+
+      // TASK-B-427: 주소 저장에 실패하면 「내 정보」에서 입력하도록 알린다(가입은 완료).
+      if (result?.addressSaved === false) {
+        toast.warning(addrT('address_save_failed_notice'));
       }
 
       if (userType === 'PERSONAL') {
@@ -299,6 +347,19 @@ export default function RegisterPage() {
               <ZenInput type="password" placeholder="비밀번호" value={password} onChange={(e) => setPassword(e.target.value)} />
               <ZenInput placeholder="전화번호 (예: 010-1234-5678)" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
             </div>
+            {/* TASK-B-427 (Issue #1695): 주소 입력 — 개인/법인 신규 한정 (합류는 미입력, JSJung 확정) */}
+            {showAddress && (
+              <div ref={addressRef}>
+                <AddressInput
+                  t={addrT}
+                  required
+                  requiredCountry
+                  requiredCity
+                  requiredZipcode
+                  defaultValues={addressValues ?? undefined}
+                />
+              </div>
+            )}
             {/* IMP-088: 개인정보 활용동의 */}
             <div className="border-t border-stone-200 pt-4 mt-2 space-y-3">
               <label className="flex items-start gap-3 cursor-pointer group">
@@ -309,7 +370,7 @@ export default function RegisterPage() {
                   className="mt-0.5 w-4 h-4 rounded border-stone-300 text-blue-600 focus:ring-blue-500"
                 />
                 <span className="text-xs text-stone-600 group-hover:text-stone-800 leading-relaxed">
-                  [필수] 개인정보 수집·이용에 동의합니다. (수집항목: 이름, 이메일, 전화번호, 사업자등록번호)
+                  [필수] 개인정보 수집·이용에 동의합니다. (수집항목: 이름, 이메일, 전화번호, 사업자등록번호, 주소)
                 </span>
               </label>
               <label className="flex items-start gap-3 cursor-pointer group">
@@ -364,7 +425,7 @@ export default function RegisterPage() {
             {error && <div className="text-red-500 text-xs text-center">{error}</div>}
             <div className="flex gap-3">
                 <ZenButton variant="ghost" onClick={handleBack} className="flex-1" disabled={isPending}>이전</ZenButton>
-                <ZenButton onClick={handleFinalSubmit} className="flex-[2]" disabled={isPending}>
+                <ZenButton onClick={() => handleFinalSubmit()} className="flex-[2]" disabled={isPending}>
                   {isPending ? '처리 중...' : '가입 신청 완료'}
                 </ZenButton>
             </div>

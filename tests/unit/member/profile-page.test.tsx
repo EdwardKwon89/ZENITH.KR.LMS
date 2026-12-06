@@ -12,6 +12,11 @@ vi.mock('@/app/actions/operations/address-book', () => ({
   getAddressBookEntries: vi.fn(),
 }));
 
+// TASK-B-429 (Issue #1702, 판정 기준 5): 법인 주소 카드의 수정 안내·버튼은 수정 권한 계정에만
+vi.mock('@/app/actions/corporate', () => ({
+  canManageCorporate: vi.fn(),
+}));
+
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => {
     const translations: Record<string, string> = {
@@ -35,6 +40,7 @@ vi.mock('@/components/mypage/WithdrawalModal', () => ({
 
 import { getMyProfile } from '@/app/actions/member';
 import { getAddressBookEntries } from '@/app/actions/operations/address-book';
+import { canManageCorporate } from '@/app/actions/corporate';
 
 describe('ProfilePage with Address Book', () => {
   beforeEach(() => {
@@ -98,5 +104,45 @@ describe('ProfilePage with Address Book', () => {
     await waitFor(() => {
       expect(screen.getByText('주소 정보 관리')).toBeDefined();
     });
+  });
+
+  it('TC-B429-CARD-1: 법인 주소 카드 — 수정 권한이 있으면 수정 안내와 버튼이 표시된다', async () => {
+    (getMyProfile as any).mockResolvedValue({
+      id: 'user-3',
+      email: 'corp@zenith.kr',
+      full_name: 'Corp User',
+      role: 'CORPORATE',
+      orgAddress: { country_code: 'KR', city: 'Seoul', address: '123 Test-ro' },
+    });
+    (getAddressBookEntries as any).mockResolvedValue({ entries: [] });
+    (canManageCorporate as any).mockResolvedValue(true);
+
+    render(<ProfilePage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('corp_address_edit_note')).toBeDefined();
+      // useTranslations mock은 키를 반환한다
+      expect(screen.getByText('corporate_mgmt')).toBeDefined();
+    });
+  });
+
+  it('TC-B429-CARD-2: 법인 주소 카드 — 수정 권한이 없으면 수정 안내와 버튼이 보이지 않는다 (판정 기준 5)', async () => {
+    (getMyProfile as any).mockResolvedValue({
+      id: 'user-4',
+      email: 'member@zenith.kr',
+      full_name: 'Member User',
+      role: 'MEMBER',
+      orgAddress: { country_code: 'KR', city: 'Seoul', address: '123 Test-ro' },
+    });
+    (getAddressBookEntries as any).mockResolvedValue({ entries: [] });
+    (canManageCorporate as any).mockResolvedValue(false);
+
+    render(<ProfilePage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('corp_address_title')).toBeDefined();
+    });
+    expect(screen.queryByText('corp_address_edit_note')).toBeNull();
+    expect(screen.queryByText('corporate_mgmt')).toBeNull();
   });
 });

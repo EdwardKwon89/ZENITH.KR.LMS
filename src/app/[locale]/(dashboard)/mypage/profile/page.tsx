@@ -2,6 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { getMyProfile, updateMyProfile } from '@/app/actions/member';
+import { canManageCorporate } from '@/app/actions/corporate';
+import { AddressInput } from '@/components/common/AddressInput';
+import { validateSignupAddress } from '@/lib/validation/address';
 import { getAddressBookEntries } from '@/app/actions/operations/address-book';
 import AddressBookClient from '@/components/address-book/AddressBookClient';
 import { ZenCard, ZenButton, ZenInput } from '@/components/ui/ZenUI';
@@ -17,6 +20,9 @@ export default function ProfilePage() {
   const t = useTranslations('Auth');
   const navT = useTranslations('Navigation');
   const errT = useTranslations('Errors');
+  // TASK-B-427 (Issue #1695): 주소 섹션 문구
+  const dashT = useTranslations('Dashboard');
+  const addrT = useTranslations('Orders');
   const params = useParams();
   const router = useRouter();
   const locale = params?.locale as string || 'ko';
@@ -26,6 +32,8 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<any>(null);
   const [addressEntries, setAddressEntries] = useState<any[]>([]);
   const [showWithdrawalModal, setShowWithdrawalModal] = useState(false);
+  // TASK-B-427: 「법인 관리」 진입 링크 표시 여부(현행 권한 기준)
+  const [canManageCorp, setCanManageCorp] = useState(false);
 
   useEffect(() => {
     async function loadProfile() {
@@ -36,6 +44,9 @@ export default function ProfilePage() {
         ]);
         setProfile(profileData);
         setAddressEntries(addressResult.entries || []);
+        canManageCorporate()
+          .then(setCanManageCorp)
+          .catch(() => setCanManageCorp(false));
       } catch (err) {
         console.error(err);
         toast.error(errT('fetch_failed'));
@@ -52,14 +63,30 @@ export default function ProfilePage() {
 
     const formData = new FormData(event.currentTarget);
     const fullName = formData.get('fullName') as string;
+    // TASK-B-427: 개인 주소 — 공용 규칙으로 검증한 뒤 함께 저장한다(판정 1·3).
+    const address = {
+      country_code: formData.get('country_code') as string | null,
+      state_province: formData.get('state_province') as string | null,
+      city: formData.get('city') as string | null,
+      address: formData.get('address') as string | null,
+      address_detail: formData.get('address_detail') as string | null,
+      zipcode: formData.get('zipcode') as string | null,
+      address_english: formData.get('address_english') as string | null,
+      address_detail_english: formData.get('address_detail_english') as string | null,
+    };
+    if (!validateSignupAddress(address).valid) {
+      toast.error(errT('signup_address_invalid'));
+      setIsPending(false);
+      return;
+    }
 
     try {
-      const res = await updateMyProfile({ fullName });
+      const res = await updateMyProfile({ fullName, address });
       if (res.error) {
         toast.error(res.error);
       } else {
         toast.success('프로필 정보가 성공적으로 업데이트되었습니다.');
-        setProfile((prev: any) => ({ ...prev, full_name: fullName }));
+        setProfile((prev: any) => ({ ...prev, full_name: fullName, address }));
       }
     } catch (err) {
       console.error(err);
@@ -145,6 +172,24 @@ export default function ProfilePage() {
               </div>
             </div>
 
+            {/* TASK-B-427 (Issue #1695, JSJung 확정): 내 정보에서 수정하는 주소 = 개인 주소 */}
+            <div className="space-y-3">
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-widest ml-1">
+                {dashT('my_address_title')}
+              </label>
+              {!profile?.address?.address && (
+                <p className="text-[11px] text-amber-600 ml-1">{dashT('address_missing_notice')}</p>
+              )}
+              <AddressInput
+                t={addrT}
+                required
+                requiredCountry
+                requiredCity
+                requiredZipcode
+                defaultValues={profile?.address ?? undefined}
+              />
+            </div>
+
             <hr className="border-slate-100" />
 
             <div className="flex justify-end">
@@ -184,6 +229,48 @@ export default function ProfilePage() {
               </div>
             </div>
           </ZenCard>
+
+          {/* TASK-B-427 (Issue #1695, JSJung 확정): 법인 소속 계정에는 법인 주소를 읽기 전용으로 표시하고
+              수정은 「법인 관리」에서 한다(합류 구성원 포함 — 표의 '조회만'). */}
+          {profile?.orgAddress && (
+            <ZenCard className="p-6 bg-slate-50 border-transparent">
+              <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                <Building className="text-brand-600 w-4 h-4" />
+                {dashT('corp_address_title')}
+              </h3>
+              <div className="text-sm text-slate-600 space-y-1">
+                <p>
+                  {[profile.orgAddress.country_code, profile.orgAddress.state_province, profile.orgAddress.city]
+                    .filter(Boolean)
+                    .join(' ')}
+                </p>
+                <p>
+                  {profile.orgAddress.address || ''}
+                  {profile.orgAddress.address_detail ? ` ${profile.orgAddress.address_detail}` : ''}
+                </p>
+                {profile.orgAddress.zipcode && <p>{profile.orgAddress.zipcode}</p>}
+                {profile.orgAddress.address_english && (
+                  <p className="text-slate-500">
+                    {profile.orgAddress.address_english}
+                    {profile.orgAddress.address_detail_english ? ` ${profile.orgAddress.address_detail_english}` : ''}
+                  </p>
+                )}
+              </div>
+              {/* TASK-B-429 (Issue #1702, 판정 기준 5): 수정 안내도 수정 권한이 있는 계정에만 표시한다. */}
+              {canManageCorp && (
+                <p className="text-[10px] text-slate-400 mt-2">{dashT('corp_address_edit_note')}</p>
+              )}
+              {canManageCorp && (
+                <ZenButton
+                  variant="ghost"
+                  className="mt-2 text-xs"
+                  onClick={() => router.push(`/${locale}/mypage/corporate`)}
+                >
+                  {dashT('corporate_mgmt')}
+                </ZenButton>
+              )}
+            </ZenCard>
+          )}
 
           <ZenCard className="p-6 bg-brand-600 border-transparent text-white">
             <h3 className="text-sm font-bold mb-2">보안 팁</h3>

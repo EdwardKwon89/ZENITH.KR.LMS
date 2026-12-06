@@ -293,6 +293,7 @@
     "auth_rate_limited": "リクエストが多すぎます。しばらくしてから再試行してください。",
     "auth_unexpected": "ログイン中にエラーが発生しました。しばらくしてから再試行してください。",
     "auth_signup_failed": "登録に失敗しました。入力内容をご確認ください。",
+    "signup_address_invalid": "住所を再度ご確認ください。（国・市区町村・住所・郵便番号・英語住所は必須です。）",
     "auth_signup_profile_failed": "プロフィールの作成に失敗しました。しばらくしてから再試行してください。",
     "inventory_not_found": "在庫品目が見つかりません。",
     "inventory_below_zero": "在庫数量は 0 未満にできません。",
@@ -406,6 +407,8 @@
     "shipper_statements_nav": "請求書（月次）"
   },
   "Orders": {
+    "form_english_only": "住所は英語のみ入力できます (English only)。",
+    "form_english_only_placeholder": "英語のみ入力 (例: 123 Test-ro, Suite 100)",
     "shipper_company": "発送者会社名",
     "shipper_company_required": "発送者会社名は必須入力です。",
     "shipper_auto_restore_none": "復元する個人情報がありません。現在の入力を維持します。",
@@ -597,7 +600,8 @@
     "consent": {
       "privacy_required": "[必須] 個人情報の収集・利用に同意",
       "terms_required": "[必須] 利用規約に同意",
-      "privacy_label": "個人情報の収集・利用に同意します。（収集項目：氏名、メールアドレス、電話番号、事業者登録番号）",
+      "privacy_label": "個人情報の収集・利用に同意します。（収集項目：氏名、メールアドレス、電話番号、事業者登録番号、住所）",
+      "address_save_failed_notice": "マイ情報で住所を入力してください。",
       "terms_label": "利用規約に同意します。",
       "error_required": "個人情報の収集・利用および利用規約にすべて同意する必要があります。"
     }
@@ -641,6 +645,8 @@
     "new_title": "荷主登録",
     "new_description": "新規荷主を登録します",
     "form_address": "住所",
+    "form_english_only": "住所は英語のみ入力できます (English only)。",
+    "form_english_only_placeholder": "英語のみ入力 (例: 123 Test-ro, Suite 100)",
     "form_address_detail": "詳細住所",
     "form_address_search": "住所検索",
     "form_biz_no": "法人番号",
@@ -718,9 +724,15 @@
     "agency_revenue_col": "代理店支払額"
   },
   "Dashboard": {
+    "my_address_title": "マイ住所（個人）",
+    "corp_address_title": "法人住所",
+    "corp_address_edit_note": "法人住所は「法人管理」で編集できます。",
+    "address_missing_notice": "保存された住所がまだありません。下で入力してください。",
     "form_country": "国",
     "form_zipcode": "郵便番号",
     "form_address": "住所",
+    "form_english_only": "住所は英語のみ入力できます (English only)。",
+    "form_english_only_placeholder": "英語のみ入力 (例: 123 Test-ro, Suite 100)",
     "form_address_detail": "詳細住所",
     "form_address_english": "住所（英語）",
     "form_address_detail_english": "詳細住所（英語）",
