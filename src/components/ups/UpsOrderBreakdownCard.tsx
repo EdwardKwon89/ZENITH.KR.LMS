@@ -86,9 +86,11 @@ export default function UpsOrderBreakdownCard({
   const extraCharges = isPlatformBlock
     ? Number(breakdown.otherChargesSellingTotal ?? breakdown.extraCharges ?? breakdown.additionalCharges ?? 0)
     : Number(activeData.otherChargesSellingTotal ?? 0);
+  // TASK-B-432 (Issue #1721): 자기 블록이 없는 오더는 플랫폼의 totalSellingPrice(저장값)를쓴다 —
+  //   새 계산(4개 항목 합)보다 저장값을 우선한다. 기존 블록은 agencySellingPrice/finalFreight가 우선이라 전후 동일.
   const totalFreight = isPlatformBlock
     ? Number(platformMeta?.totalSellingPrice ?? (baseFreight + fuelSurcharge + surgeFee + extraCharges))
-    : Number(activeData.agencySellingPrice ?? activeData.finalFreight ?? (baseFreight + fuelSurcharge + surgeFee + extraCharges));
+    : Number(activeData.agencySellingPrice ?? activeData.finalFreight ?? activeData.totalSellingPrice ?? (baseFreight + fuelSurcharge + surgeFee + extraCharges));
   // TASK-B-431 (Issue #1715): 통화를 알 수 없으면 달러로 단정하지 않는다.
   //   알 수 없는 통화는 기호 없이 정수로만 표시한다(금액 단위를 모르면 소수 자릿수도 단정할 수 없다).
   const currencyCode = String(activeData.currency || platformMeta?.currency || '');
@@ -208,7 +210,8 @@ export default function UpsOrderBreakdownCard({
           )}
           <div className="flex justify-between items-center pt-2 text-sm font-extrabold">
             <span className="text-amber-200">추정 총 청구액 (Total Estimate)</span>
-            <span className="font-mono text-amber-400 text-base font-black">{currencySymbol}{fmtAmount(totalFreight)} {currencyCode}</span>
+            {/* TASK-B-432 (Aiden R-01 권고): 통화 미상 시 끝 공백 없음 */}
+            <span className="font-mono text-amber-400 text-base font-black">{currencySymbol}{fmtAmount(totalFreight)}{currencyCode ? ` ${currencyCode}` : ''}</span>
           </div>
         </div>
       </div>

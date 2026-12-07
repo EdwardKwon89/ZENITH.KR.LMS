@@ -419,3 +419,74 @@ describe('TC-B431-CARD: 통화 표시 정합 (Issue #1715 · 판정 1~3)', () =>
     expect(screen.getByText((content) => content.trim() === '393,000')).toBeTruthy();
   });
 });
+
+describe('TC-B432-CARD: 자기 블록만 있는 snapshotMeta 렌더 (Issue #1721 · Aiden R-01 권고 1·3)', () => {
+  it('권고 1: 대리점 블록만 있는 snapshotMeta — 필터→카드 계약으로 플랫폼 판매 합계가 표시된다', () => {
+    render(
+      <UpsOrderBreakdownCard
+        orderNo="ZEN-B432-AGENCY"
+        destCountryCode="US"
+        transportMode="UPS"
+        snapshotMeta={{
+          agency: {
+            baseSellingPrice: 150600,
+            fuelSurchargeSellingAmount: 140811,
+            surgeFeeSellingAmount: 5283,
+            otherChargesSellingTotal: 0,
+            totalSellingPrice: 296694,
+            currency: 'KRW',
+          },
+        }}
+        packages={[{ gross_weight: 5 }]}
+      />
+    );
+    // 합계는 저장된 totalSellingPrice(재계산 없음)
+    expect(screen.getByText('₩296,694 KRW')).toBeTruthy();
+    expect(screen.getByText('₩150,600')).toBeTruthy();
+  });
+
+  it('권고 1: 화주 블록만 있는 snapshotMeta — 동일하게 표시된다', () => {
+    render(
+      <UpsOrderBreakdownCard
+        orderNo="ZEN-B432-SHIPPER"
+        destCountryCode="US"
+        transportMode="UPS"
+        snapshotMeta={{
+          shipper: {
+            baseSellingPrice: 225900,
+            fuelSurchargeSellingAmount: 140811,
+            surgeFeeSellingAmount: 5283,
+            otherChargesSellingTotal: 0,
+            totalSellingPrice: 371994,
+            currency: 'KRW',
+          },
+        }}
+        packages={[{ gross_weight: 5 }]}
+      />
+    );
+    expect(screen.getByText('₩371,994 KRW')).toBeTruthy();
+  });
+
+  it('권고 3: 통화 미상 때 합계 줄 끝 공백이 없다', () => {
+    render(
+      <UpsOrderBreakdownCard
+        orderNo="ZEN-B432-NO-CUR"
+        destCountryCode="KR"
+        transportMode="UPS"
+        snapshotMeta={{
+          agency: {
+            baseSellingPrice: 100000,
+            fuelSurchargeSellingAmount: 18500,
+            surgeFeeSellingAmount: 5000,
+            otherChargesSellingTotal: 0,
+            totalSellingPrice: 123500,
+            // currency 없음 (미상)
+          },
+        }}
+        packages={[{ gross_weight: 5 }]}
+      />
+    );
+    const total = screen.getByText((content) => content.trim() === '123,500');
+    expect(total.textContent).toBe('123,500'); // 끝 공백 없음
+  });
+});

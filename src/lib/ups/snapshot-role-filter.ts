@@ -69,12 +69,42 @@ function fillCurrency<T extends Record<string, any> | null>(
   block: T,
   platformCurrency: unknown
 ): T {
+  // TASK-B-432 (Aiden R-01 권고): 통화 값은 **문자열일 때만** 채운다.
   if (!block || !('currency' in block)) {
-    if (block && platformCurrency) {
+    if (block && typeof platformCurrency === 'string' && platformCurrency) {
       (block as Record<string, any>).currency = platformCurrency;
     }
   }
   return block;
+}
+
+/**
+ * TASK-B-432 (Issue #1721): 자기 계층 블록이 저장돼 있지 않은 오더의 판매 계열 값.
+ * - 플랫폼 블록의 **판매 계열 6키만** 새 객체로 만든다(브록 통째 복사 금지 · 새 계산 금지).
+ * - 정산 빌더·일일 마감이 이미 쓰는 「블록 없으면 플랫폼 합계」와 같은 기준(저장값 사용).
+ * - 원가·플랫폼 비판매 키(`breakdown`·원가·청구중량 등)는 이 키 목록에 없으므로 내려가지 않는다.
+ */
+const PLATFORM_SALES_KEYS = [
+  'baseSellingPrice', // 기본운임
+  'fuelSurchargeSellingAmount', // 유류할증
+  'surgeFeeSellingAmount', // 급증수수료
+  'otherChargesSellingTotal', // 기타
+  'totalSellingPrice', // 합계
+  'currency', // 통화
+] as const;
+
+function fallbackSalesBlock(
+  platform: Record<string, any> | null | undefined
+): Record<string, any> | null {
+  if (!platform || typeof platform !== 'object') return null;
+  const out: Record<string, any> = {};
+  for (const k of PLATFORM_SALES_KEYS) {
+    if (!(k in platform)) continue;
+    // TASK-B-432 (Aiden R-01 권고): 통화는 문자열일 때만 복사한다
+    if (k === 'currency' && typeof platform[k] !== 'string') continue;
+    out[k] = platform[k];
+  }
+  return Object.keys(out).length > 0 ? out : null;
 }
 
 export interface SnapshotRoleFilterOptions {
@@ -114,9 +144,13 @@ export function filterSnapshotMetaForRole(
 
   const out: Record<string, any> = {};
   if (opts.isAgency) {
-    const agency = fillCurrency(pickDisplayKeys(meta.agency, AGENCY_DISPLAY_KEYS), meta.platform?.currency);
+    // TASK-B-432: 자기 블록(대리점)이 없으면 플랫폼 판매 계열 값으로 표시한다(0 아님 · 저장값 그대로)
+    const agency = fillCurrency(pickDisplayKeys(meta.agency, AGENCY_DISPLAY_KEYS), meta.platform?.currency)
+      ?? fallbackSalesBlock(meta.platform);
     if (agency) out.agency = agency;
     if (!opts.agencyDirect) {
+      // Jaison PR #1723 검토: **대리점 계정의 화주 탭에는 fallback을 적용하지 않는다** —
+      // 화주 블록이 저장돼 있을 때만 표시한다(플랫폼 판매값은 화주가 실제 내는 금액이 아니다).
       const shipper = fillCurrency(pickDisplayKeys(meta.shipper, SHIPPER_DISPLAY_KEYS), meta.platform?.currency);
       if (shipper) out.shipper = shipper;
     }
@@ -126,7 +160,9 @@ export function filterSnapshotMetaForRole(
   // 오더 shipper_id와 agency_org_id에 모두 쓰이기 때문이다(등록 경로가 자기 org를
   // shipper_id로 저장). role이 shipper인 경우도 마찬가지로 agencyDirect이면 화주 탭을 막는다.
   if (opts.isShipper && !opts.agencyDirect) {
-    const shipper = fillCurrency(pickDisplayKeys(meta.shipper, SHIPPER_DISPLAY_KEYS), meta.platform?.currency);
+    // TASK-B-432: 자기 블록이 없으면 플랫폼 판매 계열 값으로 표시한다
+    const shipper = fillCurrency(pickDisplayKeys(meta.shipper, SHIPPER_DISPLAY_KEYS), meta.platform?.currency)
+      ?? fallbackSalesBlock(meta.platform);
     if (shipper) out.shipper = shipper;
   }
   return Object.keys(out).length > 0 ? out : null;
