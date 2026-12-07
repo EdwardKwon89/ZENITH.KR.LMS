@@ -16,8 +16,8 @@ const SURGE_PURE = 15000;
 const FUEL_RATE = 0.185;
 
 /** 허용 목록 (snapshot-role-filter.ts와 반드시 일치 — 한쪽을 바꾸면 이 테스트가 깨진다) */
-const AGENCY_KEYS = ['agencyOtherChargesTotal', 'agencySellingPrice', 'baseSellingPrice', 'discountRate', 'fuelSurchargeSellingAmount', 'otherChargesSellingTotal', 'surgeFeeSellingAmount'].sort();
-const SHIPPER_KEYS = ['baseSellingPrice', 'finalFreight', 'fuelSurchargeSellingAmount', 'otherChargesSellingTotal', 'shipperDiscountRate', 'surgeFeeSellingAmount'].sort();
+const AGENCY_KEYS = ['agencyOtherChargesTotal', 'agencySellingPrice', 'baseSellingPrice', 'currency', 'discountRate', 'fuelSurchargeSellingAmount', 'otherChargesSellingTotal', 'surgeFeeSellingAmount'].sort();
+const SHIPPER_KEYS = ['baseSellingPrice', 'currency', 'finalFreight', 'fuelSurchargeSellingAmount', 'otherChargesSellingTotal', 'shipperDiscountRate', 'surgeFeeSellingAmount'].sort();
 const PLATFORM_KEYS = ['baseSellingPrice', 'billingWeightKg', 'breakdown', 'chargeableWeightKg', 'currency', 'fuelSurchargeSellingAmount', 'otherChargesSellingTotal', 'surgeFeeSellingAmount', 'totalSellingPrice'].sort();
 
 /** 실제 계산 함수 출력으로 메타를 구성한다 (Aiden R-01 필수 3) */
@@ -161,5 +161,58 @@ describe('TC-412-E3: 금액 단언 — 탭의블록 값이 자기 계층의합�
     const real = computeShipperFreight(BASE, FUEL, OTHER, 0.2, SURGE_PURE, 'KRW');
     expect(m.shipper.finalFreight).toBe(real.finalFreight);
     expect(m.shipper.baseSellingPrice).toBe(real.baseSellingPrice);
+  });
+});
+
+// ─── TASK-B-431 (Issue #1715): 통화 값 1개 + 역할별 노출 범위 변경 없음 ───────────
+
+describe('TC-B431-FILTER: 통화 값 전달 (판정 1·4)', () => {
+  it('KRW 오더 — 대리점·화주 블록에도 currency=KRW가 내려간다 (필터 출력 값 단언)', () => {
+    const meta = buildRealMeta();
+    const agencyM = filterSnapshotMetaForRole(meta, { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false });
+    expect(agencyM?.agency?.currency).toBe('KRW');
+
+    const shipperM = filterSnapshotMetaForRole(meta, { isAdmin: false, isAgency: false, isShipper: true, agencyDirect: false });
+    expect(shipperM?.shipper?.currency).toBe('KRW');
+  });
+
+  it('통화를 모르는 스냅샷 — 키를 만들지 않는다 (달러 단정 없음)', () => {
+    const meta = buildRealMeta();
+    delete (meta.platform as any).currency;
+    delete (meta.agency as any).currency;
+    delete (meta.shipper as any).currency;
+
+    const agencyM = filterSnapshotMetaForRole(meta, { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false });
+    expect(agencyM?.agency?.currency).toBeUndefined();
+    expect(Object.keys(agencyM?.agency ?? {})).not.toContain('currency');
+  });
+
+  it('판정 4: 대리점·화주에게 원가·플랫폼 계층 키는 추가로 내려가지 않는다 (키 단위 단언)', () => {
+    const meta = buildRealMeta();
+    for (const opts of [
+      { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false },
+      { isAdmin: false, isAgency: false, isShipper: true, agencyDirect: false },
+    ]) {
+      const m = filterSnapshotMetaForRole(meta, opts);
+      const keys = Object.keys(m ?? {});
+      // 최상위에 platform 블록이 생기면 안 됨 (통화 값만 추가)
+      expect(keys).not.toContain('platform');
+      // 원가·플랫폼 키는 어느 블록에도 없음
+      const allJson = JSON.stringify(m ?? {});
+      expect(allJson).not.toContain('baseCostPrice');
+      expect(allJson).not.toContain('totalCostPrice');
+      expect(allJson).not.toContain('platformFeeAmount');
+      expect(allJson).not.toContain('carrierCostAmount');
+      expect(allJson).not.toContain('breakdown');
+      expect(allJson).not.toContain('totalSellingPrice');
+    }
+  });
+
+  it('판정 4 (기존 PR-E 계약): 허용 목록과 출력 키가 정확히 일치한다', () => {
+    const meta = buildRealMeta();
+    const agencyM = filterSnapshotMetaForRole(meta, { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false });
+    expect(Object.keys(agencyM?.agency ?? {}).sort()).toEqual(AGENCY_KEYS);
+    const shipperM = filterSnapshotMetaForRole(meta, { isAdmin: false, isAgency: false, isShipper: true, agencyDirect: false });
+    expect(Object.keys(shipperM?.shipper ?? {}).sort()).toEqual(SHIPPER_KEYS);
   });
 });
