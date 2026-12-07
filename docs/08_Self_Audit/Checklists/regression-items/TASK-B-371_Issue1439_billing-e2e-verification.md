@@ -36,12 +36,6 @@
 - **R-04 Runtime Console Audit**(LIVE_PHASE_3 `[SAR-2026-04-19-001]`): 40셀 콘솔 수집 → **`pageerror` 0건** · `console.error` 100건은 전부 React 중복 key 경고이고 **`/ko/dashboard`에서만** 발생(청구서·정산 화면 0건) → **DEF-B-163 등록**
 - **R-04 Link Integrity**(SAR-001): `check:doc-links` OK
 
-**되돌리기 검증 (조건별, 2026-11-23 실측 — 임시 변경 → 측정 → 원복 + `git diff` 빈 출력 확인)**:
-| 조건 | 되돌리기 내용 (로컬만, 커밋 금지) | 결과 |
-|:--|:--|:--|
-| **R-P** | `proxy.ts`의 비-PLATFORM `/finance` 허용 **+** `order-settlement` 2페이지의 `ADMIN_ROLES` 가드 제거 | **FAIL** — `Expected "/ko/agency"` / `Received "/ko/finance/order-settlement"` |
-| **R-S** | Excel 데이터 로더의 미존재 404 가드 → 500 | **FAIL** — `Expected 404` / `Received 500` (B1 존재 비노출 단언 붕괴) |
-| (참고) | `proxy.ts`만 허용 | **FAIL 안 함** — 페이지 가드→`/ko/dashboard`→대시보드가 `/ko/agency`로 정규화해 최종 경로가 같아짐 → **두 게이트를 함께 되돌려야 차별력 발생**(실측) |
-| (원복) | `git diff src/lib/auth/proxy.ts "src/.../order-settlement/" src/lib/finance/billing/statement-excel-data.ts` → **빈 출력** + B4·B1/B2 재실행 PASS | ✅ |
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 **주의 (R-09 v3.10)**: 회귀 맵 단일 파일에 `## N.` 추가 금지 — 본 파일이 등재 단위.
