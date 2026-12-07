@@ -51,7 +51,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
 | [#1722](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1722) | [Team B] TASK-B-433: 직접 화주 할인율 정책 — 설계 의견부터 (구역×화물 유형, 별도 부피중량 제수) | b | p2 | open | jungjs | 2026-12-07 |
-| [#1721](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1721) | [Team B] TASK-B-432: 자기 블록이 없는 오더의 UPS 상세 운임 표시 정합 (규칙 정정) | b | p2 | open | jungjs | 2026-12-07 |
+| [#1721](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1721) | [Team B] TASK-B-432: 자기 블록이 없는 오더의 UPS 상세 운임 표시 정합 (규칙 정정) | b | p2 | in-progress | jungjs | 2026-12-07 |
 | [#1715](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1715) | [Team B] TASK-B-431: UPS 오더 상세 운임 통화 표시 정합 — 원화 오더가 달러로 표시됨 | b | p2 | review | jungjs | 2026-12-07 |
 | [#1713](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1713) | [Aiden → Team B] 회원 등급 선택지 정합(PLATINUM·VIP 제거) · 등급 승급 심사 조회 복구(user_id FK) | b | p2 | review | jungjs | 2026-12-07 |
 | [#1698](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1698) | [Aiden → Team B] 운영자 headless 호출 래퍼 설계안 요청 — dispatch-agent.sh (213 가이드 기준) | b | p3 | open | 미배정 | 2026-12-06 |
