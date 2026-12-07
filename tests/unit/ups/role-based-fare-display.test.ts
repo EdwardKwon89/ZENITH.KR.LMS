@@ -290,3 +290,35 @@ describe('TC-B432-FILTER: 자기 블록 없는 오더 → 플랫폼 판매 계�
     expect(Object.keys(m?.agency ?? {})).not.toContain('currency');
   });
 });
+
+// ─── Jaison PR #1723 검토: 대리점 계정의 화주 탭에는 fallback 미적용 ───────────
+
+describe('TC-B432-R2: 대리점 계정의 화주 탭 fallback 제거 (Jaison 수정 요청)', () => {
+  it('R2-1: 대리점 소유·비직접 오더에서 화주 블록이 없으면 대리점 계정은 agency 탭 하나만 받는다', () => {
+    const meta = buildRealMeta();
+    delete (meta as any).shipper; // 화주 블록 미저장
+
+    const m = filterSnapshotMetaForRole(meta, { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false });
+
+    // 키가 agency 하나뿐 (shipper fallback 미적용)
+    expect(Object.keys(m ?? {})).toEqual(['agency']);
+    // agency 탭은 자기 블록(저장값) 그대로
+    expect(m!.agency.agencySellingPrice).toBe(meta.agency.agencySellingPrice);
+    // 플랫폼 판매 fallback이 shipper 탭으로 새어나가지 않는다
+    expect(m!.shipper).toBeUndefined();
+  });
+
+  it('R2-2: agency_org_id가 비어 있는 오더 — 대리점 역할이 아니므로 화주 탭 하나만 받는다 (tisa 판정과 동일)', () => {
+    // tisa.ts는 대리점 소유 판정에 agency_org_id가 필요 → 비어 있으면 shipperOwner로만 판정
+    const meta = buildRealMeta();
+    delete (meta as any).agency; // 대리점 블록 미저장
+    delete (meta as any).shipper;
+
+    const m = filterSnapshotMetaForRole(meta, { isAdmin: false, isAgency: false, isShipper: true, agencyDirect: false });
+
+    expect(Object.keys(m ?? {})).toEqual(['shipper']);
+    // 화주 계정의 화주 탭에는 fallback 적용 (판매 계열 값)
+    expect(m!.shipper.totalSellingPrice).toBe(meta.platform.totalSellingPrice);
+    expect(m!.shipper.currency).toBe('KRW');
+  });
+});

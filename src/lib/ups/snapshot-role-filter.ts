@@ -144,13 +144,14 @@ export function filterSnapshotMetaForRole(
 
   const out: Record<string, any> = {};
   if (opts.isAgency) {
-    // TASK-B-432: 자기 블록이 없으면 플랫폼 판매 계열 값으로 표시한다(0 아님 · 저장값 그대로)
+    // TASK-B-432: 자기 블록(대리점)이 없으면 플랫폼 판매 계열 값으로 표시한다(0 아님 · 저장값 그대로)
     const agency = fillCurrency(pickDisplayKeys(meta.agency, AGENCY_DISPLAY_KEYS), meta.platform?.currency)
       ?? fallbackSalesBlock(meta.platform);
     if (agency) out.agency = agency;
     if (!opts.agencyDirect) {
-      const shipper = fillCurrency(pickDisplayKeys(meta.shipper, SHIPPER_DISPLAY_KEYS), meta.platform?.currency)
-        ?? fallbackSalesBlock(meta.platform);
+      // Jaison PR #1723 검토: **대리점 계정의 화주 탭에는 fallback을 적용하지 않는다** —
+      // 화주 블록이 저장돼 있을 때만 표시한다(플랫폼 판매값은 화주가 실제 내는 금액이 아니다).
+      const shipper = fillCurrency(pickDisplayKeys(meta.shipper, SHIPPER_DISPLAY_KEYS), meta.platform?.currency);
       if (shipper) out.shipper = shipper;
     }
   }
