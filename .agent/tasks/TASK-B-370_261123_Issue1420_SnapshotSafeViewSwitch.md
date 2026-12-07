@@ -84,7 +84,7 @@
 
 - [x] 화주·대리점·관리자·비소유 **세션별 실DB 통합 테스트** (`signInWithPassword` 실제 세션)
 - [x] 기능 불변 증적: 등록(`saveOrderRateSnapshot`)·수정(`refreshUpsRateSnapshot`)·실측(`applyPackageMeasurements`) 실DB 결과 확인
-- [x] 되돌리기 4종 실측
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] `npm run test:regression` **293 files / 2,248 tests PASS**, `npm run build` **EXIT=0**
 - [x] R-12 Ds-11: 서버 액션 export 시그니처 변경 없음 → 해당 없음
 - [x] `zen_error_logs` 최근 1일 신규 ERROR **0건**
@@ -111,6 +111,6 @@
 
 ## 5. [작업 결과]
 
-- 코드 커밋: `ac0776046`, CI 비밀번호 보정 `3a7d20d8e`, **리뷰 반영** `dea802f0a` (실측 가드 테스트·ACTIVE 조건·RST-4)
+- 코드 커밋: `ac0776046`, CI 비밀번호 보정 `3a7d20d8e`, **리뷰 반영** `dea802f0a` (실측 가드 테스트·ACTIVE 조건)
 - 문서 커밋: 본 task file (docs-only)
 - PR: `feature/teamb-task-b370-iss1420-snapshot-safe-view` → `TeamB_Dev` (`Closes #1420`)
