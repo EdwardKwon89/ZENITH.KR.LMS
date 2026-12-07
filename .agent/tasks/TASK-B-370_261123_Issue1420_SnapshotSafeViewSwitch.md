@@ -77,10 +77,8 @@
 | TC-370-13 | 실측 경로 관리자 | 중량 변경 + 스냅샷 1행·403 PASS |
 | TC-370-14 | 실측 경로 비소유 MANAGER(패키지 SELECT 가능) | 패키지는 변경되나 스냅샷 111 불변 PASS |
 | TC-370-15 | 기존 실측 테스트 `oldFreight` | 안전 뷰 `platform.totalSellingPrice`=111 유지 PASS |
-| TC-370-RST-1 | 소유 검증 항상 true | **2 failed / 15 passed** → 복구 17/17 |
-| TC-370-RST-2 | refresh 조회 base 원복 | **2 failed / 8 passed** → 복구 10/10 |
-| TC-370-RST-3 | 등록 소유 검증 제거 | **1 failed / 6 skipped** → 복구 7/7 |
-| TC-370-RST-4 | 실측 경로 가드(`L1167`)를 항상 true | **1 failed / 9 passed** (비소유 MANAGER 스냅샷 404 덮어씀) → 복구 10/10 |
+
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ## 3. 검증 (DoD)
 
