@@ -85,10 +85,13 @@ describe('TC-412-E1: 3개 역할 × 2개 오더 유형의 탭 구성 단언', ()
     expect(blocksOf(m)).toEqual(['shipper']);
   });
 
-  it('해당 블록이 없는 기존 오더(v1, shipper 없음): null — 깨지지 않는다', () => {
+  it('해당 블록이 없는 기존 오더(v1, shipper 없음): 플랫폼 판매 값으로 표시된다 (B-432 규칙 정정)', () => {
+    // TASK-B-432 (Issue #1721): 「블록 없으면 null」 → 「블록 없으면 플랫폼 판매 계열 값」로 정정
     const legacy = { platform: buildRealMeta().platform };
     const m = filterSnapshotMetaForRole(legacy, { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false });
-    expect(m).toBeNull();
+    expect(m?.agency).toBeTruthy();
+    expect(m!.agency.totalSellingPrice).toBe(legacy.platform.totalSellingPrice);
+    expect(m!.agency.totalSellingPrice).not.toBe(0);
   });
 });
 
@@ -214,5 +217,76 @@ describe('TC-B431-FILTER: 통화 값 전달 (판정 1·4)', () => {
     expect(Object.keys(agencyM?.agency ?? {}).sort()).toEqual(AGENCY_KEYS);
     const shipperM = filterSnapshotMetaForRole(meta, { isAdmin: false, isAgency: false, isShipper: true, agencyDirect: false });
     expect(Object.keys(shipperM?.shipper ?? {}).sort()).toEqual(SHIPPER_KEYS);
+  });
+});
+
+// ─── TASK-B-432 (Issue #1721): 자기 블록 없는 오더의 플랫폼 판매값 표시 ───────────
+
+/** 자기 블록 없음 구성: platform만 (agency·shipper 키 없음) */
+function buildPlatformOnlyMeta() {
+  const full = buildRealMeta();
+  return { platform: full.platform };
+}
+
+describe('TC-B432-FILTER: 자기 블록 없는 오더 → 플랫폼 판매 계열 (판정 1·4)', () => {
+  const SALES_KEYS = ['baseSellingPrice', 'currency', 'fuelSurchargeSellingAmount', 'otherChargesSellingTotal', 'surgeFeeSellingAmount', 'totalSellingPrice'].sort();
+
+  it('판정 1: 대리점 계정 — 자기 블록이 없으면 플랫폼 판매 값과 일치한다 (0 아님, 저장값)', () => {
+    const meta = buildPlatformOnlyMeta();
+    const m = filterSnapshotMetaForRole(meta, { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false });
+
+    expect(m?.agency).toBeTruthy();
+    expect(m!.agency.baseSellingPrice).toBe(meta.platform.baseSellingPrice);
+    expect(m!.agency.fuelSurchargeSellingAmount).toBe(meta.platform.fuelSurchargeSellingAmount);
+    expect(m!.agency.surgeFeeSellingAmount).toBe(meta.platform.surgeFeeSellingAmount);
+    expect(m!.agency.otherChargesSellingTotal).toBe(meta.platform.otherChargesSellingTotal);
+    expect(m!.agency.totalSellingPrice).toBe(meta.platform.totalSellingPrice);
+    expect(m!.agency.currency).toBe('KRW');
+    expect(m!.agency.totalSellingPrice).not.toBe(0);
+  });
+
+  it('판정 1: 화주 계정 — 자기 블록이 없으면 플랫폼 판매 값과 일치한다', () => {
+    const meta = buildPlatformOnlyMeta();
+    const m = filterSnapshotMetaForRole(meta, { isAdmin: false, isAgency: false, isShipper: true, agencyDirect: false });
+
+    expect(m?.shipper).toBeTruthy();
+    expect(m!.shipper.baseSellingPrice).toBe(meta.platform.baseSellingPrice);
+    expect(m!.shipper.totalSellingPrice).toBe(meta.platform.totalSellingPrice);
+    expect(m!.shipper.currency).toBe('KRW');
+    expect(m!.shipper.totalSellingPrice).not.toBe(0);
+  });
+
+  it('판정 4: 내려가는 키가 판매 계열 6키와 정확히 일치한다 (원가·플랫폼 비판매 키 부재)', () => {
+    const meta = buildPlatformOnlyMeta();
+    for (const opts of [
+      { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false },
+      { isAdmin: false, isAgency: false, isShipper: true, agencyDirect: false },
+    ]) {
+      const m = filterSnapshotMetaForRole(meta, opts);
+      const block = (m?.agency ?? m?.shipper)!;
+      expect(Object.keys(block).sort()).toEqual(SALES_KEYS);
+      const json = JSON.stringify(m);
+      expect(json).not.toContain('breakdown');
+      expect(json).not.toContain('baseCostPrice');
+      expect(json).not.toContain('totalCostPrice');
+      expect(json).not.toContain('carrierCostAmount');
+      expect(json).not.toContain('platformFeeAmount');
+      expect(json).not.toContain('billingWeightKg');
+      expect(json).not.toContain('chargeableWeightKg');
+    }
+  });
+
+  it('판정 2: 자기 블록이 있는 오더는 기존 키 구성 그대로다 (전후 동일)', () => {
+    const m = filterSnapshotMetaForRole(buildRealMeta(), { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false });
+    expect(Object.keys(m?.agency ?? {}).sort()).toEqual(AGENCY_KEYS);
+  });
+
+  it('권고 2: 통화 값이 문자열이 아닐 때는 채우지 않는다', () => {
+    const meta = buildPlatformOnlyMeta();
+    (meta.platform as any).currency = 12345; // 숫자
+    const m = filterSnapshotMetaForRole(meta, { isAdmin: false, isAgency: true, isShipper: false, agencyDirect: false });
+    // fallbackSalesBlock도 문자열 통화만 복사한다
+    expect(m?.agency?.currency).toBeUndefined();
+    expect(Object.keys(m?.agency ?? {})).not.toContain('currency');
   });
 });
