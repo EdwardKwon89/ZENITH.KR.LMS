@@ -3,41 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { requireAuth } from '@/lib/auth/guards';
 import { getUpsActualCost } from '@/app/actions/finance/ups-actual-cost';
 import { getOrderReleasedDate } from '@/lib/orders/order-released-date';
-import { getExchangeRate } from '@/lib/finance/exchange-rate';
-
-/**
- * TASK-B-410 (Issue #1625): 입력 통화(KRW·HKD·USD)별 출고확정일 환율.
- * 정산마감 산출과 같은 규칙(zen_exchange_rates, 출고확정일 이전 최근 1건)을 쓰고,
- * fallback 환율은 쓰지 않는다 — 없으면 그 통화 행은 화면에서 '—'로 표시한다.
- */
-async function resolveCurrencyRate(
-  supabase: any,
-  currency: string,
-  date: string
-): Promise<number | null> {
-  const code = String(currency || 'KRW').toUpperCase();
-  if (code === 'KRW') return 1;
-  const { data, error } = await supabase
-    .from('zen_exchange_rates')
-    .select('rate')
-    .eq('base_currency', code)
-    .eq('quote_currency', 'KRW')
-    .eq('is_active', true)
-    .lte('rate_date', date)
-    .order('rate_date', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) {
-    logger.error(`FinanceOrderSettlementDetailPage: exchange rate lookup failed (${code})`, error);
-    return null;
-  }
-  const rate = Number((data as { rate?: number } | null)?.rate);
-  if (!Number.isFinite(rate) || rate <= 0) {
-    logger.warn(`FinanceOrderSettlementDetailPage: exchange rate missing (${code}, ${date})`);
-    return null;
-  }
-  return rate;
-}
+import { buildSavedSettlementDisplay } from '@/lib/ups/settlement/display';
 import { logger } from '@/lib/logger';
 import { OrderSettlementDetail } from '@/components/finance/order-settlement';
 import type {
@@ -98,7 +64,7 @@ export default async function FinanceOrderSettlementDetailPage({
   }
   if (!order || order.transport_mode !== 'UPS') notFound();
 
-  const [{ data: deliveredRow }, releasedAt, savedRow] = await Promise.all([
+  const [{ data: deliveredRow }, { data: releasedRow }, releasedAt, savedRow] = await Promise.all([
     supabase
       .from('order_status_history')
       .select('created_at')
@@ -107,23 +73,17 @@ export default async function FinanceOrderSettlementDetailPage({
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    // TASK-B-418 (Issue #1663): 출고확정 이력 유무 — 없으면 등록일 기준 안내를 표시한다.
+    supabase
+      .from('order_status_history')
+      .select('order_id')
+      .eq('order_id', orderId)
+      .eq('next_status', 'RELEASED')
+      .limit(1)
+      .maybeSingle(),
     getOrderReleasedDate(supabase, orderId, order.created_at),
     getUpsActualCost(orderId),
   ]);
-
-  let exchangeRate: number | null = null;
-  try {
-    exchangeRate = await getExchangeRate('HKD', 'KRW', releasedAt, supabase);
-  } catch (err) {
-    logger.error('FinanceOrderSettlementDetailPage: exchange rate lookup failed', err);
-  }
-
-  // TASK-B-410: 통화별 환율(KRW·HKD·USD) — 시스템 등록값 환산 표시용.
-  const exchangeRates: Record<string, number> = { KRW: 1 };
-  for (const currency of ['HKD', 'USD']) {
-    const rate = await resolveCurrencyRate(supabase, currency, releasedAt);
-    if (rate != null) exchangeRates[currency] = rate;
-  }
 
   // 레거시 오더별 인보이스 — 조회 실패는 로그로 남기고, 최종 차단은 markOrderCostSettled가 재검증한다.
   const { data: legacyRows, error: legacyError } = await supabase
@@ -219,6 +179,23 @@ export default async function FinanceOrderSettlementDetailPage({
     })()
     : null;
 
+  // TASK-B-418: 확정 후 행별 원화는 저장된 적용 환율로만 구성한다(신규 환율 조회 없음).
+  const savedDisplay = savedRow
+    ? buildSavedSettlementDisplay({
+      baseFreight: { amount: toNum(savedRow.base_freight_hkd), currency: savedRow.base_freight_currency },
+      fuelSurcharge: { amount: toNum(savedRow.fuel_surcharge_hkd), currency: savedRow.fuel_surcharge_currency },
+      surgeFee: { amount: toNum(savedRow.surge_fee_hkd), currency: savedRow.surge_fee_currency },
+      otherCharges: (savedCharges ?? []).map((charge: any) => ({
+        name: charge.charge_name,
+        amount: Number(charge.amount) || 0,
+        currency: charge.currency || 'KRW',
+      })),
+      appliedExchangeRates: (savedRow as any).applied_exchange_rates ?? null,
+      surchargeRate: toNum((savedRow as any).cost_surcharge_rate),
+      releasedDate: releasedAt ?? '',
+    })
+    : null;
+
   const detail: OrderSettlementDetailData = {
     orderId: order.id,
     orderNo: order.order_no,
@@ -230,12 +207,12 @@ export default async function FinanceOrderSettlementDetailPage({
     agencyName: firstRelation(order.agency as any)?.name ?? null,
     upsProductCode: order.ups_product_code ?? null,
     recipientCountryCode: order.recipient_country_code ?? null,
-    exchangeRate,
-    exchangeRates,
     legacyInvoiced: !legacyError && (legacyRows?.length ?? 0) > 0,
     system,
     revenueBaseline,
     savedCost,
+    releasedBasisFallback: releasedRow == null,
+    savedDisplay,
   };
 
   return <OrderSettlementDetail detail={detail} locale={locale} />;

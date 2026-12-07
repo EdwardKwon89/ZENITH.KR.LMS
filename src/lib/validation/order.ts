@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { HS_CODE_MAX, ITEM_NAME_MAX, PHONE_MAX_DIGITS, RECIPIENT_COMPANY_MAX, SHIPPER_COMPANY_MAX, CONSIGNEE_NAME_MAX, CONSIGNEE_PROVINCE_MAX, CONSIGNEE_CITY_MAX, CONSIGNEE_POSTCODE_MAX, CONSIGNEE_EMAIL_MAX, CONSIGNEE_TARIFF_MAX, stripNonDigits } from './shxk-limits';
+import { itemCurrencyErrorMessage, normalizeItemCurrency } from '@/lib/orders/item-currency';
+import { normalizeCountryOrigin } from '@/lib/orders/country-origin';
 
 /**
  * 오더 상세 항목(Item) 검증 스키마 (패킹 하위)
@@ -11,9 +13,33 @@ export const orderItemSchema = z.object({
     .regex(/^[A-Za-z0-9\s.,\-()&'"/#%+:]*$/, 'Item name must be in English (letters, numbers, and common symbols only)'),
   quantity: z.number().int().positive('Quantity must be at least 1'),
   unit_price: z.number().nonnegative('Unit price cannot be negative').default(0),
-  currency: z.string().default('USD'),
+  // TASK-B-416 (Issue #1652): 품목 화폐는 USD·EUR·JPY 3종만 허용한다(JSJung 2026-12-03 최종 확정).
+  //   빈 값은 USD로 채워 저장·전송 코드를 SHXK와 1:1로 맞춘다.
+  //   허용 밖 값(RMB·CNY·KRW 등)은 조용히 USD로 대체하지 않고 검증 오류로 거부한다
+  //   — 화면·서버 액션·엑셀(대량 등록)이 모두 이 스키마를 거치므로 한 곳에서 차단된다.
+  currency: z.string()
+    .default('USD')
+    .superRefine((value, ctx) => {
+      if (normalizeItemCurrency(value) === null) {
+        ctx.addIssue({ code: 'custom', message: itemCurrencyErrorMessage(value) });
+      }
+    })
+    .transform((value) => normalizeItemCurrency(value) ?? value),
   hs_code: z.string().optional(), // B2C 선택, B2B 권장
   item_packing_unit: z.string().default('PCE'), // 아이템 소단위 — SHXK 신고단위 (TASK-B-337: 기본값 EA→PCE)
+  // TASK-B-421 (Issue #1677): 품목 원산지 ISO 3166-1 alpha-3.
+  //   - 화면은 빈 선택지가 없는 선택 컨트롤이므로 정상 경로에서 빈 값이 오지 않는다.
+  //   - 서버·대량 등록은 빈 값/미전달을 KR로 채우고(JSJung 확정 3-A), 형식·목록 위반은 조용히 대체하지 않고 거부한다.
+  country_origin: z.preprocess(
+    (value) => {
+      if (value == null) return 'KR';
+      const raw = String(value).trim();
+      return raw === '' ? 'KR' : raw.toUpperCase();
+    },
+    z.string().refine((value) => normalizeCountryOrigin(value) !== null, {
+      message: '원산지는 ISO 3166-1 alpha-2 코드여야 합니다(예: KR).',
+    }),
+  ),
 });
 
 /**

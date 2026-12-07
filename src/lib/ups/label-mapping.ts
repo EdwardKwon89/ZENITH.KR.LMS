@@ -2,6 +2,17 @@
 import { Country, State } from 'country-state-city';
 import { stripNonDigits } from '@/lib/validation/shxk-limits';
 import { isShxkDeclareUnit } from '@/lib/shxk/declare-units';
+import { DEFAULT_ITEM_CURRENCY, toShxkInvoiceCurrencyCode } from '@/lib/orders/item-currency';
+import { DEFAULT_COUNTRY_ORIGIN, normalizeCountryOrigin } from '@/lib/orders/country-origin';
+
+/**
+ * TASK-B-421 후속 (Issue #1677): SHXK `invoice[].country_origin`.
+ * - 2026-12-05 JSJung 확정으로 저장·화면·전송이 모두 **alpha-2**로 통일됐다(변환 없음).
+ * - 값이 없거나 목록 밖이면 기본 `KR`로 방어한다(정상 경로는 zod가 이미 차단).
+ */
+export function resolveShxkCountryOrigin(value: unknown): string {
+  return normalizeCountryOrigin(value) ?? DEFAULT_COUNTRY_ORIGIN;
+}
 
 // TASK-B-307 (Issue #1137): state/country 원시코드→이름 변환 유틸
 export function resolveRegionName(stateCode: string, countryCode: string): string {
@@ -43,13 +54,19 @@ export function buildInvoiceFromItems(packages: Record<string, unknown>[]): Reco
         invoice_enname:    item.item_name || 'General Merchandise',
         invoice_quantity:  String(item.quantity ?? 1),
         invoice_unitcharge: String(item.unit_price ?? '1.00'),
+        // TASK-B-416 (Issue #1652): 품목 단가 화폐(USD·EUR·JPY). 비면 USD.
+        // 허용 밖 값(RMB·CNY·KRW 등)은 원문을 그대로 실어 `validateShxkPayload`가 전송 직전에 차단한다
+        // (여기서 조용히 USD로 대체하지 않는다).
+        invoice_currencycode: toShxkInvoiceCurrencyCode(item.currency),
         unit_code:         resolveShxkUnitCode(item.item_packing_unit as string),
         ...(item.sku_code ? { sku: item.sku_code } : {}),
         ...(item.hs_code ? { hs_code: item.hs_code } : {}),
+        // TASK-B-421 후속: 원산지(기본 KR). 품목이 없을 때의 기본 품목에도 포함한다.
+        country_origin: resolveShxkCountryOrigin(item.country_origin),
       });
     }
   }
-  return items.length > 0 ? items : [{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', unit_code: 'PCE' }];
+  return items.length > 0 ? items : [{ invoice_enname: 'General Merchandise', invoice_quantity: '1', invoice_unitcharge: '1.00', invoice_currencycode: DEFAULT_ITEM_CURRENCY, unit_code: 'PCE', country_origin: resolveShxkCountryOrigin(null) }];
 }
 
 // TASK-B-337 (Issue #1251 v2): 변환 없이 SHXK 정본 목록의 코드를 그대로 전송한다.

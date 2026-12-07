@@ -171,6 +171,12 @@ WHERE i.status <> 'CANCELED'
   AND (i.metadata->>'source_order_id' IS NULL
        OR NOT EXISTS (SELECT 1 FROM public.zen_orders o WHERE o.id = (i.metadata->>'source_order_id')::uuid));
 
+-- 중단 조건: 대상 중 PAID 존재
+SELECT count(*) FROM public.zen_invoices i
+WHERE i.status = 'PAID'
+  AND (i.metadata->>'source_order_id' IS NULL
+       OR NOT EXISTS (SELECT 1 FROM public.zen_orders o WHERE o.id = (i.metadata->>'source_order_id')::uuid));
+
 -- 자식 참조 건수(전부 0이어야 단순 삭제 가능)
 WITH target AS (
   SELECT i.id FROM public.zen_invoices i
@@ -187,6 +193,7 @@ SELECT
   (SELECT count(*) FROM public.zen_invoice_history c WHERE c.invoice_id IN (SELECT id FROM target)) AS history;
 ```
 
+- **중단**: 대상 중 `status = 'PAID'`가 1건이라도 있으면 실행하지 않고 보고한다(§1-1·B-381 §2-5와 같은 기준).
 - **중단**: 위 자식 참조 중 하나라도 0이 아니면 실행하지 않는다(CASCADE 자식이 있으면 롤백 시 함께 복원해야 하므로 별도 계획 필요).
 - **중단**: 대상 건수가 설계에 기록된 목록과 다르면 실행하지 않고 보고한다.
 - **FK 6개 전수 확인**(`git grep "REFERENCES.*zen_invoices" origin/TeamB_Dev -- supabase/migrations`): `zen_order_costs`·`zen_invoice_pdf_history`·`zen_tax_invoices`·`zen_incident_fees`·`zen_invoice_history`·`zen_invoice_files` — 위 자식 참조 질의 6개와 **일치**(2026-11-26 직접 확인).
@@ -213,9 +220,12 @@ SELECT i.* FROM public.zen_invoices i JOIN rollback_bak.b381_m4b_target t ON t.i
 BEGIN;
 DELETE FROM public.zen_invoices i
 USING rollback_bak.b381_m4b_target t
-WHERE i.id = t.id;
+WHERE i.id = t.id
+  AND i.status <> 'PAID';
 COMMIT;
 ```
+
+- PAID 인보이스는 결제 기록이므로 삭제하지 않는다(§1-3과 같은 이중 가드). §2-1 중단 조건을 통과하면 이 가드에 걸리는 행은 0건이다.
 
 ### 2-4. 복원 SQL 초안
 
@@ -231,10 +241,12 @@ SELECT
    metadata, created_at, updated_at, created_by, applied_exchange_rate, paid_at,
    payment_method, is_finalized, finalized_at, finalized_by, finalized_reason,
    billed_org_id, invoice_tier
-FROM rollback_bak.b381_m4b_invoice_bak;
+FROM rollback_bak.b381_m4b_invoice_bak b
+WHERE b.status <> 'PAID';
 COMMIT;
 ```
 
+- PAID 인보이스는 삭제 대상이 아니므로 복원 INSERT에서도 제외한다(삭제 집합과 복원 집합을 일치시켜 PK 충돌로 전체가 롤백되는 것을 막는다).
 - 컬럼 목록은 **실행 시점 스키마와 대조**한 뒤 사용한다(스키마 변경 시 초안을 갱신).
 - `invoice_no` UNIQUE 충돌(삭제 후 같은 번호가 재사용된 경우) 시 INSERT가 단일 트랜잭션이므로 **전체 ROLLBACK되어 복원 0건**이다(부분 복원 아님). 충돌 원인 행을 확인·해소한 뒤 복원을 **재실행**한다.
 - **복원 불가·부분 복원**: CASCADE 자식이 있었다면 이미 함께 삭제되어 복원되지 않는다(사전 0건 조건으로 차단). 외부 저장소의 인보이스 파일·알림 발송 이력은 복원 대상이 아니다. 삭제 후 새 인보이스가 같은 `invoice_no`를 쓰면 위와 같이 복원 전체가 실패하므로 충돌 해소 후 재실행한다.
@@ -394,12 +406,13 @@ WHERE cost_settlement_status = 'SETTLED'
 
 1. **환경**: 로컬 Supabase만 사용(R-14). 운영 접속 금지.
 2. **대상 상태 만들기**(로컬 시드 기반): UPS 오더 + 연결 인보이스, source-less 인보이스, SETTLED·run 없음 오더, 청구서 항목 포함 오더(제외 확인용)를 각각 만든다.
-3. **사전 조회·백업**: 각 단계의 §1-1·§2-1·§3-1 조회를 실행해 건수를 기록하고, §1-2·§2-2·§3-2 백업을 만든다.
-4. **실행**: M4 → M4-b → M5 순서로 초안 SQL을 실행한다.
-5. **검증**: 각 단계 실행 직후 §1-5·§2-5·§3-5의 카운트·불변식을 확인한다.
-6. **복원**: 역순(M5 → M4-b → M4)으로 복원 SQL을 실행하고, 백업 대비 건수·상태가 일치하는지 확인한다.
-7. **기록**: 단계별 건수·`true/false`만 기록한다. 실패·부분 복원은 사유와 함께 기록한다.
-8. **후속**: 이 리허설은 별도 실측 Task(예: B-388 방식)에서 수행하며, 이 Task는 절차만 정의한다.
+3. **PAID 중단 확인(필수)**: M4-b 대상에 **PAID 1건을 가진 픽스처 케이스**를 두고, §2-1의 PAID 중단 조건 질의가 1건을 반환해 **실행을 중단**하는지 한 번 확인한다. 중단되면 삭제·복원을 수행하지 않고 중단 사유만 기록한다.
+4. **사전 조회·백업**: 각 단계의 §1-1·§2-1·§3-1 조회를 실행해 건수를 기록하고, §1-2·§2-2·§3-2 백업을 만든다.
+5. **실행**: M4 → M4-b → M5 순서로 초안 SQL을 실행한다.
+6. **검증**: 각 단계 실행 직후 §1-5·§2-5·§3-5의 카운트·불변식을 확인한다.
+7. **복원**: 역순(M5 → M4-b → M4)으로 복원 SQL을 실행하고, 백업 대비 건수·상태가 일치하는지 확인한다.
+8. **기록**: 단계별 건수·`true/false`만 기록한다. 실패·부분 복원은 사유와 함께 기록한다.
+9. **후속**: 이 리허설은 별도 실측 Task(예: B-388 방식)에서 수행하며, 이 Task는 절차만 정의한다.
 
 ---
 

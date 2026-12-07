@@ -8,6 +8,7 @@
 
 import { HS_CODE_MAX, ITEM_NAME_MAX, PHONE_MAX_DIGITS, RECIPIENT_COMPANY_MAX, SHIPPER_COMPANY_MAX, SHIPPER_STREET_MAX, CONSIGNEE_STREET_MAX, CONSIGNEE_NAME_MAX, CONSIGNEE_COUNTRYCODE_MAX, CONSIGNEE_PROVINCE_MAX, CONSIGNEE_CITY_MAX, CONSIGNEE_POSTCODE_MAX, CONSIGNEE_EMAIL_MAX, CONSIGNEE_TARIFF_MAX, stripNonDigits } from '@/lib/validation/shxk-limits';
 import { isShxkDeclareUnit } from '@/lib/shxk/declare-units';
+import { itemCurrencyErrorMessage, normalizeItemCurrency } from '@/lib/orders/item-currency';
 
 export interface ShxkPayloadShape {
   shipper?: Record<string, unknown>;
@@ -80,6 +81,22 @@ function checkInvoiceItems(invoice: Record<string, unknown>[] | undefined, error
     if (isEmpty(item.invoice_unitcharge)) errors.push(`품목 ${idx}: 단가 누락`);
     if (isEmpty(item.hs_code)) errors.push(`품목 ${idx}: HS 코드 누락`);
     else if (String(item.hs_code).trim().length > HS_CODE_MAX) errors.push(`품목 ${idx}: HS 코드 ${HS_CODE_MAX}자 초과`);
+    // TASK-B-416 (Issue #1652): 단가 화폐는 USD·EUR·JPY만 허용한다.
+    // buildInvoiceFromItems가 빈 값 USD를 채우므로 정상 경로에서는 걸리지 않는 방어선이다.
+    // 허용 밖 값(RMB·CNY·KRW 등)은 조용히 USD로 대체하지 않고 전송 직전에 명확한 오류로 차단한다.
+    if (!isEmpty(item.invoice_currencycode) && normalizeItemCurrency(item.invoice_currencycode) === null) {
+      errors.push(`품목 ${idx}: ${itemCurrencyErrorMessage(item.invoice_currencycode)}`);
+    }
+    // TASK-B-421 후속 (Issue #1677): 원산지 — 2026-12-05 alpha-2 통일.
+    // 전송 payload는 buildInvoiceFromItems()가 항상 값을 채우지만(기본 KR),
+    // 값이 있을 때만 **2자리**인지 방어적으로 검사한다(명세 길이 50 이내).
+    if (!isEmpty(item.country_origin)) {
+      if (String(item.country_origin).trim().length > 50) {
+        errors.push(`품목 ${idx}: 원산지 코드가 50자를 초과했습니다`);
+      } else if (!/^[A-Z]{2}$/.test(String(item.country_origin).trim())) {
+        errors.push(`품목 ${idx}: 원산지 코드 형식이 올바르지 않습니다(영문 대문자 2자리)`);
+      }
+    }
     // TASK-B-337 (Issue #1251): unit_code가 있으면 SHXK 허용 단위인지 검사.
     // 매핑(resolveShxkUnitCode)을 거치므로 정상 경로에서는 발생하지 않는 방어선이다.
     if (!isEmpty(item.unit_code) && !isShxkDeclareUnit(String(item.unit_code))) {

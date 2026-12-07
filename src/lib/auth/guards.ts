@@ -1,7 +1,7 @@
 import { logger } from '@/lib/logger';
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
-import { checkPermission, USER_ROLES } from "./rbac";
+import { checkPermission, USER_ROLES, isShipperPathTargetRole } from "./rbac";
 import { withRequestContext } from "@/lib/logging/request-context.server";
 export { checkPermission };
 
@@ -117,8 +117,12 @@ export async function validateAdminAction() {
 
 /**
  * 일반 사용자 세션을 검증하는 서버 액션용 가드입니다.
+ *
+ * TASK-B-422 (Issue #1679, Q4): `options.denyShipperTargetRoles`를 주면 화주 4역할을
+ * 거부 경로 하위 액션에서 거부한다(권한 오류 throw). 옵션을 주지 않는 기존 호출은
+ * 동작이 그대로다 — 허용 화면의 액션은 이 옵션을 쓰지 않는다.
  */
-export async function validateUserAction() {
+export async function validateUserAction(options?: { denyShipperTargetRoles?: boolean }) {
   return withRequestContext(async () => {
     logger.info("[DEBUG] validateUserAction START");
     const supabase = await createClient();
@@ -141,7 +145,25 @@ export async function validateUserAction() {
 
     if (!profile) throw new Error("Profile not found");
 
+    // TASK-B-422 (Issue #1679, Q4): 거부 경로 하위 액션에서 화주 4역할 거부
+    if (options?.denyShipperTargetRoles && isShipperPathTargetRole((profile as any).role)) {
+      logger.error(`[AUTH_DENIED] TASK-B-422 denied-route action blocked (role=${(profile as any).role})`);
+      throw new Error('Unauthorized access');
+    }
+
     return { user, profile, supabase };
   });
+}
+
+/**
+ * TASK-B-422 (Issue #1679, Q4): 거부 경로 하위 페이지에서 화주 4역할을 차단하는 화면 계층 가드.
+ * 프록시(입구)에 이어지는 이중 방어이며, 해당 역할이면 허용 루트로 리다이렉트한다(redirect는 throw).
+ * 다른 역할은 false를 반환하므로 기존 동작에 영향이 없다. 호출부는 `if (denyShipperTargetRoute(profile)) return;`
+ * 형태로 즉시 반환한다.
+ */
+export function denyShipperTargetRoute(profile: { role?: string | null } | null | undefined): boolean {
+  if (!isShipperPathTargetRole(profile?.role)) return false;
+  redirect('/');
+  return true;
 }
 

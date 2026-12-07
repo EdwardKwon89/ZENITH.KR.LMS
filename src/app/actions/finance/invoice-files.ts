@@ -6,7 +6,10 @@ import { generateInvoicePdfBuffer, type InvoicePdfData } from '@/lib/finance/pdf
 import { logger } from '@/lib/logger'
 
 export async function generateInvoicePdf(orderId: string): Promise<{ fileUrl: string; fileName: string }> {
-  const { supabase, profile } = await validateUserAction()
+  // TASK-B-422 (Issue #1679, 판정 기준 10 — JSJung 2026-12-05 변경 확정): 화주 4역할은
+  // 오더 상세에서 PDF 내려받기 버튼을 표시하지 않으며, 액션도 다른 거부 대상 액션과
+  // 같은 방식으로 거부한다(버튼 외 표시는 바꾸지 않는다).
+  const { supabase, profile } = await validateUserAction({ denyShipperTargetRoles: true })
   if (!profile) throw new Error('인증 정보가 없습니다.')
 
   const { data: orderCost, error: costError } = await supabase

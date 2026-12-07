@@ -138,6 +138,9 @@ export function buildOrderEditDefaults(order: OrderEditDefaultsInput): Record<st
         currency: item.currency ?? 'USD',
         hs_code: item.hs_code ?? '',
         item_packing_unit: item.item_packing_unit ?? 'PCE',
+        // TASK-B-421: 수정 화면은 **저장값을 유지**한다(화면 언어 기본값으로 덮지 않음).
+        // 저장값이 없는 구 데이터만 KR 폴백.
+        country_origin: item.country_origin ?? 'KR',
       })),
     })),
   };
@@ -162,6 +165,11 @@ export interface ShipperAffiliationAddress {
   orgAddress?: string | null;
   orgAddressDetail?: string | null;
   orgZipcode?: string | null;
+  // TASK-B-427 (Issue #1695, 판정 4): 개인 프로필 주소 / 조직 영문 주소
+  orgAddressEnglish?: string | null;
+  orgAddressDetailEnglish?: string | null;
+  isIndividual?: boolean;
+  personalAddress?: Record<string, string | null> | null;
 }
 
 export interface ResolveShipperAddressInput {
@@ -201,6 +209,21 @@ export function resolveShipperAddressDefaults({
     return { country_code: '', state_province: '', city: '', address: '', address_detail: '', zipcode: '' };
   }
 
+  // TASK-B-427 (Issue #1695, 판정 4): 개인 계정은 개인 프로필 주소로 채운다.
+  const personal = affiliation?.personalAddress;
+  if (affiliation?.isIndividual && personal?.address) {
+    return {
+      country_code: personal.country_code || 'KR',
+      state_province: personal.state_province ?? '',
+      city: personal.city ?? '',
+      address: personal.address ?? '',
+      address_detail: personal.address_detail ?? '',
+      zipcode: personal.zipcode ?? '',
+      address_english: personal.address_english ?? '',
+      address_detail_english: personal.address_detail_english ?? '',
+    };
+  }
+
   return {
     country_code: affiliation?.orgCountryCode ?? 'KR',
     state_province: affiliation?.orgStateProvince ?? '',
@@ -208,5 +231,8 @@ export function resolveShipperAddressDefaults({
     address: affiliation?.orgAddressStreet ?? affiliation?.orgAddress ?? '',
     address_detail: affiliation?.orgAddressDetail ?? '',
     zipcode: affiliation?.orgZipcode ?? '',
+    // 판정 4: 법인 주소는 영문까지 채운다
+    address_english: affiliation?.orgAddressEnglish ?? '',
+    address_detail_english: affiliation?.orgAddressDetailEnglish ?? '',
   };
 }

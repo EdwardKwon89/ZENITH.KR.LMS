@@ -3,16 +3,19 @@
 - **Path**: `src/app/actions/finance.ts`
 
 ### generateInvoicesForOrder(orderId)
+- **권한**: `validateUserAction({ denyShipperTargetRoles: true })` — **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(TASK-B-422 / Issue #1679)
 - **Path**: `src/app/actions/finance/settlement.ts`
 - **설명**: 오더 완료(RELEASED) 시 RPC를 호출하여 비용 산출 후 청구서 자동 생성. **TASK-B-381 PR-3(#1459)부터 UPS 오더는 서버에서 거부**합니다(`logger.warn` + `ups_invoice_blocked`) — UPS는 `finalizeUpsSettlement` 경로만 사용합니다. 비UPS 동작 불변.
 - **RPC Link**: `calculate_order_costs`
 - **오류**: UPS 오더(`ups_invoice_blocked`), 오더 가드 조회 실패(`generic{ORDER_LOOKUP}`)
 
 ### updatePaymentStatus(invoiceId, status, paidAmount)
+- **권한**: `validateUserAction({ denyShipperTargetRoles: true })` — **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(TASK-B-422 / Issue #1679)
 - **설명**: 입금 확인 처리 및 연결된 오더의 빌링 상태 동기화
 - **Business Logic**: 결제 완료(PAID) 시 원본 오더의 `billing_status`를 'PAID'로 자동 전환
 
 ### getSettlementOverview()
+- **권한**: `validateUserAction({ denyShipperTargetRoles: true })` — **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(TASK-B-422 / Issue #1679)
 - **설명**: 대시보드 및 정산 리스트용 통계 데이터(미결제 합계, 최근 인보이스 등) 조회
 - **Output**: `Promise<SettlementSummary>`
 
@@ -58,7 +61,7 @@
 #### getInvoicePdfHistory(invoiceId)
 - **Path**: `src/app/actions/finance/invoice.ts:109-132`
 - **설명**: 인보이스(`invoiceId`)의 PDF 발행 이력 목록을 조회하고 각 파일의 1시간(3,600초) 유효 다운로드 서명 URL(`download_url`)을 생성해 반환합니다.
-- **권한**: `validateUserAction()` (`src/app/actions/finance/invoice.ts:110`, 목표: 인보이스 접근 권한 정렬 대상 — `DEF-150` 참조)
+- **권한**: `validateUserAction()` (`src/app/actions/finance/invoice.ts:110`, 목표: 인보이스 접근 권한 정렬 대상 — `DEF-150` 참조) · **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(`validateUserAction({ denyShipperTargetRoles: true })`, TASK-B-422 / Issue #1679)
 - **Input**: `invoiceId: string` (인보이스 UUID)
 - **Output**: `Promise<Array<Record<string, unknown> & { download_url?: string }>>` (`invoice.ts:120-131`)
 - **오류**: 미인증 시 `validateUserAction` 예외 throw; 이력 조회 실패 시 `logger.error` 후 `Error(await trError('generic', { code: 'INVOICE_HISTORY_LOOKUP' }))` throw (`invoice.ts:115-118`)
@@ -84,17 +87,26 @@
 #### getTaxInvoiceHistory(invoiceId)
 - **Path**: `src/app/actions/finance/invoice.ts:282-294`
 - **설명**: 특정 인보이스(`invoiceId`)에 대해 발행된 세금계산서 이력 목록을 조회합니다.
-- **권한**: `validateUserAction()` (`src/app/actions/finance/invoice.ts:283`, 목표: 인보이스 접근 권한 정렬 대상 — `DEF-150` 참조)
+- **권한**: `validateUserAction()` (`src/app/actions/finance/invoice.ts:283`, 목표: 인보이스 접근 권한 정렬 대상 — `DEF-150` 참조) · **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(`validateUserAction({ denyShipperTargetRoles: true })`, TASK-B-422 / Issue #1679)
 - **Input**: `invoiceId: string` (인보이스 UUID)
 - **Output**: `Promise<TaxInvoice[]>` (`invoice.ts:293`)
 - **오류**: 미인증 시 `validateUserAction` 예외 throw; DB 조회 실패 시 `logger.error` 후 `Error(await trError('generic', { code: 'INVOICE_HISTORY_LOOKUP' }))` throw (`invoice.ts:288-291`)
+
+#### generateInvoicePdf(orderId)
+- **Path**: `src/app/actions/finance/invoice-files.ts:8-129`
+- **설명**: 오더(`orderId`)에 연결된 인보이스의 청구서 PDF 다운로드 서명 URL을 반환합니다. 기존 파일이 있으면 그 파일의 서명 URL(3,600초)을, 없으면 PDF 버퍼 생성(`generateInvoicePdfBuffer`) 후 Storage(`invoices` 버킷) 업로드와 파일 메타데이터(`zen_invoice_files`) 저장까지 수행합니다. (TASK-B-422 / Issue #1679)
+- **권한**: `validateUserAction({ denyShipperTargetRoles: true })` (`src/lib/auth/guards.ts`) — **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**. 오더 상세의 내려받기 버튼도 4역할에게 표시하지 않는다(버튼 외 표시는 불변).
+- **Input**: `orderId: string` (오더 UUID)
+- **Output**: `Promise<{ fileUrl: string; fileName: string }>` (`invoice-files.ts:43, 125-128`)
+- **오류**: 미인증 시 `validateUserAction` 예외 throw; 프로필 부재 시 `Error('인증 정보가 없습니다.')` (`L13`); **화주 4역할 호출 시 `Error('Unauthorized access')` (거부 옵션)**; 오더에 연결된 인보이스 없음(`L24`)·인보이스 조회 실패(`L54`)·Storage 업로드 실패(`L102`)·파일 메타데이터 저장 실패(`L117`) 시 각각의 메시지로 `Error` throw
+- **부수효과**: `invoices` 버킷 업로드, `zen_invoice_files` 행 INSERT, `revalidatePath(\`/orders/${orderId}\`)` (`L124`)
 
 ### 4.2 정산 산출·마감·사후조정·거부 (`src/app/actions/finance/settlement.ts` — TASK-1162 / Issue #1354)
 
 #### finalizeInvoice(invoiceId, reason?)
 - **Path**: `src/app/actions/finance/settlement.ts:141-211`
 - **설명**: 인보이스(`invoiceId`)에 연결된 `zen_order_costs` 합계를 재계산(`computeInvoiceTotal`)하여 정산 마감(`is_finalized: true`, `finalized_at`, `finalized_by`, `finalized_reason`) 처리하고 감사 이력 기록 및 화주 이메일 알림을 발송합니다.
-- **권한**: `validateUserAction()` + `assertFinalizePermission()` (`src/app/actions/finance/settlement.ts:79-103, 146-166`: `ADMIN`·`MANAGER`·`ZENITH_SUPER_ADMIN`은 전체 허용하되 `reason` 입력 필수(`L162-166`), `AGENCY`는 `metadata.source_order_id` 오더의 `shipper_id`가 `resolveAgencyShipperIds`(소속 화주 + 대리점 본인)에 포함될 때만 허용)
+- **권한**: `validateUserAction()` + `assertFinalizePermission()` (`src/app/actions/finance/settlement.ts:79-103, 146-166`: `ADMIN`·`MANAGER`·`ZENITH_SUPER_ADMIN`은 전체 허용하되 `reason` 입력 필수(`L162-166`), `AGENCY`는 `metadata.source_order_id` 오더의 `shipper_id`가 `resolveAgencyShipperIds`(소속 화주 + 대리점 본인)에 포함될 때만 허용) · **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(`validateUserAction({ denyShipperTargetRoles: true })`, TASK-B-422 / Issue #1679)
 - **Input**: `invoiceId: string` (인보이스 UUID), `reason?: string` (관리자 마감 시 필수 사유)
 - **Output**: `Promise<{ success: boolean; error?: string }>` (`settlement.ts:144, 206`)
 - **오류**: 모든 실패 분기에서 `trError()` 로케일 문자열을 `{ success: false, error }`로 반환 — 프로필 부재(`profile_not_found`, `L147`), 인보이스 미존재(`invoice_not_found`, `L152`), 이미 마감됨(`invoice_already_finalized`, `L156`), 권한 없음/타 소속 화주(`permission_denied` / `own_shipper_only` / `not_found`, `L85-100`), 관리자 사유 누락(`invoice_finalize_reason_required`, `L165`), 비용 조회/마감 DB 실패 또는 예외 시 `logger.error` 후 `generic`(`UNEXPECTED`, `L207-210`) 반환
@@ -103,7 +115,7 @@
 #### calculateSettlementAction(orderId)
 - **Path**: `src/app/actions/finance/settlement.ts:287-345`
 - **설명**: 오더(`orderId`)의 정산 비용을 `SettlementEngine.calculateOrderCosts()`로 산출하고 산출된 `zen_order_costs` 목록을 반환합니다 (이미 인보이스에 연결된 비용 행이 있으면 재계산 차단).
-- **권한**: `validateUserAction()` + 인라인 역할 검사 (`src/app/actions/finance/settlement.ts:289-311`: `ADMIN`·`MANAGER`·`ZENITH_SUPER_ADMIN` 전체 허용, `AGENCY`는 `resolveAgencyShipperIds` 소속 화주 오더만 허용)
+- **권한**: `validateUserAction()` + 인라인 역할 검사 (`src/app/actions/finance/settlement.ts:289-311`: `ADMIN`·`MANAGER`·`ZENITH_SUPER_ADMIN` 전체 허용, `AGENCY`는 `resolveAgencyShipperIds` 소속 화주 오더만 허용) · **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(`validateUserAction({ denyShipperTargetRoles: true })`, TASK-B-422 / Issue #1679)
 - **Input**: `orderId: string` (오더 UUID)
 - **Output**: `Promise<{ success: boolean; costs?: OrderCost[]; message?: string }>` (`settlement.ts:341, 344`)
 - **오류**: 프로필 부재(`profile_not_found`, `L290`), 역할 불충족(`permission_denied`, `L296`), 타 소속 화주 오더(`own_shipper_only`, `L309`), 기존 비용 조회 실패(`generic: COST_LOOKUP`, `L319`), 인보이스 연결로 잠긴 오더(`settlement_recalc_locked`, `L323`) 시 `Error` throw; 엔진 실패 시 `{ success: false, message }` 반환 (`L344`)
@@ -112,7 +124,7 @@
 #### getWeeklyRevenueChart()
 - **Path**: `src/app/actions/finance/settlement.ts:372-417`
 - **설명**: 최근 7일간 결제 완료(`PAID`)된 인보이스 금액을 요일(`Sun`~`Sat`)별로 집계해 주간 매출 차트 데이터를 반환합니다.
-- **권한**: `validateUserAction()` (`src/app/actions/finance/settlement.ts:373-378`, 목표: 조회 권한 역할 정렬 대상 — `DEF-150` 참조)
+- **권한**: `validateUserAction()` (`src/app/actions/finance/settlement.ts:373-378`, 목표: 조회 권한 역할 정렬 대상 — `DEF-150` 참조) · **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(`validateUserAction({ denyShipperTargetRoles: true })`, TASK-B-422 / Issue #1679)
 - **Input**: 없음 (`()`)
 - **Output**: `Promise<Array<{ name: string; revenue: number }>>` (`settlement.ts:411-416`)
 - **오류**: 프로필 부재 시 `Error(await trError('profile_not_found'))` throw (`L374`); DB 조회 실패 시 `logger.error` 후 `Error(await trError('generic', { code: 'REVENUE_CHART_LOOKUP' }))` throw (`L390-393`)
@@ -120,7 +132,7 @@
 #### addManualOrderCost(orderId, costName, amount, currency)
 - **Path**: `src/app/actions/finance/settlement.ts:478-554`
 - **설명**: 인보이스 확정 전 오더(`orderId`)에 수동 매출 비용 항목(`zen_order_costs`, `cost_type: 'OTHER_CHARGE'`, `is_revenue: true`, `quantity: 1`)을 추가합니다.
-- **권한**: `validateUserAction()` + 인라인 역할 검사 (`src/app/actions/finance/settlement.ts:485-517`: `ADMIN`·`MANAGER`·`ZENITH_SUPER_ADMIN` 전체 허용, `AGENCY`는 `resolveAgencyShipperIds` 소속 화주 오더만 허용)
+- **권한**: `validateUserAction()` + 인라인 역할 검사 (`src/app/actions/finance/settlement.ts:485-517`: `ADMIN`·`MANAGER`·`ZENITH_SUPER_ADMIN` 전체 허용, `AGENCY`는 `resolveAgencyShipperIds` 소속 화주 오더만 허용) · **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(`validateUserAction({ denyShipperTargetRoles: true })`, TASK-B-422 / Issue #1679)
 - **Input**: `orderId: string`, `costName: string` (비공백 필수), `amount: number` (`> 0` 필수), `currency: string` (필수)
 - **Output**: `Promise<{ success: true }>` (`settlement.ts:553`)
 - **오류**: 프로필 부재(`profile_not_found`), 입력 검증 실패(`cost_name_required` / `cost_amount_invalid` / `cost_currency_required`, `L488-490`), 권한 불충족(`permission_denied` / `own_shipper_only`, `L497, 515`), 이미 인보이스에 연결된 비용이 존재할 때(`settlement_items_locked`, `L529`), DB insert 실패(`generic: COST_INSERT`, `L547`) 시 `Error` throw
@@ -133,7 +145,7 @@
 #### rejectInvoice(invoiceId)
 - **Path**: `src/app/actions/finance/settlement.ts:633-697`
 - **설명**: 인보이스(`invoiceId`)를 취소(`status: 'CANCELED'`, `is_finalized: false`)하고 연결된 비용(`zen_order_costs.invoice_id`)을 해제한 뒤, 원본 오더가 존재하면 새 인보이스를 자동 재발행하여 기존 인보이스 `metadata.superseded_by`에 기록합니다 (TASK-194-C). **TASK-B-381 PR-3부터 UPS 오더는 취소까지만 수행하고 재발행하지 않습니다**(공통 진입점 거부, `newInvoiceId` 없음).
-- **권한**: `validateUserAction()` + `assertFinalizePermission()` (`src/app/actions/finance/settlement.ts:637-652`: `ADMIN`·`MANAGER`·`ZENITH_SUPER_ADMIN` 전체 허용, `AGENCY`는 소속 화주 오더 인보이스만 허용)
+- **권한**: `validateUserAction()` + `assertFinalizePermission()` (`src/app/actions/finance/settlement.ts:637-652`: `ADMIN`·`MANAGER`·`ZENITH_SUPER_ADMIN` 전체 허용, `AGENCY`는 소속 화주 오더 인보이스만 허용) · **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(`validateUserAction({ denyShipperTargetRoles: true })`, TASK-B-422 / Issue #1679)
 - **Input**: `invoiceId: string` (인보이스 UUID)
 - **Output**: `Promise<{ success: boolean; newInvoiceId?: string; error?: string }>` (`settlement.ts:635, 692`)
 - **오류**: 프로필 부재(`profile_not_found`, `L638`), 인보이스 미존재(`invoice_not_found`, `L644`), 이미 취소됨(`invoice_already_canceled`, `L648`), 권한 불충족(`permErr`, `L652`), 취소 업데이트 실패(`generic: INVOICE_CANCEL`, `L661`), 기타 예외 시 `logger.error` 후 `{ success: false, error: await trError('generic', { code: 'UNEXPECTED' }) }` 반환 (`L693-696`)
@@ -154,6 +166,8 @@
 ### 4.3 청구서 관리(월 차수) — `src/app/actions/finance/billing-statements.ts` (TASK-B-360 / Issue #1366)
 
 공통: `validateUserAction()`의 **user-session client**로만 DB·RPC 호출(`service_role`은 #1397 RLS·트리거 우회 — 금지). 발행자 권한은 `issuer_org_id = 내 org`(조건 2), tier는 **서버가 도출**(조건 3, 클라이언트 미전달), 금액은 **DB 원천만**(조건 4 — `billing_items_amounts` 단일 원천). 실패 분기 전 `logger.warn/error`, 사용자 문구는 `Errors` 키 매핑(DB 원문 미노출).
+
+- **화주 화면 이용 역할(TASK-B-417 / Issue #1657, 2026-12-03)**: `STATEMENT_ROUTES.shipper.roles`(`page-helpers.ts`)에 `CORPORATE`를 포함하고 `permission`을 `/shipper/statements`로 한정 — 목록·상세·Excel **조회 전용**. API 계약(서버 액션 시그니처·출력) 변경 없음(R-11).
 
 #### listBillableOrders(input)
 - **Path**: `src/app/actions/finance/billing-statements.ts:231-330`
@@ -210,16 +224,25 @@
 - **부수효과**: `status='CLOSED'`, `paid_amount`, `paid_date`, `closed_at`, `closed_by` 갱신, `revalidatePath` 2곳
 
 #### getBillingStatements(filter)
-- **Path**: `src/app/actions/finance/billing-statements.ts:660-715`
-- **설명**: 청구서 목록 — **RLS 3경로**(① 발행 전 상태 ② 청구받은 org의 ISSUED/CLOSED ③ Admin 대리점 발행분 감독)가 범위를 강제하고, 서버는 `scope` 배지(`MINE`/`RECEIVED`/`SUPERVISED`)만 계산.
-- **권한**: 역할 무관 — RLS가 범위 결정 (화주도 경로 ②로 조회 가능)
-- **Input**: `{ billedOrgId?, year?, month?, status? }`
-- **Output**: `Promise<{ success; statements?: StatementListRow[]; total?; error? }>`
-- **오류**: `generic{STATEMENT_LOOKUP|UNEXPECTED}`
+- **Path**: `src/app/actions/finance/billing-statements.ts:887-979` (TASK-B-423에서 조건·페이지 확장, Jaison 보완 포함)
+- **설명**: 청구서 목록 — **RLS 3경로**(① 발행 전 상태 ② 청구받은 org의 ISSUED/CLOSED ③ Admin 대리점 발행분 감독)가 범위를 강제하고, 서버는 `scope` 배지(`MINE`/`RECEIVED`/`SUPERVISED`)만 계산. TASK-B-423에서 **모든 조건·페이지를 서버 질의에 적용**하도록 확장: 정산 연월 기간(시작~종료, `(period_year, period_month)` 튜플 비교), 범위(`MINE`=발행 org 일치 / `RECEIVED`·`SUPERVISED`=발행 org 불일치), 상태, 대상(`ORG:<uuid>`→`billed_org_id`, `ADHOC:<name>`→`billed_name`). 정렬은 `created_at DESC` + 같은 시각의 순서가 흔들리지 않도록 `id DESC` 보조 키. 페이지 크기는 **50건 고정**(`STATEMENT_PAGE_SIZE`)이며 기존 500건 상한은 제거했다. `total`은 페이지 행 수가 아니라 **조건에 맞는 전체 건수**(`count: 'exact'`)다. 기간 인자는 질의 문자열로 들어가므로 `isValidYearMonthValue`(정수·2000~2100·1~12)와 `compareYearMonth`(시작 ≤ 종료)로 먼저 검증하고, 부적합하면 질의하지 않고 `INVALID_PERIOD`를 돌려준다.
+- **권한**: 역할 무관 — RLS가 범위 결정 (화주도 경로 ②로 조회 가능). 배지 계산(`scopeOf`)과 서버 조건을 일치시켜 **비관리 역할의 `SUPERVISED`와 관리자 계열(`ADMIN`·`ZENITH_SUPER_ADMIN`)의 `RECEIVED`는 DB 조회 없이 빈 결과**를 돌려준다(각 배지가 생기지 않는 조합).
+- **Input**: `{ billedOrgId?, target?, year?, month?, yearFrom?, monthFrom?, yearTo?, monthTo?, scope?, status?, page?, pageSize? }` — `year/month`는 기존 호환, `pageSize`는 호환용으로 받되 서버는 50으로 고정.
+- **Output**: `Promise<{ success; statements?: StatementListRow[]; total?; page?; pageSize?; error? }>`
+- **오류**: `profile_not_found`, `generic{INVALID_PERIOD|ORG_LOOKUP|STATEMENT_LOOKUP|UNEXPECTED}`
 - **부수효과**: 조회만
 
+#### getBillingStatementTargets()
+- **Path**: `src/app/actions/finance/billing-statements.ts:992-1032` (TASK-B-423 신규)
+- **설명**: 목록의 「대상」 선택지 — **현재 페이지가 아니라 RLS로 볼 수 있는 청구서 전체**에서 `(billed_org_id, billed_name)` 고유 조합을 만든다. Supabase/PostgREST의 1,000행 제한에 잘리지 않도록 `billed_name ASC, id ASC` 정렬 + `.range()`로 **1,000행 배치를 끝까지 순회**한다. 선택지 값은 `ORG:<uuid>` 또는 `ADHOC:<name>`으로 인코딩해 `getBillingStatements`의 `target` 조건으로 왕복한다(`src/lib/finance/billing/statement-target.ts`).
+- **권한**: 역할 무관 — RLS가 가시 범위 결정(조회만).
+- **Input**: 없음
+- **Output**: `Promise<{ success; targets?: { value: string; label: string }[]; error? }>`
+- **오류**: `profile_not_found`, `generic{ORG_LOOKUP|STATEMENT_LOOKUP|UNEXPECTED}` — 실패는 `logger.error`
+- **부수효과**: 조회만 (읽기 전용, DB 변경 없음)
+
 #### getBillingStatementDetail(id)
-- **Path**: `src/app/actions/finance/billing-statements.ts:722-778`
+- **Path**: `src/app/actions/finance/billing-statements.ts:1091-1121`
 - **설명**: 청구서 상세(헤더+항목+오더번호). 헤더·항목을 **복수 쿼리**로 조회(`items`→헤더 FK가 단일·복합 2개라 PostgREST embed가 모호 — TASK-B-360 실측).
 - **권한**: RLS 3경로 — **보이지 않으면 `statement_not_found`로 미존재와 동일 응답**(존재 여부 비노출)
 - **Input**: `id: string`
@@ -256,7 +279,8 @@
 `previewUpsSettlement`·`saveUpsSettlementDraft`·`finalizeUpsSettlement` 3개 액션은 **관리자 3역할 전용**이며, run 저장·tier 금액·부가항목 payload·환율 기준일·오류 코드 상세는 [Ds_11_11B §11.20](./Ds_11_11B_UPS_Agency_Actuals.md)에 기재했습니다. 이 장에서는 재무 정산 관점의 계약만 요약합니다.
 
 - **금액 원천**: `estimateUpsFreightCore`의 대리점·화주 tier 금액(없으면 플랫폼 폴백) + 부가항목(항목별 2자리 반올림). `zen_order_costs`·`UPS_ACTUAL_COST_ADJ`는 생성하지 않습니다.
-- **환율**: `getOrderReleasedDate`가 반환한 출고확정일 기준. 유효 환율이 없으면 fallback 없이 `currency_conversion_failed`로 실패합니다.
+- **환율**: `getOrderReleasedDate`가 반환한 출고확정일 기준. 유효 환율이 없으면 fallback 없이 `currency_conversion_failed`로 실패합니다(임시저장·확정). **미리보기만** TASK-B-418(#1663)부터 부분 결과(`missingRates`·행별 `krw=null`)를 반환하고 화면은 `-(환율없음)`으로 표시합니다.
+- **화면 표시(TASK-B-418)**: 「시스템 등록값」 열은 입력 통화와 무관하게 **KRW 고정**, 「UPS 청구서값」 행은 서버가 계산한 **행별 적용 환율·환율 기준일·원화**를 표시합니다. 확정 후에는 저장된 `applied_exchange_rates`로 표시합니다(신규 환율 조회 없음).
 - **정산마감**: `finalize_ups_settlement_run` RPC 1회로 run+amounts+charges+오더 `SETTLED`를 원자 처리합니다. 같은 입력 재호출은 기존 run을 멱등 반환하고, 다른 입력은 `already_settled`입니다.
 - **청구서 연계**: `billing_items_amounts`는 최신 run만 사용하므로, run이 없는 UPS 오더 청구는 `settlement_run_missing`으로 차단됩니다.
 
@@ -265,19 +289,30 @@
 ### 4.5 일별 청구 일괄 마감 — `src/app/actions/finance/daily-billing.ts` (TASK-B-381 PR-3 / Issue #1459)
 
 #### getShipperDailyBillingSummary(params?) — TASK-B-381 PR-3·PR-4a 변경
+- **권한**: `validateUserAction({ denyShipperTargetRoles: true })` — **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(TASK-B-422 / Issue #1679)
 - **Path**: `src/app/actions/finance/daily-billing.ts`
 - **변경**: 인보이스의 출처 오더가 **UPS이면 집계에서 제외**합니다(§2-7). 출처 오더 조회 실패는 fail-closed(`generic{ORDER_LOOKUP}`).
 - **Output**: `{ success, groups, exchangeRate }` (UPS 제외 후 비UPS 기준)
 
 #### getShipperDailyOrdersDetails(invoiceIds) — TASK-B-381 PR-3·PR-4a 변경
+- **권한**: `validateUserAction({ denyShipperTargetRoles: true })` — **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(TASK-B-422 / Issue #1679)
 - **Path**: `src/app/actions/finance/daily-billing.ts`
 - **변경**: 반환 행에서 **UPS 오더를 제외**합니다(§2-7). 인보이스·오더 조회 실패는 fail-closed.
 - **Output**: `{ success, orders }` (UPS 제외)
 
 #### finalizeDailyShipperInvoices(invoiceIds, reason?)
 - **설명**: 일별/주별/월별 집계 단위로 인보이스를 일괄 마감합니다. **UPS 인보이스는 마감 대상에서 제외**하고 `skippedCount`로 집계합니다(§2-7). UPS는 `finalizeUpsSettlement` 경로만 사용합니다.
-- **권한**: `validateUserAction()` + ADMIN·MANAGER·ZENITH_SUPER_ADMIN 또는 AGENCY(기존과 동일)
+- **권한**: `validateUserAction()` + ADMIN·MANAGER·ZENITH_SUPER_ADMIN 또는 AGENCY(기존과 동일) · **목표: 화주 4역할(SHIPPER·AGENCY_SHIPPER·CORPORATE·INDIVIDUAL) 거부**(`validateUserAction({ denyShipperTargetRoles: true })`, TASK-B-422 / Issue #1679)
 - **Input**: `invoiceIds: string[]`, `reason?: string`
 - **Output**: `{ success, finalizedCount, failedCount, skippedCount, errors? }` (`skippedCount` 신규)
 - **오류**: 권한 불충분(`permission_denied`), 인보이스/오더 조회 실패는 **fail-closed**(`generic{INVOICE_LOOKUP|ORDER_LOOKUP}` — 아무것도 마감하지 않음)
 - **부수효과**: 비UPS 인보이스만 `finalizeInvoice` 호출, `revalidatePath('/finance/daily-billing')`·`revalidatePath('/admin/ups-actual-charges')`
+
+### 4.9 오더 상세 정산 확정 조회 (`src/app/actions/finance/settled-confirmation.ts` — TASK-B-415 / Issue #1651)
+
+- **함수명 / 경로**: `getOrderSettlementConfirmed(orderId: string)` — 서버 액션(`'use server'`), `src/app/actions/finance/settled-confirmation.ts`
+- **권한**: `validateUserAction()` — 오더 소유 검증 포함. 관리자(`ADMIN`·`ZENITH_SUPER_ADMIN`·`MANAGER`) = tier 전체, 화주(`SHIPPER` + `order.shipper_id === profile.org_id`) = `SHIPPER`, 대리점(`AGENCY` + `order.agency_org_id === profile.org_id` 또는 활성 링크) = `ADMIN_TO_AGENCY`. 그 외는 `permission_denied` 반환(throw 아님).
+- **입력**: `orderId` (path 파라미터로 전달 — 추가 입력 없음)
+- **출력** (`OrderSettlementConfirmedResult`): `success`, `settled`(SETTLED 여부), `chargeWeightKg`(확정 청구중량), `currency`, `amounts[]`(자기 tier의 구성 항목 — 기본·유류·급증·기타·조정·부가합계·합계), `charges[]`(부가운임 항목명·금액), **`costTotalPrice`(관리자 역할일 때만 키 포함 — 대리점·화주 응답에는 키 자체가 없음)**
+- **데이터 기준**: `zen_ups_settlement_runs`의 **최신 `version`**(append-only, 재마감 = 새 version) + `_run_amounts`·`_run_charges` (자기 tier만 select). **클라이언트 재계산 없음 — 서버 응답값만 표시**
+- **오류**: `profile_not_found` / `order_not_found` / `permission_denied` / `generic{ORDER_LOOKUP·RUN_LOOKUP·RUN_MISSING·AMOUNTS_LOOKUP·CHARGES_LOOKUP·UNEXPECTED}` — 반환값 `error` 필드로 전달하고 실패 지점마다 `logger.error`·`logger.warn` 기록. `settled=false`(미확정)는 **정상 케이스**(오류 아님, 섹션 미표시).

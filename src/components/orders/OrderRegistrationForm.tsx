@@ -2,7 +2,7 @@
 import { logger } from '@/lib/logger';
 
 import React, { useMemo, useEffect, useCallback, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useForm, useFieldArray, Control, useWatch } from 'react-hook-form';
@@ -26,6 +26,7 @@ import { USER_ROLES } from '@/lib/auth/rbac';
 import { orderRegistrationSchema, OrderRegistrationInput } from '@/lib/validation/order';
 import { HS_CODE_MAX, ITEM_NAME_MAX, SHIPPER_COMPANY_MAX, stripNonDigits } from '@/lib/validation/shxk-limits';
 import { resolveShipperAddressDefaults } from '@/lib/orders/edit-defaults';
+import { COUNTRY_ORIGIN_CODES, defaultOriginForLocale, formatCountryOrigin } from '@/lib/orders/country-origin';
 import type { OrderEditScope } from '@/lib/logistics/status-machine';
 import { estimateFreightCost, TransportMode } from '@/utils/logistics/freight-calculator';
 import { getAvailableServiceRates, getUsdKrwRate, getBaseCurrency, AvailableServiceRates } from '@/app/actions/operations/service-rates';
@@ -34,6 +35,7 @@ import AddressBookSelector from '@/components/address-book/AddressBookSelector';
 import { AddressInput } from '@/components/common/AddressInput';
 import ItemsTotalSummary from './ItemsTotalSummary';
 import { PACKING_UNIT_OPTIONS, DEFAULT_PACKING_UNIT } from '@/lib/orders/packing-units';
+import { ITEM_CURRENCIES, isItemCurrency } from '@/lib/orders/item-currency';
 
 interface OrderRegistrationFormProps {
   shippers: any[];
@@ -60,6 +62,10 @@ type Affiliation = {
   orgAddressStreet: string | null;
   orgAddressDetail: string | null;
   orgZipcode: string | null;
+  // TASK-B-427 (Issue #1695, 판정 4): 주소 자동채움용 — 개인 프로필 주소와 조직 영문 주소
+  orgAddressEnglish: string | null;
+  orgAddressDetailEnglish: string | null;
+  personalAddress: Record<string, string | null> | null;
   isIndividual: boolean;
   dummyIndividualId: string;
 } | null;
@@ -78,11 +84,19 @@ const NestedItems: React.FC<{
   hsLookupResultMap?: Record<string, { hs_code: string; confidence: 'high' | 'medium' | 'low' } | null>;
   onItemNameBlur?: (k: number) => void;
   onAcceptHsLookup?: (k: number) => void;
-}> = ({ nestIndex, control, register, errors, t, isUps = false, hsLookupLoadingMap = {}, hsLookupResultMap = {}, onItemNameBlur, onAcceptHsLookup }) => {
+  // TASK-B-421 후속: 화면 언어별 원산지 기본값과 선택지(빈 값 없음, alpha-2)
+  defaultCountryOrigin: string;
+  countryOriginOptions: { value: string; label: string }[];
+}> = ({ nestIndex, control, register, errors, t, isUps = false, hsLookupLoadingMap = {}, hsLookupResultMap = {}, onItemNameBlur, onAcceptHsLookup, defaultCountryOrigin, countryOriginOptions }) => {
   const { fields, append, remove } = useFieldArray({
     control,
     name: `packages.${nestIndex}.items` as any
   });
+  // TASK-B-416 (Issue #1652): 기존 오더의 허용 밖 화폐(예: KRW·JPY)를 USD로 덮어쓰지 않고
+  // 그대로 보여주기 위해 현재 입력값을 구독한다(전송은 검증에서 차단).
+  const watchedItems = useWatch({ control, name: `packages.${nestIndex}.items` as any }) as
+    | { currency?: string | null }[]
+    | undefined;
 
   return (
     <div className="space-y-2 mt-3 ml-4 border-l-2 border-slate-100 pl-4">
@@ -92,7 +106,7 @@ const NestedItems: React.FC<{
         </span>
         <button 
           type="button" 
-          onClick={() => append({ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT })}
+          onClick={() => append({ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT, country_origin: defaultCountryOrigin })}
           className="text-[10px] bg-blue-50 text-blue-600 px-2 py-1 rounded-md hover:bg-blue-100 transition-colors flex items-center gap-1"
         >
           <Plus size={10} /> {t('add_item')}
@@ -196,20 +210,48 @@ const NestedItems: React.FC<{
                   className="bg-white py-2 text-xs"
                 />
               </div>
-              <div className="col-span-3">
+              <div className="col-span-2">
                 <label className="text-[9px] font-bold text-slate-400 mb-1 block">Currency</label>
                 <select
                   {...register(`packages.${nestIndex}.items.${k}.currency`)}
                   className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg"
                 >
-                  <option value="USD">USD</option>
-                  <option value="KRW">KRW</option>
-                  <option value="EUR">EUR</option>
-                  <option value="JPY">JPY</option>
-                  <option value="CNY">CNY</option>
+                  {/* TASK-B-416 (Issue #1652): 허용 화폐는 USD·EUR·JPY 3종(기본 USD). */}
+                  {ITEM_CURRENCIES.map((code) => (
+                    <option key={code} value={code}>{code}</option>
+                  ))}
+                  {(() => {
+                    const current = watchedItems?.[k]?.currency;
+                    if (!current || isItemCurrency(current)) return null;
+                    // 기존 오더의 허용 밖 값은 보존해 표시한다(기본 USD로 덮어쓰지 않음).
+                    const raw = String(current).trim().toUpperCase();
+                    return (
+                      <option value={current} disabled>
+                        {`${raw} (허용 외 — 전송 차단)`}
+                      </option>
+                    );
+                  })()}
                 </select>
               </div>
-              <div className="col-span-3 flex items-end justify-center pb-1">
+              <div className="col-span-3">
+                <label className="text-[9px] font-bold text-slate-400 mb-1 block">
+                  Country of Origin <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  {...register(`packages.${nestIndex}.items.${k}.country_origin`)}
+                  aria-label="Country of Origin"
+                  className="w-full text-xs h-9 bg-white border border-slate-200 rounded-lg"
+                >
+                  {/* TASK-B-421 (Issue #1677): 빈 선택지를 두지 않는다. 값은 alpha-3, 표시는 코드 우선. */}
+                  {countryOriginOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+                {errors?.packages?.[nestIndex]?.items?.[k]?.country_origin && (
+                  <p className="text-[9px] text-rose-500 mt-1">{errors.packages[nestIndex].items[k].country_origin?.message}</p>
+                )}
+              </div>
+              <div className="col-span-1 flex items-end justify-center pb-1">
                 <button 
                   type="button" 
                   onClick={() => remove(k)}
@@ -240,7 +282,7 @@ export const ORDER_REGISTRATION_DEFAULT_VALUES = {
       special_cargo_type: 'NONE',
       content_type: 'GENERAL',
       domestic_ref_no: '',
-      items: [{ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT }],
+      items: [{ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT, country_origin: 'KR' }],
     },
   ],
 };
@@ -257,6 +299,13 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   const t = useTranslations('Orders');
   const te = useTranslations('Errors');
   const router = useRouter();
+  // TASK-B-421 후속: 화면 언어에 따른 원산지 기본값(ko→KR, ja→JP, zh→CN, 그 외→US)
+  const locale = useLocale();
+  const defaultCountryOrigin = defaultOriginForLocale(locale);
+  const countryOriginOptions = useMemo(
+    () => COUNTRY_ORIGIN_CODES.map((code) => ({ value: code, label: formatCountryOrigin(code, locale) })),
+    [locale],
+  );
   const [affiliation, setAffiliation] = React.useState<Affiliation>(null);
   const [isLoadingAffiliation, setIsLoadingAffiliation] = React.useState(true);
 
@@ -271,7 +320,13 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
     formState: { errors, isSubmitting } 
   } = useForm<OrderRegistrationInput>({
     resolver: zodResolver(orderRegistrationSchema) as any,
-    defaultValues: (externalDefaults ?? ORDER_REGISTRATION_DEFAULT_VALUES) as any,
+    defaultValues: (externalDefaults ?? {
+      ...ORDER_REGISTRATION_DEFAULT_VALUES,
+      packages: ORDER_REGISTRATION_DEFAULT_VALUES.packages.map((pkg) => ({
+        ...pkg,
+        items: pkg.items.map((item) => ({ ...item, country_origin: defaultCountryOrigin })),
+      })),
+    }) as any,
   });
 
   const isAgencyShipper = affiliation?.role === USER_ROLES.AGENCY_SHIPPER;
@@ -299,32 +354,62 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   const clearShipperInfoFields = useCallback(() => {
     SHIPPER_INFO_FIELDS.forEach((f) => setValue(f, ''));
   }, [setValue]);
-  // "내 정보 사용" 재전환 시 affiliation 파생값으로 복원 (loadAffiliation else-branch와 동일 값)
-  const restoreAutoShipperInfo = useCallback(() => {
+  // TASK-B-401 (Issue #1573, IMP-220) 안 1: "내 정보 사용"으로 복원할 affiliation 파생값 맵.
+  // - 파생값이 비어 있지 않은 필드만 덮어쓴다 (빈 파생값 → 기존 입력 유지, 저장값 빈 값 소실 방지)
+  // - affiliation 미로드(신규 등록 초기·수정 모드 로드 전/실패) 시에도 기존과 동일하게
+  //   shippers 목록 기반 autoShipperName은 채운다 (신규 등록 흐름 불변)
+  const buildAutoShipperValues = useCallback((): Record<string, string> => {
+    const values: Record<string, string> = {};
+    const put = (field: string, value: string | null | undefined) => {
+      if (value) values[field] = value;
+    };
     if (affiliation?.isIndividual) {
-      setValue('shipper_name', affiliation.userName || '');
-      setValue('shipper_contact_name', affiliation.userName || '');
-      setValue('shipper_contact_email', affiliation.userEmail || '');
-      setValue('shipper_contact_phone', stripNonDigits((affiliation as any)?.userPhone || ''));
+      put('shipper_name', affiliation.userName);
+      put('shipper_contact_name', affiliation.userName);
+      put('shipper_contact_email', affiliation.userEmail);
+      put('shipper_contact_phone', stripNonDigits((affiliation as any)?.userPhone || ''));
+      // TASK-B-427 (판정 4): 개인 프로필 주소 (비어 있지 않은 값만 반영 — 빈 값은 기존 입력 유지)
+      const personal = (affiliation as any).personalAddress;
+      if (personal?.address) {
+        put('shipper_country_code', personal.country_code || 'KR');
+        put('shipper_state_province', personal.state_province);
+        put('shipper_city', personal.city);
+        put('shipper_address', personal.address);
+        put('shipper_address_detail', personal.address_detail);
+        put('shipper_zipcode', personal.zipcode);
+        put('shipper_address_english', personal.address_english);
+        put('shipper_address_detail_english', personal.address_detail_english);
+      }
     } else {
       const matchedShipper = shippers.find((s: any) => s.id === affiliation?.orgId);
-      setValue('shipper_name', autoShipperName);
-      setValue('shipper_contact_name', affiliation?.userName || '');
-      setValue('shipper_contact_email', affiliation?.userEmail || '');
-      setValue('shipper_contact_phone', stripNonDigits((affiliation as any)?.userPhone || ''));
-      setValue('shipper_address', matchedShipper?.address || affiliation?.orgAddress || '');
-      setValue('shipper_biz_no', matchedShipper?.biz_no || affiliation?.orgBizNo || '');
-      setValue('shipper_country_code', affiliation?.orgCountryCode || 'KR');
-      setValue('shipper_state_province', affiliation?.orgStateProvince || '');
-      setValue('shipper_city', affiliation?.orgCity || '');
-      setValue('shipper_address_detail', affiliation?.orgAddressDetail || '');
-      setValue('shipper_zipcode', affiliation?.orgZipcode || '');
+      put('shipper_name', autoShipperName);
+      put('shipper_contact_name', affiliation?.userName);
+      put('shipper_contact_email', affiliation?.userEmail);
+      put('shipper_contact_phone', stripNonDigits((affiliation as any)?.userPhone || ''));
+      put('shipper_address', matchedShipper?.address || affiliation?.orgAddress);
+      put('shipper_biz_no', matchedShipper?.biz_no || affiliation?.orgBizNo);
+      put('shipper_country_code', affiliation ? (affiliation.orgCountryCode || 'KR') : undefined);
+      put('shipper_state_province', affiliation?.orgStateProvince);
+      put('shipper_city', affiliation?.orgCity);
+      put('shipper_address_detail', affiliation?.orgAddressDetail);
+      put('shipper_zipcode', affiliation?.orgZipcode);
+      // TASK-B-427 (판정 4): 법인 주소 영문
+      put('shipper_address_english', (affiliation as any)?.orgAddressEnglish);
+      put('shipper_address_detail_english', (affiliation as any)?.orgAddressDetailEnglish);
     }
+    return values;
+  }, [affiliation, shippers, autoShipperName]);
+
+  // "내 정보 사용" 재전환 시 affiliation 파생값 복원 (loadAffiliation else-branch와 동일 값,
+  // 단 빈 파생값은 기존 입력을 덮어쓰지 않는다 — TASK-B-401 안 1)
+  const restoreAutoShipperInfo = useCallback(() => {
+    const values = buildAutoShipperValues();
+    Object.entries(values).forEach(([field, value]) => setValue(field as any, value));
     setValue('shipper_address_english', '');
     setValue('shipper_address_detail_english', '');
     // TASK-B-399 PR2: auto 전환 시 회사명 클리어 → 서버가 NULL 저장(모드 추론 auto).
     setValue('shipper_company', '');
-  }, [affiliation, shippers, autoShipperName, setValue]);
+  }, [buildAutoShipperValues, setValue]);
 
   // "수기입력" 클릭 — 화주 정보 전체 필드 초기화 + 활성화 (TASK-B-296 ②)
   const handleShipperManualClick = useCallback(() => {
@@ -334,11 +419,30 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   }, [clearShipperInfoFields]);
 
   // "내 정보 사용" 클릭 — affiliation 파생값 복원 + 비활성화
+  // TASK-B-401 (Issue #1573) 안 1: 수정 모드에서 복원할 파생값이 하나도 없으면 전환을 막아
+  // 저장된 화주 정보가 빈 값으로 덮어써지는 것을 차단한다 (신규 등록은 기존 동작 유지).
+  // JSJung 결정 (2026-12-04): 로그인 사용자 소속과 오더 화주 조직이 **조직 식별자로 다르면**
+  // 전환을 막아 두 조직의 화주 정보가 섞이지 않게 한다 (비교는 표시 이름이 아닌 식별자).
+  // - 조직 소속: affiliation.orgId ↔ 오더 shipper_id
+  // - 개인 화주: affiliation.dummyIndividualId(개인 화주 식별자) ↔ 오더 shipper_id
+  // - affiliation 미로드·식별자 없음: 불확실 시 차단
   const handleShipperAutoClick = useCallback(() => {
+    if (orderId) {
+      const orderShipperId = (externalDefaults as any)?.shipper_id ?? watch('shipper_id');
+      const myShipperId = affiliation?.isIndividual ? affiliation?.dummyIndividualId : affiliation?.orgId;
+      if (!affiliation || !myShipperId || !orderShipperId || myShipperId !== orderShipperId) {
+        toast.info(t('shipper_auto_org_mismatch'));
+        return;
+      }
+      if (Object.keys(buildAutoShipperValues()).length === 0) {
+        toast.info(t('shipper_auto_restore_none'));
+        return;
+      }
+    }
     setShipperToggled(true);
     setShipperNameMode('auto');
     restoreAutoShipperInfo();
-  }, [restoreAutoShipperInfo]);
+  }, [orderId, affiliation, externalDefaults, watch, buildAutoShipperValues, restoreAutoShipperInfo, t]);
 
   // TASK-B-284 (Issue #1070): WAREHOUSED+UPS 부분 수정 — 잠긴 필드 헬퍼
   const lockTransportMode = !!editScope?.lockTransportMode;
@@ -456,20 +560,33 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
   }, [addressBookDisplayName, watch]);
 
   useEffect(() => {
-    // TASK-B-287 (Issue #1078 / DEF-B-058): 수정(edit) 모드에서는 신규등록용 화주정보 자동완성 스킵 —
-    //   edit/page.tsx가 getOrderDetails()로 불러온 오더의 원래 저장값을 로그인 계정 소속 정보로
-    //   덮어쓰면 안 됨 (로그인 계정이 실제 화주와 다르면 고객 데이터 오염)
-    if (orderId) return;
+    // TASK-B-401 (Issue #1573, 안 A): 수정 모드에서도 affiliation은 로드한다 —
+    //   배지 표시·autoShipperName 계산(모드 판정)·"내 정보 사용" 전환 시 복원에만 사용한다.
     async function loadAffiliation() {
       try {
         const data = await getCurrentUserAffiliation();
         setAffiliation(data);
+        // TASK-B-287 (Issue #1078 / DEF-B-058) 가드: 폼 값 자동완성(setValue)은 신규 등록에서만 —
+        //   수정 모드에서는 저장값을 로그인 계정 소속 정보로 덮어쓰지 않는다 (읽기 전용 로드).
+        if (orderId) return;
         if (data.isIndividual) {
           setValue('order_type', 'B2C_ECOM');
           setValue('shipper_id', data.dummyIndividualId);
           setValue('shipper_contact_name', data.userName);
           setValue('shipper_contact_email', data.userEmail);
           setValue('shipper_contact_phone', stripNonDigits(data.userPhone || ''));
+          // TASK-B-427 (판정 4): 개인은 자기 프로필 주소로 채운다 (비어 있지 않은 값만)
+          const personal = (data as any).personalAddress;
+          if (personal?.address) {
+            setValue('shipper_country_code', personal.country_code || 'KR');
+            setValue('shipper_state_province', personal.state_province || '');
+            setValue('shipper_city', personal.city || '');
+            setValue('shipper_address', personal.address || '');
+            setValue('shipper_address_detail', personal.address_detail || '');
+            setValue('shipper_zipcode', personal.zipcode || '');
+            setValue('shipper_address_english', personal.address_english || '');
+            setValue('shipper_address_detail_english', personal.address_detail_english || '');
+          }
         } else {
           const matchedShipper = shippers.find((s: any) => s.id === data.orgId);
           setValue('order_type', 'B2B');
@@ -484,6 +601,9 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
           setValue('shipper_city', data.orgCity || '');
           setValue('shipper_address_detail', data.orgAddressDetail || '');
           setValue('shipper_zipcode', data.orgZipcode || '');
+          // TASK-B-427 (판정 4): 법인 주소는 영문까지 채운다
+          if ((data as any).orgAddressEnglish) setValue('shipper_address_english', (data as any).orgAddressEnglish);
+          if ((data as any).orgAddressDetailEnglish) setValue('shipper_address_detail_english', (data as any).orgAddressDetailEnglish);
         }
       } catch (err) { logger.error(err); } finally { setIsLoadingAffiliation(false); }
     }
@@ -502,7 +622,16 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
       // 수기 모드로 열어 값을 보존한다. 회사명이 NULL인 기존 오더는 ⓐ 확정에 따라
       // 화주명이 다르면 수기 모드로 열리고 필수 컨트롤이 비어 저장이 차단된다.
       const savedCompany = (externalDefaults as any)?.shipper_company;
-      if ((saved && saved !== autoShipperName) || !!savedCompany) {
+      // 저장된 회사명은 affiliation 로드 없이도 확정이므로 로드 완료를 기다리지 않고 즉시 수기 모드.
+      if (savedCompany) {
+        setShipperNameMode('manual');
+        return;
+      }
+      // TASK-B-401 (Issue #1573, 안 A): 조직 정보(affiliation) 로드 완료 전에는 모드를 판정하지 않는다 —
+      //   autoShipperName이 빈 값인 상태에서 저장값과 비교하면 항상 불일치해
+      //   자동 모드 오인(수기입력으로 열림)이 발생한다.
+      if (isLoadingAffiliation) return;
+      if (saved && saved !== autoShipperName) {
         setShipperNameMode('manual');
       }
       return;
@@ -511,7 +640,7 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
       restoreAutoShipperInfo();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderId, shipperNameMode, autoShipperName, restoreAutoShipperInfo]);
+  }, [orderId, isLoadingAffiliation, shipperNameMode, autoShipperName, restoreAutoShipperInfo]);
 
   const { fields: packageFields, append: appendPackage, remove: removePackage } = useFieldArray({
     control,
@@ -1130,7 +1259,15 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
                         <div className="flex justify-between items-center mb-1">
                           <label className="text-[10px] font-bold text-slate-500">{t('shipper_label')} <span className="text-rose-500">*</span></label>
                           <ZenBadge variant={affiliation?.isIndividual ? "info" : "success"} className="text-[9px] py-0 px-1">
-                            {affiliation ? (affiliation.isIndividual ? "개인 화주" : (affiliation.orgName || "법인 화주")) : "Checking..."}
+                            {affiliation
+                              ? (affiliation.isIndividual ? "개인 화주" : (affiliation.orgName || "법인 화주"))
+                              : (isLoadingAffiliation
+                                ? "Checking..."
+                                // TASK-B-401 (Issue #1573) 목표 3: affiliation 로드 실패·값 없음 시에도
+                                // Checking... 대신 저장값 기반으로 표시해 잔존을 해소한다.
+                                : ((externalDefaults as any)?.shipper_company
+                                  || (externalDefaults as any)?.shipper_name
+                                  || t('shipper_badge_no_info')))}
                           </ZenBadge>
                         </div>
 
@@ -1492,7 +1629,7 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
                     <ZenButton 
                       type="button" 
                       variant="glass" 
-                      onClick={() => appendPackage({ packing_unit: 'BOX', packing_count: 1, physical_box_count: 1, gross_weight: 0, special_cargo_type: 'NONE', content_type: transportMode === 'UPS' ? 'NONDOC' : 'GENERAL', domestic_ref_no: '', items: [{ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT }] })}
+                      onClick={() => appendPackage({ packing_unit: 'BOX', packing_count: 1, physical_box_count: 1, gross_weight: 0, special_cargo_type: 'NONE', content_type: transportMode === 'UPS' ? 'NONDOC' : 'GENERAL', domestic_ref_no: '', items: [{ item_name: '', quantity: 1, unit_price: 0, currency: 'USD', item_packing_unit: DEFAULT_PACKING_UNIT, country_origin: defaultCountryOrigin }] })}
                       className="px-3 py-1 text-xs"
                     >
                       <Plus size={14} /> 패키지 추가
@@ -1625,6 +1762,8 @@ export const OrderRegistrationForm: React.FC<OrderRegistrationFormProps> = ({
                           hsLookupResultMap={hsLookupResultMap}
                           onItemNameBlur={(k) => handleItemNameBlur(i, k)}
                           onAcceptHsLookup={(k) => handleAcceptHsLookup(i, k)}
+                          defaultCountryOrigin={defaultCountryOrigin}
+                          countryOriginOptions={countryOriginOptions}
                         />
                       </motion.div>
                     ))}

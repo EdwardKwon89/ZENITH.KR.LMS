@@ -9,6 +9,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 //   WAREHOUSED에서만 등장하는 실측 패키지 id를 전달한다.
 
 vi.mock('next-intl', () => ({
+  // TASK-B-421: 폼이 화면 언어를 읽으므로 useLocale 목을 추가한다.
+  useLocale: () => 'ko',
   useTranslations: () => (key: string) => key,
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));

@@ -38,8 +38,13 @@ export const STATEMENT_ROUTES: Record<StatementArea, StatementRouteConfig> = {
   },
   shipper: {
     basePath: '/shipper/statements',
-    permission: '/shipper',
-    roles: [USER_ROLES.SHIPPER, USER_ROLES.AGENCY_SHIPPER],
+    // TASK-B-417 (Issue #1657, Aiden 권장안 A 확정): 화주 청구서 화면 이용 역할에 CORPORATE 추가.
+    // permission을 `/shipper` 광역이 아닌 **경로 한정**으로 바꾼다 — 목표 5(다른 /shipper 화면
+    // 이용 역할 불변)와 목표 6(코드 기본값·DB 설정 양쪽 일치)을 같은 변경으로 충족한다.
+    permission: '/shipper/statements',
+    // TASK-B-422 (Issue #1679): 목표표는 `/shipper (화주 화면 전체) 허용`을 네 역할 모두에 적용 —
+    //   B-417의 3역할(INDIVIDUAL 제외)에서 목표표 기준 4역할로 확장한다(Q3: 표가 범위 결정을 대체).
+    roles: [USER_ROLES.SHIPPER, USER_ROLES.AGENCY_SHIPPER, USER_ROLES.CORPORATE, USER_ROLES.INDIVIDUAL],
     canCreate: false,
     allowAdhoc: false,
     canSettleOrders: false,

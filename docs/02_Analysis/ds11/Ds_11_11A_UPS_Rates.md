@@ -180,10 +180,16 @@ Team A가 제공하는 API 계약 — Team B가 오더 등록 화면 연동 시 
 - **DB**: `zen_ups_surge_fees` — 출발지는 한국 고정(ZENITH는 한국 발송 전용)이므로 출발지 컬럼 없음. 도착국(`destination_country_code`, ISO alpha-3) × 적용기간(`effective_from`~`effective_until`)별로 **kg당 단가**(`selling_rate_per_kg`/`cost_rate_per_kg`)를 관리.
 - **계산식** (`pricing-engine.ts` `applySurgeFee()`):
   ```
+  [v1 — 게이트 미설정/적용일 이전]
   surgeFeeSellingAmount = selling_rate_per_kg × chargeableKg × (1 + fuelSurchargeRate)
   surgeFeeCostAmount    = cost_rate_per_kg × chargeableKg × (1 + fuelSurchargeCostRate)
+
+  [v2 — FUEL_RULE_V2_EFFICIENT_FROM 적용일 이후 등록 오더 (Issue #1647, JSJung 결정)]
+  surgeFeeSellingAmount = selling_rate_per_kg × chargeableKg                    (유류 미포함 — 순수값)
+  surgeFeeCostAmount    = cost_rate_per_kg × chargeableKg                       (원가도 순수값)
+  fuelSurchargeCostAmount(원가 유류) = (baseCostPrice + 순수 원가 급증) × fuelCostRate
   ```
-  유류할증료가 항상 추가 부과되는 항목(SNTL 자료·UPS 공식 PDF 확인).
+  v1에서는 유류할증료가 항상 추가 부과되는 항목(SNTL 자료·UPS 공식 PDF 확인). **v2에서는 급증의 유류가 급증 항목에서 빠져 유류할증료 항목으로 이동**하며, 원가 총액 `totalCostPrice`는 v1과 같다(규칙 6 재해석 — "원가 **총액** 불변", 항목 배분만 변경).
 - **조회**: `freight.ts`가 `destCountryCode`+기준일(`referenceDate`) 기준 유효한 단가 1건을 조회해 `UpsPricingData.surgeFee`로 전달. 조회 결과 없으면 0원 처리(하위 호환).
 - **총액 반영**: `UpsFreightResult.totalSellingPrice`/`totalCostPrice`에 자동 합산. Agency 단계는 `platformSellingTotal` 그대로 상속. Shipper 단계는 기타 부가요금과 동일하게 **할인 미적용 pass-through**(`computeShipperFreight` 5번째 인자).
 - **Admin CRUD**: `rates-mutation.ts`의 `createUpsSurgeFee`/`updateUpsSurgeFee`/`deleteUpsSurgeFee` (11.2 참조), `/admin/ups-rates` "급증 수수료" 탭.
