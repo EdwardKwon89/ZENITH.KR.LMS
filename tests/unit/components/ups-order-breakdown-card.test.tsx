@@ -334,3 +334,88 @@ describe('TASK-B-300 ④: 청구중량(Billing Weight) 표시 추가', () => {
     expect(fixed).toBe(5);
   });
 });
+
+describe('TC-B431-CARD: 통화 표시 정합 (Issue #1715 · 판정 1~3)', () => {
+  it('판정 1: KRW — ₩와 정수로 표시된다 (소수점 없음)', () => {
+    render(
+      <UpsOrderBreakdownCard
+        orderNo="ZEN-B431-KRW"
+        destCountryCode="KR"
+        transportMode="UPS"
+        snapshotMeta={{
+          platform: {
+            currency: 'KRW',
+            breakdown: {
+              baseSellingPrice: 306200,
+              fuelSurchargeSellingAmount: 45000,
+              surgeFeeSellingAmount: 0,
+              otherChargesSellingTotal: 41800,
+            },
+            totalSellingPrice: 393000,
+          },
+        }}
+        packages={[{ gross_weight: 5 }]}
+      />
+    );
+    expect(screen.getByText('₩306,200')).toBeTruthy();
+    expect(screen.getByText('₩393,000 KRW')).toBeTruthy();
+    // KRW 금액 span에는 소수점이 없다 (체중 "5.00 kg" 등과 구분)
+    const krwAmounts = screen.getAllByText(/₩/);
+    expect(krwAmounts.length).toBeGreaterThan(0);
+    expect(krwAmounts.every((el) => !el.textContent?.includes('.00'))).toBe(true);
+  });
+
+  it('판정 2 (무회귀): USD는 $와 소수 2자리로 표시된다', () => {
+    render(
+      <UpsOrderBreakdownCard
+        orderNo="ZEN-B431-USD"
+        destCountryCode="US"
+        transportMode="UPS"
+        snapshotMeta={{
+          platform: {
+            currency: 'USD',
+            breakdown: {
+              baseSellingPrice: 150,
+              fuelSurchargeSellingAmount: 25,
+              surgeFeeSellingAmount: 10,
+              otherChargesSellingTotal: 5,
+            },
+            totalSellingPrice: 190,
+          },
+        }}
+        packages={[{ gross_weight: 3 }]}
+      />
+    );
+    expect(screen.getByText('$150.00')).toBeTruthy();
+    expect(screen.getByText('$190.00 USD')).toBeTruthy();
+  });
+
+  it('판정 3: 통화를 모르면 달러로 단정하지 않는다 — 기호 없이 숫자만 표시된다', () => {
+    render(
+      <UpsOrderBreakdownCard
+        orderNo="ZEN-B431-NO"
+        destCountryCode="KR"
+        transportMode="UPS"
+        snapshotMeta={{
+          platform: {
+            // currency 키 없음 (통화 미상)
+            breakdown: {
+              baseSellingPrice: 306200,
+              fuelSurchargeSellingAmount: 45000,
+              surgeFeeSellingAmount: 0,
+              otherChargesSellingTotal: 41800,
+            },
+            totalSellingPrice: 393000,
+          },
+        }}
+        packages={[{ gross_weight: 5 }]}
+      />
+    );
+    // 달러 대체 없음
+    expect(screen.queryByText(/\$306,200/)).toBeNull();
+    expect(screen.queryByText(/USD/)).toBeNull();
+    // 기호 없이 정수만
+    expect(screen.getByText('306,200')).toBeTruthy();
+    expect(screen.getByText((content) => content.trim() === '393,000')).toBeTruthy();
+  });
+});

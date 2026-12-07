@@ -89,13 +89,17 @@ export default function UpsOrderBreakdownCard({
   const totalFreight = isPlatformBlock
     ? Number(platformMeta?.totalSellingPrice ?? (baseFreight + fuelSurcharge + surgeFee + extraCharges))
     : Number(activeData.agencySellingPrice ?? activeData.finalFreight ?? (baseFreight + fuelSurcharge + surgeFee + extraCharges));
-  const currencyCode = String(activeData.currency || platformMeta?.currency || 'USD');
+  // TASK-B-431 (Issue #1715): 통화를 알 수 없으면 달러로 단정하지 않는다.
+  //   알 수 없는 통화는 기호 없이 정수로만 표시한다(금액 단위를 모르면 소수 자릿수도 단정할 수 없다).
+  const currencyCode = String(activeData.currency || platformMeta?.currency || '');
   const currencySymbol = currencyCode === 'KRW' ? '₩' : currencyCode === 'USD' ? '$' : '';
   // TASK-B-302 (Issue #1123): KRW는 올림된 정수값이므로 소수점 미표시, USD는 2자리(센트) 표시 유지
   const fmtAmount = (n: number) =>
     currencyCode === 'KRW'
       ? n.toLocaleString()
-      : n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      : currencyCode === 'USD'
+        ? n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : n.toLocaleString();
 
   return (
     <div className="bg-gradient-to-br from-slate-900 via-zinc-900 to-amber-950 text-white rounded-3xl p-6 shadow-xl border border-amber-500/20 flex flex-col gap-6">

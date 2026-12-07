@@ -20,6 +20,7 @@ const AGENCY_DISPLAY_KEYS = [
   'agencySellingPrice', // 합계
   'discountRate', // 할인율
   'agencyOtherChargesTotal', // 대리점 부가 합계(기타 계열)
+  'currency', // TASK-B-431: 통화 값 1개(오더 전체 통화 — 플랫폼 블록은 내리지 않음)
 ] as const;
 
 /** 화주 블록에 내려줄 키 — UpsShipperFreightResult에서 표시용만 허용 */
@@ -30,6 +31,7 @@ const SHIPPER_DISPLAY_KEYS = [
   'otherChargesSellingTotal',
   'finalFreight', // 합계
   'shipperDiscountRate',
+  'currency', // TASK-B-431: 통화 값 1개
 ] as const;
 
 /** 플랫폼 블록(관리자 전용)에 내려줄 키 — 원가 키는 여기서도 제외해 방어를 겹친다 */
@@ -55,6 +57,24 @@ function pickDisplayKeys(
     if (k in block) out[k] = block[k];
   }
   return Object.keys(out).length > 0 ? out : null;
+}
+
+/**
+ * TASK-B-431 (Issue #1715): 대리점·화주 블록에도 **통화 값 하나**를 내려준다.
+ * - 기존 오더의 대리점·화주 블록에는 `currency` 키가 저장돼 있지 않으므로 **저장 데이터에 의존하지 않는다**:
+ *   플랫폼 블록(오더 전체 통화)의 값을 채운다. 플랫폼 **블록 자체는 내리지 않는다**(키 단위 허용 유지).
+ * - 통화를 알 수 없으면(undefined/null) 키를 만들지 않는다 — 카드가 미상으로 표시한다.
+ */
+function fillCurrency<T extends Record<string, any> | null>(
+  block: T,
+  platformCurrency: unknown
+): T {
+  if (!block || !('currency' in block)) {
+    if (block && platformCurrency) {
+      (block as Record<string, any>).currency = platformCurrency;
+    }
+  }
+  return block;
 }
 
 export interface SnapshotRoleFilterOptions {
@@ -84,8 +104,8 @@ export function filterSnapshotMetaForRole(
   if (opts.isAdmin) {
     const out: Record<string, any> = {};
     const platform = pickDisplayKeys(meta.platform, PLATFORM_DISPLAY_KEYS);
-    const agency = pickDisplayKeys(meta.agency, AGENCY_DISPLAY_KEYS);
-    const shipper = pickDisplayKeys(meta.shipper, SHIPPER_DISPLAY_KEYS);
+    const agency = fillCurrency(pickDisplayKeys(meta.agency, AGENCY_DISPLAY_KEYS), meta.platform?.currency);
+    const shipper = fillCurrency(pickDisplayKeys(meta.shipper, SHIPPER_DISPLAY_KEYS), meta.platform?.currency);
     if (platform) out.platform = platform;
     if (agency) out.agency = agency;
     if (!opts.agencyDirect && shipper) out.shipper = shipper;
@@ -94,10 +114,10 @@ export function filterSnapshotMetaForRole(
 
   const out: Record<string, any> = {};
   if (opts.isAgency) {
-    const agency = pickDisplayKeys(meta.agency, AGENCY_DISPLAY_KEYS);
+    const agency = fillCurrency(pickDisplayKeys(meta.agency, AGENCY_DISPLAY_KEYS), meta.platform?.currency);
     if (agency) out.agency = agency;
     if (!opts.agencyDirect) {
-      const shipper = pickDisplayKeys(meta.shipper, SHIPPER_DISPLAY_KEYS);
+      const shipper = fillCurrency(pickDisplayKeys(meta.shipper, SHIPPER_DISPLAY_KEYS), meta.platform?.currency);
       if (shipper) out.shipper = shipper;
     }
   }
@@ -106,7 +126,7 @@ export function filterSnapshotMetaForRole(
   // 오더 shipper_id와 agency_org_id에 모두 쓰이기 때문이다(등록 경로가 자기 org를
   // shipper_id로 저장). role이 shipper인 경우도 마찬가지로 agencyDirect이면 화주 탭을 막는다.
   if (opts.isShipper && !opts.agencyDirect) {
-    const shipper = pickDisplayKeys(meta.shipper, SHIPPER_DISPLAY_KEYS);
+    const shipper = fillCurrency(pickDisplayKeys(meta.shipper, SHIPPER_DISPLAY_KEYS), meta.platform?.currency);
     if (shipper) out.shipper = shipper;
   }
   return Object.keys(out).length > 0 ? out : null;
