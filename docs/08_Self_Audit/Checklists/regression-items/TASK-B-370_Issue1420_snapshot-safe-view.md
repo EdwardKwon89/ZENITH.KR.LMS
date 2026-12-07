@@ -25,14 +25,7 @@
 | TC-370-14 | 실측 경로 비소유 MANAGER | 패키지 SELECT/UPDATE는 가능하지만 스냅샷 불변(111) | 동일 |
 | TC-370-11 | 등록 경로 직접 화주 회귀 | SHIPPER·CORPORATE·AGENCY_SHIPPER 스냅샷 생성(admin client) | `tests/unit/orders/direct-shipper-ups-snapshot.test.ts` |
 
-**되돌리기 검증 (실측)**:
-
-| RST | 되돌린 구현 | 결과 | 복구 |
-| :-- | :-- | :-- | :-- |
-| RST-1 | 소유 검증 헬퍼를 항상 `true` | **2 failed / 15 passed** (등록 비소유·TC-SNAP-08) | 17/17 PASS |
-| RST-2 | `refresh` 조회를 base table로 원복 | **2 failed / 8 passed** (TC-SNAP-01·03) | 10/10 PASS |
-| RST-3 | `saveOrderRateSnapshot` 소유 검증 제거 | **1 failed / 6 skipped** (비소유 INSERT 1건) | 7/7 PASS |
-| RST-4 | 실측 경로 가드(`L1167`)를 항상 true | **1 failed / 9 passed** (비소유 MANAGER가 스냅샷 404로 덮어씀) | 10/10 PASS |
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 **회귀 검증**: `npm run test:regression` → **293파일 / 2,248케이스 전부 PASS (exit 0)**. `npm run build` → **성공 (exit 0)**. `zen_error_logs` 최근 1일 신규 ERROR 0건.
 **R-12 Ds-11**: 서버 액션 export 시그니처 변경 없음(lib 함수 `refreshUpsRateSnapshot` 파라미터 추가는 Ds-11 대상 아님) → 해당 없음.
