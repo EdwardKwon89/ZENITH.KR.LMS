@@ -19,7 +19,10 @@ interface Member {
 
 const STATUS_OPTIONS = ['', 'ACTIVE', 'PENDING', 'SUSPENDED'] as const;
 const ROLE_OPTIONS = ['', 'INDIVIDUAL', 'CORPORATE', 'ADMIN', 'CARRIER'] as const;
-const GRADE_OPTIONS = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'VIP'];
+// TASK-B-430 (Issue #1713, Edward 결정): PLATINUM·VIP는 운영하지 않음 —
+// 등급 마스터(grade_master)에 없는 값은 zen_profiles.grade_code 외래 키로 저장되지 않는다.
+// (shippers 등록의 grade 선택지는 zen_agency_shippers.grade — 외래 키 없는 별도 컬럼이라 범위 밖.)
+const GRADE_OPTIONS = ['IRON', 'BRONZE', 'SILVER', 'GOLD'];
 
 const STATUS_BADGE: Record<string, string> = {
   ACTIVE: 'bg-emerald-100 text-emerald-800',
