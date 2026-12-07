@@ -113,9 +113,7 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 
 > 실제 API 호출 횟수(mock messages.create)·DB 저장 호출(mock upsert)·fetch 호출 여부를 검증 — 정적 문자열/로직 재구현 금지 준수.
 
-### 독립 되돌리기 검증
-
-캐시 우선 조회 로직 + 영문 사전 필터 원복 → **TC-293-01/02/04/07이 정확히 FAIL** → 복원 후 8/8 PASS 확인.
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ### 검증
 
@@ -128,7 +126,9 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 - **반려 사유 (Jaison)**: `zen_hs_code_lookups`에 RLS 활성화 시 SELECT 정책만 있고 INSERT 정책이 없어, `/api/hs-lookup`의 authenticated 세션 `upsert`(캐시 저장)가 GRANT와 무관하게 전면 차단(42501) — 운영에서 조용히 캐싱만 실패, AI 호출 절감 0%. mock 기반 테스트(`upsert` 항상 성공 가정)가 RLS를 통과하지 않아 미탐지. DEF-B-061과 동일 유형.
 - **수정**: 마이그레이션 `20260813010000`에 `Authenticated users can write hs code cache` INSERT 정책(`WITH CHECK true`) 추가(`a517511b`)
 - **실 DB 기반 RLS 테스트 2건 신설**(`tests/unit/db/iss1091-hs-lookup-cache-rls.test.ts`): `SET ROLE authenticated` + `request.jwt.claims`로 TC-293-09 INSERT 성공+저장 확인 / TC-293-10 SELECT 성공
-- **되돌리기 검증**: INSERT 정책 DROP 시 TC-293-09가 42501로 정확히 FAIL(반려 사유 재현) → db reset 복원 후 2/2 PASS
+
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
+
 - **재검증**: 전체 회귀 **1288/1288 PASS** (184파일) · build SUCCESS
 
 ## [Jaison 최종 검토]

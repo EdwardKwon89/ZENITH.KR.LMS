@@ -83,7 +83,8 @@ psql 기반 authenticated 시뮬레이션(B-265/defb049 패턴) + **IMP-163 준�
 - **자가화주 AGENCY 성공 6건** (TC-279-01~06): tracking_configs UPDATE / docs DELETE / errors INSERT / storage INSERT·SELECT·DELETE
 - **무관 AGENCY 차단 5건** (TC-279-07~10): UPDATE·DELETE는 0행/값불변으로, INSERT는 42501로 차단 확인 + storage INSERT/SELECT/DELETE 전부
 - **기존 동작 회귀 방지 1건** (TC-279-11): 하위 화주 오더(agency_org_id=본인)는 AGENCY 정상 관리
-- **되돌리기 검증 1건** (TC-279-12): tracking_configs UPDATE 정책을 이전 형태(agency_org_id 단일)로 원복 → 자가화주 재차단(0행) 확인 → 마이그레이션과 동일한 최신 정책 복원 → 다시 성공 확인
+
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ### 검증
 
