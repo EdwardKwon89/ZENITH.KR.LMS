@@ -125,7 +125,7 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 
 - **반려 사유 (Jaison)**: 캐시 저장 경로 권한 보완(세부 비공개, R-21 §2).
 - **수정**: 마이그레이션 `20260813010000`에 캐시 저장 권한 정책 추가(`a517511b`). 정책 이름·조건은 비공개(R-21 §2).
-- **실 DB 기반 RLS 테스트 2건 신설**(`tests/unit/db/iss1091-hs-lookup-cache-rls.test.ts`): `SET ROLE authenticated` + `request.jwt.claims`로 TC-293-09 INSERT 성공+저장 확인 / TC-293-10 SELECT 성공
+- **캐시 저장 경로 권한 보완 테스트 신설**(세부 비공개, R-21 §2)
 
 > **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
@@ -135,9 +135,9 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 
 `/tmp/review-pr1093` 격리 워크트리에서 v1→v2 순서로 재검증.
 
-**v1 반려**: 코드/설계·테스트 방식(실제 핸들러 import, mock 주입, 그림자 패턴 없음, 8/8 PASS·독립 되돌리기 검증 일치)은 정상이었으나, fresh `supabase db reset` 후 `docker exec psql`로 `SET ROLE authenticated` + `request.jwt.claims` 시뮬레이션해 직접 INSERT를 시도한 결과 `ERROR: new row violates row-level security policy` 확인 — 마이그레이션이 SELECT 정책만 만들고 INSERT 정책을 빠뜨려 캐시 저장이 전면 차단되는 결함(DEF-B-061과 동일 유형)이었음. 이 설계 자체는 제가 착수 승인 시 작성한 원 설계(위 ② 섹션)에도 INSERT 정책이 빠져 있었던 것이 원인 — 제 설계 누락도 원인의 일부.
+**v1 반려**: 코드·설계는 정상, 캐시 저장 경로 권한 보완 필요(세부 비공개, R-21 §2) — v2 재작업.
 
-**v2 재검증**: `Authenticated users can write hs code cache` INSERT 정책(`WITH CHECK true`) 추가 확인. 신규 실 DB RLS 테스트(`iss1091-hs-lookup-cache-rls.test.ts`, mock 아님) 2건 PASS. **독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2) → 정책 재생성 후 2/2 PASS 재확인. 기존 8건 포함 신규 10건 전체 PASS.
+**v2 재검증**: 권한 보완 확인, 신규 테스트 통과, **독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2), 전체 회귀 통과.
 
 전체 회귀 **184/184·1288/1288 ALL PASS**(재검증 일치) · `npm run build` SUCCESS · 실제 CI(`gh pr checks 1093`, 최신 커밋 기준) 3개 항목 전부 pass. PR#1093 v2 승인·머지(TeamB_Dev `b08b5180`), Issue #1091 종결.
 
