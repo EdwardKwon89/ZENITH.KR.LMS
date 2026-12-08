@@ -61,7 +61,7 @@
 
 - [x] 구현 1~4 (헬퍼 / createOrder 사전 거부 / updateOrder 조건부 / 스냅샷 경고)
 - [x] 테스트 1~5 (단위 9 + 통합 2 + 대량 격리 1) — 신규 12건 PASS
-- [x] 되돌리기 3종 직접 수행·기재(섹션 4)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] **R-18**: DEF-B-151 `조치 상태`를 "TASK-B-336(Issue #1247)로 해결"로 갱신
 - [x] **관측성 판단 근거(지시 4)**: 핵심 지점 4기준 중 ①금전 영향(운임 스냅샷 누락 → 정산·인보이스 실패) 해당, ③침묵성(무음 return) 해당 → **2개 충족**. 다만 **사전 거부(구현 1)로 근본 해소**되고 `logger.warn`으로 가시화되므로 실시간 알림(`logClientError`)은 구성하지 않음
 - [x] **범위 밖 준수**: `orderRegistrationSchema` 무변경(`ups_product_code` optional 유지), `OrderRegistrationForm.tsx`·`UpsServiceSelector`·`bulk-order-template.ts`·`estimateUpsFreight`·스냅샷 계산 무변경. DEF/IMP 후보는 `[발견 이슈]`에 기재
