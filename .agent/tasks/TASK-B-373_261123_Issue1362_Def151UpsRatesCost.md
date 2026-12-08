@@ -410,17 +410,20 @@
 | 오더 등록 화면 | 페이지 로드·pageerror 0 (견적 패널은 wizard 3단계에서 표시되어 자동 캡처 미수행) | 실세션 스크린샷(비공개) |
 | `estimated_cost` | 오더 등록 폼이 DTO 표시 금액을 제출 — 소속 화주·**대리점(폼 입력)**·관리자·개인은 **변경 전후 동일**, OPERATOR는 변경 전 요율 조회 불가 → 변경 후 반환(개선, JSJung 확인) | 실세션 통합 5건 |
 
-**되돌리기 검증**
-
-| RST | 되돌린 구현 | 결과 | 복구 |
-|:--|:--|:--|:--|
-| RST-4 | 원가 조회 가드 1종 제거 | 4 failed | 27/27 PASS |
-| RST-5 | 소속 화주 DTO에 플랫폼 판매가 허용 | 1 failed | 12/12 PASS |
-| RST-6 | 소속 조회 오류를 비소속으로 폴백 | 1 failed | 12/12 PASS |
-| RST-7 | `getAgencyPricingPolicies` 가드 제거 | 1 failed | 27/27 PASS |
-| RST-8 | OPERATOR 코어를 세션 클라이언트로 되돌림 | **2 failed**(실세션) | 16/16 PASS |
-| RST-9 | AGENCY 미소속 지정을 예외로 되돌림 | 단위 **2 failed**·실세션 **1 failed** | 13/13·16/16 PASS |
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 - 회귀 항목: `docs/08_Self_Audit/Checklists/regression-items/TASK-B-373_Issue1362_ups-rates-guard-dto.md`
 - **비차단 이월**: 신규 오류 메시지 2종의 `trError` 키 통일(로케일 정합화), 다중 소속 실데이터 존재 여부는 Aiden·Edward 비공개 확인
 - **커밋 해시**: 코드 `0a7a798f07646a44618a2cfe1a4f1c226ddde769` / 문서 `0a7a798f07646a44618a2cfe1a4f1c226ddde769`
+
+### 6. CI 미실행(로컬 전용) — 실세션 통합 테스트
+
+`tests/integration/task-b373-estimate-scope-session.test.ts`는 **CI 미실행(로컬 전용)** 입니다. 아래는 목표 상태와 보호 수단입니다.
+
+- **게이트**: `RUN_B373_SESSION_TESTS=1`일 때만 실행됩니다.
+- **실행 환경**: 로컬 시드 DB 전제. 계정 정보는 저장소 밖 환경변수로 제공하며 문서·저장소에 적지 않습니다.
+- **실행 형태(수동)**: `RUN_B373_SESSION_TESTS=1 npx vitest run tests/integration/task-b373-estimate-scope-session.test.ts`
+- **현재 보호 수단**: 단위 테스트(CI 실행) + 로컬 수동 실행.
+- **검증 범위**: UPS 견적 경로의 소속 범위와 데이터 최소화를 실세션(역할별)으로 검증한다.
+- **운영 규칙**: 견적 경로의 소속 범위·DTO를 바꾸는 PR은 로컬 실행 결과(통과 건수)를 PR 본문에 기재한다(기재가 없으면 R-01에서 보완 요청).
+- **이연 해제 조건**: 위 범위를 다시 변경하는 Task가 발령될 때, 또는 본 사업 전 테스트 전략 정리 시 자기완결 전환 Task 발령을 재검토한다(Aiden이 IMP-222 묶음으로 관리).

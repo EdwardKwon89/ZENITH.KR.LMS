@@ -16,7 +16,8 @@
 | TC-372-03 | AGENCY 등록 단위 | `권한이 없습니다.` — 등록 액션은 PR-4a에서 제거 | `tests/integration/task-b372-admin-only.test.ts` |
 | TC-372-04 | 비유한 금액(ADMIN) | `cost_amount_invalid` — 등록 액션은 PR-4a에서 제거 | `tests/integration/task-b372-admin-only.test.ts` |
 | TC-372-05 | §1.2 helper 이동 | 단위 14/14 + 페이지 import 정상 | `tests/unit/finance/task-b352-error-locale.test.ts` |
-| TC-372-RST-1 | `assertAdminOnly` 가드 제거 | **3 failed / 3 passed** → 복구 6/6 | 통합 |
+
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 **회귀 검증**: `npm run test:regression` → **294파일 / 2,255케이스 전부 PASS (exit 0)**. `npm run build` → **성공 (exit 0)**. `zen_error_logs` 최근 1일 신규 ERROR 0건.
 **R-12 Ds-11**: 4개 함수 권한 admin 전용 정정, `check:ds11` OK.
