@@ -9,7 +9,7 @@
 | **우선순위** | P3 |
 | **상태** | ✅ 완료 |
 
-> **PR#1093 반려 → v2 재작업(2차)**: 캐시 저장 경로 권한 보완(세부 비공개, R-21 §2). 마이그레이션·실 DB 기반 RLS 테스트 2건 신설(`a517511b`).
+> **PR#1093 반려 → v2 재작업(2차)**: 캐시 저장 경로 권한 보완(세부 비공개, R-21 §2). 마이그레이션·테스트 신설(`a517511b`).
 
 ## 현재 상태 (분석 완료 — Issue #1091 참조)
 
@@ -100,7 +100,7 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 
 ### 수정 내용 (설계 확정 ①~③ 그대로, 과설계 금지 준수)
 
-1. **마이그레이션 `20260813010000`** — `zen_hs_code_lookups` 캐시 테이블(`item_name_normalized TEXT UNIQUE NOT NULL` — lower(trim) 품목명 단독 키, 목적지 제외) + GRANT(authenticated SELECT/INSERT, service_role ALL) + RLS(authenticated SELECT — 전역 공유 캐시)
+1. **마이그레이션 `20260813010000`** — `zen_hs_code_lookups` 캐시 테이블(`item_name_normalized TEXT UNIQUE NOT NULL` — lower(trim) 품목명 단독 키, 목적지 제외) + GRANT·RLS 구성(세부 비공개, R-21 §2)
 2. **`handleItemNameBlur()` 영문 사전 체크** — `orderItemSchema`와 동일 정규식 `/^[A-Za-z0-9\s.,\-()&'"/#%+:]*$/`로 비영문(한글 등) 입력 시 fetch 자체 미호출 (제출 시점 검증은 유지 — 이중 방어)
 3. **`/api/hs-lookup` 캐시 우선 조회** — ①품목명 lower(trim) 정규화 ②`zen_hs_code_lookups` 조회 ③히트 → AI 미호출 즉시 반환 ④미스 → Claude Haiku 호출 ⑤`hs_code` non-null 성공 결과만 `upsert(onConflict: item_name_normalized, ignoreDuplicates)` 저장 (실패/저신뢰 null 미저장)
 
@@ -119,7 +119,7 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 
 - `npm run test:regression`: **1286/1286 PASS** (183파일, 신규 +8)
 - `npm run build`: SUCCESS
-- **fresh `supabase db reset` 재검증**(R-08-2): authenticated GRANT + RLS 정책 1건 + `service_role` INSERT=true
+- **fresh `supabase db reset` 재검증**(R-08-2): GRANT·RLS 구성 확인(세부 비공개, R-21 §2)
 
 ### v2 재작업 (PR#1093 반려 대응)
 
