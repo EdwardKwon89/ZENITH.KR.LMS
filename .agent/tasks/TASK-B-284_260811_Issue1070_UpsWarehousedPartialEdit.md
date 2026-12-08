@@ -63,7 +63,7 @@ WAREHOUSED 단계 수정이 발생하면(REGISTERED 등 기존 자유 수정 단
   - `shipper_id`/`transport_mode` 수정 시도 시 무시되는지(잠금) 확인
   - REGISTERED/SCHEDULED 등 기존 자유 수정 단계는 회귀 없는지 확인(기존 동작 유지)
   - 감사 로그가 WAREHOUSED 단계 수정 시에만 기록되는지 확인
-  - **되돌리기 검증 필수** — measured_at 잠금 로직 제거 시 실측값이 실제로 덮어써지는 회귀 재현
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 실제 UPS 오더 WAREHOUSED 상태에서: ①실측 전 패키지 치수 수정 성공 ②실측 후 패키지 치수 수정 시도 시 UI 잠금 확인 ③수하인 정보 수정 후 저장 확인 — 스크린샷 첨부

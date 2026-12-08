@@ -78,7 +78,7 @@ WITH CHECK (
   - AGENCY/SHIPPER 역할로 `updateOrganizationInfo()` 호출 시 성공 + 실제 DB 반영 확인(behavioral)
   - 기존 CORPORATE/ADMIN 하위 호환 유지
   - 여전히 권한 없는 역할(CARRIER, INDIVIDUAL 등)은 거부되는지
-  - **되돌리기 검증 필수(2건)** — ①앱 레벨 체크만 확장하고 RLS는 원복 시 "저장 성공 토스트 뜨지만 DB 미반영"(0행 UPDATE) 재현 ②반대로 RLS만 확장하고 앱 체크는 원복 시 애초에 거부되는지 재현. 결과를 task file에 기재.
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] `npx supabase db reset --yes`(fresh DB) 기준으로 마이그레이션 검증

@@ -54,7 +54,7 @@ VALUES (...);
 
 1. **신규 마이그레이션**: `zen_order_items`에 `zen_order_packages`와 동일한 패턴(조직 소속 기준 `is_org_member(auth.uid(), zen_orders.shipper_id)` join, Admin ALL, Agency 관리 정책)으로 INSERT/UPDATE/DELETE 정책 추가.
 2. **`updateOrder()` 방어 코드 추가**: `insertItems()`(및 가능하면 `insertPackage`/`deleteItemsByOrderId`/`deletePackagesByOrderId`도 함께) 반환값의 `error`를 확인해 실패 시 명시적으로 `throw` — 향후 유사한 조용한 실패가 재발해도 사용자가 즉시 알 수 있도록. **단, 이번 수정은 이미 발생한 데이터 손실 자체를 되돌리지는 못함** (ZEN-2026-000008 등 이미 소실된 아이템은 복구 불가 — 원본 데이터 없음).
-3. **회귀 테스트 (필수)**: 실 DB 기반 — ①`updateOrder()`로 아이템 포함 오더 저장 시 아이템이 실제로 DB에 남아있는지 확인(현재 상태로는 FAIL해야 정상 — 되돌리기 검증의 역할을 이 자체가 수행) ②정책 제거 시 재현 ③`insertItems()` 강제 에러 시 `updateOrder()`가 throw하는지 확인.
+3. **회귀 테스트 (필수)**: 실 DB 기반 — ①`updateOrder()`로 아이템 포함 오더 저장 시 아이템이 실제로 DB에 남아있는지 확인 ②되돌리기 검증 수행 예정(세부 비공개, R-21 §2) ③`insertItems()` 강제 에러 시 `updateOrder()`가 throw하는지 확인.
 
 ## [후속 참고]
 

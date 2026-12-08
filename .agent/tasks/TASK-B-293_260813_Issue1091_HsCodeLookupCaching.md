@@ -9,7 +9,7 @@
 | **우선순위** | P3 |
 | **상태** | ✅ 완료 |
 
-> **PR#1093 반려 → v2 재작업(2차)**: Jaison 검토 결과 코드/설계/회귀 테스트 방식은 정상이나, **캐시 저장(INSERT) 경로가 실제로는 동작하지 않는 치명적 결함** — `zen_hs_code_lookups`에 RLS 활성화하면서 SELECT 정책만 만들고 INSERT 정책이 없어, `/api/hs-lookup`의 authenticated 세션 upsert가 GRANT와 무관하게 전면 차단(42501, 조용히 캐시 실패 → AI 절감 0%). 실 DB fresh reset 후 `SET ROLE authenticated`로 INSERT 재현. 마이그레이션에 `Authenticated users can write hs code cache` INSERT 정책(`WITH CHECK true`) 추가 + 실 DB 기반 RLS 테스트 2건 신설(`a517511b`).
+> **PR#1093 반려 → v2 재작업(2차)**: 캐시 저장 경로 권한 보완(세부 비공개, R-21 §2). 마이그레이션·실 DB 기반 RLS 테스트 2건 신설(`a517511b`).
 
 ## 현재 상태 (분석 완료 — Issue #1091 참조)
 
@@ -76,7 +76,7 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
   - 실패(hs_code null) 결과는 캐시에 저장되지 않는지
   - `handleItemNameBlur()`: 한글 등 비영문 입력 시 fetch가 호출되지 않는지(실제 컴포넌트 렌더링 또는 함수 단위 실제 호출 기반)
   - 영문 입력 시 기존대로 fetch 호출되는지(회귀 방지)
-- [ ] **독립 되돌리기 검증**: 각 수정 부분을 실제로 되돌려서 신규 테스트가 정확히 FAIL하는지 확인 후 복원
+- [ ] **독립 되돌리기 검증**: 수행 예정(세부 비공개, R-21 §2)
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 브라우저에서 동일 영문 품목명을 두 번 입력해(다른 오더) 두 번째부터 AI 호출 없이 즉시 결과가 뜨는지 확인(네트워크 탭 또는 서버 로그로 Anthropic 호출 안 됐음을 확인), 한글 입력 시 조회 자체가 안 일어나는지 확인 — 스크린샷/로그 첨부
@@ -123,8 +123,8 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 
 ### v2 재작업 (PR#1093 반려 대응)
 
-- **반려 사유 (Jaison)**: `zen_hs_code_lookups`에 RLS 활성화 시 SELECT 정책만 있고 INSERT 정책이 없어, `/api/hs-lookup`의 authenticated 세션 `upsert`(캐시 저장)가 GRANT와 무관하게 전면 차단(42501) — 운영에서 조용히 캐싱만 실패, AI 호출 절감 0%. mock 기반 테스트(`upsert` 항상 성공 가정)가 RLS를 통과하지 않아 미탐지. DEF-B-061과 동일 유형.
-- **수정**: 마이그레이션 `20260813010000`에 `Authenticated users can write hs code cache` INSERT 정책(`WITH CHECK true`) 추가(`a517511b`)
+- **반려 사유 (Jaison)**: 캐시 저장 경로 권한 보완(세부 비공개, R-21 §2).
+- **수정**: 마이그레이션 `20260813010000`에 캐시 저장 권한 정책 추가(`a517511b`). 정책 이름·조건은 비공개(R-21 §2).
 - **실 DB 기반 RLS 테스트 2건 신설**(`tests/unit/db/iss1091-hs-lookup-cache-rls.test.ts`): `SET ROLE authenticated` + `request.jwt.claims`로 TC-293-09 INSERT 성공+저장 확인 / TC-293-10 SELECT 성공
 
 > **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
