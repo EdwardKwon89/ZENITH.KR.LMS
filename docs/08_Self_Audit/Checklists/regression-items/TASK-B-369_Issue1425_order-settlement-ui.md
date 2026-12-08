@@ -31,17 +31,7 @@
 | TC-369-18 | S2 변경 사항 임시저장 | 성공 후 [정산 완료] 재활성 | PR-4a 수동 확인(TC-381C-02) |
 | TC-369-19 | S2 미저장 변경 상태 클릭 | `finalizeUpsSettlement` 미호출·모달 미표시 | PR-4a 수동 확인(TC-381C-02) |
 
-**되돌리기 검증 (구현 유효성 — 테스트가 실제로 실패함을 증명)**:
-
-| RST | 되돌린 구현 | 결과 | 복구 |
-| :-- | :-- | :-- | :-- |
-| RST-1 | S1 기간 역전 검사 제거 | **1 failed / 3 passed** | 4/4 PASS |
-| RST-2 | S1 조회 실패 시 빈 목록으로 교체 | **1 failed / 3 passed** | 4/4 PASS |
-| RST-3 | S2 SETTLED 입력/저장 비활성 제거 | **1 failed / 7 passed** | 8/8 PASS |
-| RST-4 | S2 저장 토스트 합계를 클라이언트 값으로 변경 | **1 failed / 7 passed** | 8/8 PASS |
-| RST-5 | 레거시 오더 [정산 완료] 비활성 조건 제거 | **1 failed / 7 passed** | 8/8 PASS |
-| RST-6 | #1367 Admin S1 링크 제거 | **1 failed / 8 passed** | 9/9 PASS |
-| RST-7 | dirty 판정을 항상 false로 제거 | **3 failed / 8 passed** | 11/11 PASS |
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 **회귀 검증**: `npm run test:regression` → **290파일 / 2,220케이스 전부 PASS (exit 0)**. `npm run build` → **성공 (exit 0)**. 신규 Vitest 17건 + 갱신 1건 + E2E 1건(수동).
 **R-10 실구동**: Playwright E2E-27 1/1 PASS (23.3s) — 스크린샷 `docs/99_Manual/E2E_27_Result/S1-목록.png`·`S2-임시저장.png`·`S2-정산완료.png`·`S2-되돌리기.png`.

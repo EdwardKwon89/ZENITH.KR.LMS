@@ -50,17 +50,13 @@
 | TC-366-13 | 보조 조회 오류 — 원가 | `success=false`·`COST_LOOKUP` | unit |
 | TC-366-14 | 보조 조회 오류 — 레거시 인보이스 | `success=false`·`LEGACY_INVOICE_LOOKUP` | unit |
 | TC-366-15 | 레거시 인보이스 실DB 판정 | 미취소 인보이스 → `legacy_invoiced_order` 거부·목록 `LEGACY_INVOICED`, CANCELED만 → 정산 성공 | integration |
-| TC-366-RST-1 | 되돌리기: 잠금 2곳 제거 | **2 failed / 13 passed** → 복구 15/15 PASS | unit |
-| TC-366-RST-2 | 되돌리기: 조건부 UPDATE 술어 제거 | **1 failed / 8 skipped** (`length 1 but got 2`) → 복구 9/9 PASS | integration |
-| TC-366-RST-3 | 되돌리기: DEF-B-159(항상 삭제) 원복 | **1 failed / 14 skipped** (`+0 to be 1`) → 복구 15/15 PASS | unit |
-| TC-366-RST-4 | 되돌리기: 레거시 인보이스 검증 비활성화 | **1 failed / 2 passed / 6 skipped** → 복구 9/9 PASS | integration |
-| TC-366-RST-5 | 되돌리기: CANCELED 제외 조건 제거 | **1 failed / 2 passed / 6 skipped** → 복구 9/9 PASS | integration |
-| TC-366-RST-6 | 되돌리기: 인보이스 조회 오류 체크 제거 | **1 failed / 14 skipped** → 복구 15/15 PASS | unit |
+
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ## 3. 검증 (DoD)
 
 - [x] 신규 단위 테스트 **15/15 PASS**, 실DB 통합 테스트 **9/9 PASS**
-- [x] 되돌리기 검증 6종 — TC-366-RST-1~6 (숨긴 skip/TODO 없음, `grep -rn "test.skip"` 대상 파일 0건)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) (숨긴 skip/TODO 없음, `grep -rn "test.skip"` 대상 파일 0건)
 - [x] `git diff origin/TeamB_Dev...HEAD --name-only | grep -E "^supabase/"` → **출력 없음**(스키마 변경 없음)
 - [x] `git diff origin/TeamB_Dev...HEAD -- src/app/actions/finance/ups-actual-cost.ts | grep assertAdmin` → **출력 없음**(권한 로직 미변경)
 - [x] 4개 로케일 `Errors` 키 세트 동일(94키) — `errors-key-sync.test.ts` 7/7 PASS
