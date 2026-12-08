@@ -137,7 +137,7 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 
 **v1 반려**: 코드/설계·테스트 방식(실제 핸들러 import, mock 주입, 그림자 패턴 없음, 8/8 PASS·독립 되돌리기 검증 일치)은 정상이었으나, fresh `supabase db reset` 후 `docker exec psql`로 `SET ROLE authenticated` + `request.jwt.claims` 시뮬레이션해 직접 INSERT를 시도한 결과 `ERROR: new row violates row-level security policy` 확인 — 마이그레이션이 SELECT 정책만 만들고 INSERT 정책을 빠뜨려 캐시 저장이 전면 차단되는 결함(DEF-B-061과 동일 유형)이었음. 이 설계 자체는 제가 착수 승인 시 작성한 원 설계(위 ② 섹션)에도 INSERT 정책이 빠져 있었던 것이 원인 — 제 설계 누락도 원인의 일부.
 
-**v2 재검증**: `Authenticated users can write hs code cache` INSERT 정책(`WITH CHECK true`) 추가 확인. 신규 실 DB RLS 테스트(`iss1091-hs-lookup-cache-rls.test.ts`, mock 아님) 2건 PASS. **독립 되돌리기 검증**: INSERT 정책을 직접 `DROP` → TC-293-09/10 정확히 FAIL(`expected false to be true`, `expected '0' to be '1'`) → 정책 재생성 후 2/2 PASS 재확인. 기존 8건 포함 신규 10건 전체 PASS.
+**v2 재검증**: `Authenticated users can write hs code cache` INSERT 정책(`WITH CHECK true`) 추가 확인. 신규 실 DB RLS 테스트(`iss1091-hs-lookup-cache-rls.test.ts`, mock 아님) 2건 PASS. **독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2) → 정책 재생성 후 2/2 PASS 재확인. 기존 8건 포함 신규 10건 전체 PASS.
 
 전체 회귀 **184/184·1288/1288 ALL PASS**(재검증 일치) · `npm run build` SUCCESS · 실제 CI(`gh pr checks 1093`, 최신 커밋 기준) 3개 항목 전부 pass. PR#1093 v2 승인·머지(TeamB_Dev `b08b5180`), Issue #1091 종결.
 

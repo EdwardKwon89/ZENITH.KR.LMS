@@ -125,7 +125,7 @@ WAREHOUSED 단계 수정이 발생하면(REGISTERED 등 기존 자유 수정 단
 
 ## [Jaison 최종 검토]
 
-`/tmp/review-pr1073` 신규 격리 워크트리에서 v2 처음부터 재검증 — `npx supabase db reset --yes`(fresh 스키마) 후 마이그레이션의 `GRANT ALL ON public.zen_order_edit_log TO service_role;` 반영 확인, 통합 테스트 6/6 PASS, 되돌리기 검증(`isMeasuredLocked` 강제 false) 재확인 → TC-284-01/02 정확히 FAIL 재현, 원복 후 6/6 PASS. 전체 회귀 168/168·1203/1203 PASS·build SUCCESS. **실제 CI(`gh pr checks 1073`)도 Regression Tests pass로 확인**(이전 fail이던 TC-284-05 포함) — GRANT 수정이 fresh 컨테이너에서 실제로 효과가 있음을 실증. PR#1073 승인·머지(TeamB_Dev, 커밋 `b9dda85b`), Issue #1070 종결.
+`/tmp/review-pr1073` 신규 격리 워크트리에서 v2 처음부터 재검증 — `npx supabase db reset --yes`(fresh 스키마) 후 마이그레이션의 `GRANT ALL ON public.zen_order_edit_log TO service_role;` 반영 확인, 통합 테스트 6/6 PASS, 되돌리기 검증 수행·통과(세부 비공개, R-21 §2), 원복 후 6/6 PASS. 전체 회귀 168/168·1203/1203 PASS·build SUCCESS. **실제 CI(`gh pr checks 1073`)도 Regression Tests pass로 확인**(이전 fail이던 TC-284-05 포함) — GRANT 수정이 fresh 컨테이너에서 실제로 효과가 있음을 실증. PR#1073 승인·머지(TeamB_Dev, 커밋 `b9dda85b`), Issue #1070 종결.
 
 ## [발견 이슈]
 
