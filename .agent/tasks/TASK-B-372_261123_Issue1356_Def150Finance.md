@@ -67,13 +67,14 @@
 | TC-372-03 | AGENCY 단위(등록 거부) | `권한이 없습니다.` PASS |
 | TC-372-04 | 비유한 금액(ADMIN) | `cost_amount_invalid`, admin client 미호출 PASS |
 | TC-372-05 | §1.2 helper 이동 | 단위 14/14 PASS |
-| TC-372-RST-1 | `assertAdminOnly`를 항상 null(가드 제거) | **3 failed / 3 passed** (비관리자 3역할) → 복구 6/6 |
+
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ## 3. 검증 (DoD)
 
 - [x] 실제 로그인 세션(`signInWithPassword`)·실DB — 관리자/비관리자 4함수 교차 검증
 - [x] 폼 렌더 게이트(비관리자 호출 차단) — page.tsx 조건 확인
-- [x] 되돌리기 실측(가드 제거 3F/3P)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] `npm run test:regression` **294 files / 2,255 tests PASS**, `npm run build` **EXIT=0**
 - [x] R-12 Ds-11 4개 함수 admin 전용 정정, `check:ds11` OK
 - [x] `zen_error_logs` 최근 1일 신규 ERROR **0건**

@@ -21,13 +21,7 @@
 | TC-373-08 | A 세션 → 자기 `deactivateAgencyOtherCharge(A_row)` | 성공 + `is_active=false` | 동일 |
 | TC-373-09 | SUPER_ADMIN → `deactivateAgencyOtherCharge(B_row)` | 성공 + `is_active=false`(측정 후 복원) | 동일 |
 
-**되돌리기 검증 (구현 유효성 — 테스트가 실제로 실패함을 증명)**:
-
-| RST | 되돌린 구현 | 결과 | 복구 |
-| :-- | :-- | :-- | :-- |
-| RST-1 | `getAgencyOtherCharges` 소유권 가드 제거 | **1 failed / 2 passed** (TC-373-01) | 3/3 PASS |
-| RST-2 | `upsertAgencyOtherCharge` 소유권 가드 제거 | **1 failed / 2 passed** (TC-373-04) | 3/3 PASS |
-| RST-3 | `deactivateAgencyOtherCharge` 소유권 가드 제거 | **1 failed / 2 passed** (TC-373-07) | 3/3 PASS |
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 **회귀 검증**: `npm run test:regression` → **297파일 / 2,271케이스 전부 PASS** (exit 0). `npm run build` → **성공**. 신규 통합 3건 + 기존 단위 3건 PASS.
 **Ds-11**: `docs/02_Analysis/ds11/Ds_11_11A_UPS_Rates.md` 11.3에 3개 액션 권한·소유권 검증 추가. `npm run check:ds11` → **OK** (허용 목록 밖 신규 미반영 0건).

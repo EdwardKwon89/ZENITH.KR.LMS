@@ -31,15 +31,7 @@
 | TC-367-18 | 실DB: DRAFT 헤더 삭제 → 항목 CASCADE → unmark | 항목 1→0, 되돌리기 성공 | 동일 |
 | TC-367-19 | 4로케일 `Errors` 키 동기화 | 95키 전 로케일 동일·비어있지 않음 | `tests/unit/i18n/errors-key-sync.test.ts` |
 
-**되돌리기 검증 (구현 유효성 — 테스트가 실제로 실패함을 증명)**:
-
-| RST | 되돌린 구현 | 결과 | 복구 |
-| :-- | :-- | :-- | :-- |
-| RST-1 | `statement_includes_order` 차단 비활성화 | **3 failed / 11 passed** (통합 2 + 단위 1) | 14/14 PASS |
-| RST-2 | 조건부 UPDATE 술어 `.eq('cost_settlement_status','SETTLED')` 제거 | **1 failed / 8 passed** | 9/9 PASS |
-| RST-3 | unmark 조건부 UPDATE 영향 행 0건 체크 비활성화 | **1 failed / 8 passed** | 9/9 PASS |
-| RST-4 | 청구서 항목 조회 오류 체크 비활성화 | **1 failed / 8 passed** | 9/9 PASS |
-| RST-5 | `updateOrder` 가드 호출 제거 | **2 failed / 8 passed** | 10/10 PASS |
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 **회귀 검증**: `npm run test:regression` → **279파일 / 2100케이스 전부 PASS (exit 0)**. `npm run build` → **성공 (exit 0)**. 신규 테스트 31건(단위 19 + 실DB 통합 5 + i18n 7) PASS.
 **Ds-11**: `npm run check:ds11` → 허용 목록 밖 신규 미반영 0건, `updateOrder` 문서화로 baseline 126→125축소.
