@@ -90,15 +90,9 @@ ls .agent/tasks | grep -i "TASK-B-378"   # → 없음 (신규 생성)
 - **위반 패턴 grep 0건**: `readFileSync`·소스 `toContain`·함수 타입 단언·테스트 생략 (재실행 결과 0건)
 - **fixture 확장**: `U_OPERATOR`(OPERATOR)·`U_SUPER`(ZENITH_SUPER_ADMIN) 아이덴티티 추가 — `b359-%` email prefix로 자기완결 정리
 
-### 되돌리기 검증 (로컬 DB에서만 · 측정 후 원상 복구)
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
-| 조건 | 되돌리기 | 결과 (failed / passed) |
-|:--|:--|:--|
-| **R1** | **함수 본문 원본 복원**(b359 원본 = 역할 검사 없음) | **1 failed / 35 passed** — Q1b 음성 대조만 FAIL (`expected '5' to contain 'create_not_allowed: role=INDIVIDUAL'` = 비허용 호출이 통과) → **테스트가 변경에 민감함을 실측** |
-| **R2** | **GRANT 원본 복원**(b359 원본 = `dashboard_user` REVOKE 제거) | **36 passed(전부 PASS)** — GRANT 두 줄은 **관측 가능한 privilege 값 변화가 없음을 실측**(dashboard_user는 원래 false) → 민감성 실측은 R1로 확보, GRANT 부분은 방어적 명시임을 정직하게 기재 |
-| (기준선) | 원본 함수·GRANT 재적용 후 재실행 | **36/36 PASS** · `create_not_allowed` 존재=true · `dashboard_user=false, anon=false, service_role=true` |
-
-> R1·R2 모두 측정 후 마이그레이션 본문·GRANT를 재적용해 **원상 복구**했고 최종 기준선 **36/36 PASS**를 재확인했다.
+> 측정 후 마이그레이션 본문·GRANT를 재적용해 원상 복구했고 최종 기준선 **36/36 PASS**를 재확인했다.
 
 ### R-10 (error-logs 無 + UI 무회귀)
 

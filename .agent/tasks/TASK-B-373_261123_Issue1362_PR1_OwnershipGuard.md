@@ -47,13 +47,8 @@
 
 - 실행: `npx vitest run tests/integration/task-b373-other-charges-ownership.test.ts` → **3/3 PASS**.
 - 실제 세션: `createTestOrg`(JWT) + `getUserClient` + 실제 `createAdminClient()`. `validateUserAction`만 모의, `checkPermission`은 실제 rbac.
-- **되돌리기(함수별)**:
 
-| RST | 되돌린 구현 | 결과 | 복구 |
-|:--|:--|:--|:--|
-| 1 | `get` 가드 제거 | **1 failed / 2 passed** | 3/3 PASS |
-| 2 | `upsert` 가드 제거 | **1 failed / 2 passed** | 3/3 PASS |
-| 3 | `deactivate` 가드 제거 | **1 failed / 2 passed** | 3/3 PASS |
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ## 4. 회귀·빌드·Ds-11
 

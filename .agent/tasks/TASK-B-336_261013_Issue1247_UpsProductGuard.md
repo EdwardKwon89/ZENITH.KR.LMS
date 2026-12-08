@@ -53,11 +53,9 @@
 | **TC-336-RLS-01/02** | 실DB·화주 세션: 통과/거부 | `WW_SAVER_NONDOC` resolve / `WWE` throw | `tests/integration/def-b151-ups-product-guard.test.ts` |
 | **TC-336-BULK** | 대량 등록 2행 중 1행 미존재 | 해당 행 `success:false`(메시지 노출·`{` 미포함), 다른 행 성공(행 격리) | `tests/unit/operations/bulk-orders.test.ts` |
 
-- **되돌리기 검증 3종 직접 수행**:
-  - (a) `createOrder` 가드 호출 제거 → **TC-336-04 FAIL** (+ 관련 1건)
-  - (b) 헬퍼 `is_active` 조건 제거 → **TC-336-01 FAIL** (활성 코드도 `is_active` 미포함으로 거부 — vacuous 아님 입증)
-  - (c) 헬퍼 `error` 구분 제거 → **TC-336-03 FAIL**
-  - 각각 단독 FAIL 확인 후 복원 → 가드 단위 9/9 + 통합 2/2 PASS.
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
+
+- 복원 후 가드 단위 9/9 + 통합 2/2 PASS.
 
 ## 5. 검증 (DoD)
 
