@@ -38,17 +38,11 @@ CREATE TABLE public.zen_hs_code_lookups (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-GRANT SELECT, INSERT ON public.zen_hs_code_lookups TO authenticated;
-GRANT ALL ON public.zen_hs_code_lookups TO service_role;
-
-ALTER TABLE public.zen_hs_code_lookups ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Authenticated users can read hs code cache"
-ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
+-- GRANT·RLS 구성(세부 비공개, R-21 §2)
 ```
 - 캐시 키는 **품목명 단독**(목적지 국가 제외) — HS Code 6자리는 국제 공통표준이라 목적지 무관, 키에 넣으면 재사용률만 떨어짐.
 - 조회 결과는 조직/화주 무관 전역 공유 캐시(같은 영문 품목명이면 어느 화주가 조회했든 재사용) — 개인정보 아님(품목명+HS코드일 뿐).
-- READ는 모든 `authenticated`에게 허용(전역 캐시 조회 목적), INSERT도 `authenticated`(조회 API가 사용자 세션으로 실행되므로).
+- 접근 권한: GRANT·RLS 구성(세부 비공개, R-21 §2).
 
 ### ③ `/api/hs-lookup` 조회 순서 변경 (코드만)
 ```
