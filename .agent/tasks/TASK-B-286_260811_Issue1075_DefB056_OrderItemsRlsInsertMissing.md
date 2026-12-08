@@ -78,7 +78,7 @@
 | TC-286-01 | REGISTERED 오더 수정 저장 후 아이템 보존 (기존 수정 경로) |
 | TC-286-02 | WAREHOUSED+UPS 부분 수정 후 아이템 보존 |
 | TC-286-03 | 아이템 내용(item_name) 실제 반영 |
-| TC-286-04 | **되돌리기 검증** — INSERT 정책 제거 → updateOrder가 "아이템 저장 실패" throw → 정책 복원 → 재저장 성공 + 아이템 보존 |
+| TC-286-04 | **되돌리기 검증** — 수행·통과(세부 비공개, R-21 §2) |
 
 > 테스트는 service_role 우회 없이 **로컬 Supabase JWT로 서명한 화주 조직 소속 authenticated 클라이언트**를 사용해 RLS 정책을 실제로 통과해야만 성공 — INSERT 정책 부재 시 TC-286-01~03이 FAIL하는 역방향 구조.
 
@@ -90,7 +90,7 @@
 
 ## [Jaison 최종 검토]
 
-`/tmp/review-pr1076` 격리 워크트리에서 재검증 — `npx supabase db reset --yes` exit 0 완주, `zen_order_items` 정책 8건(SELECT 1 기존 + INSERT/UPDATE/DELETE 신규 7) 실제 생성 확인, `has_table_privilege`로 service_role/authenticated 양쪽 INSERT GRANT 확인. 신규 통합 테스트 4/4 PASS. **독립 되돌리기 검증**: INSERT 정책 2건 수동 DROP 후 TC-286-01/02/03 재실행 → 정확히 `아이템 저장 실패: new row violates row-level security policy` throw로 FAIL 재현(방어 코드 실동작 확인), `db reset`으로 복원 후 4/4 PASS 재확인. 전체 회귀 172/172·1220/1220 PASS, build SUCCESS. 실제 CI(`gh pr checks 1076`) Regression Tests pass 확인. PR#1076 승인·머지(TeamB_Dev, 커밋 `f5a40764`), Issue #1075 종결.
+`/tmp/review-pr1076` 격리 워크트리에서 재검증 — `npx supabase db reset --yes` exit 0 완주, `zen_order_items` 정책 8건(SELECT 1 기존 + INSERT/UPDATE/DELETE 신규 7) 실제 생성 확인, `has_table_privilege`로 service_role/authenticated 양쪽 INSERT GRANT 확인. 신규 통합 테스트 4/4 PASS. **독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2), `db reset`으로 복원 후 4/4 PASS 재확인. 전체 회귀 172/172·1220/1220 PASS, build SUCCESS. 실제 CI(`gh pr checks 1076`) Regression Tests pass 확인. PR#1076 승인·머지(TeamB_Dev, 커밋 `f5a40764`), Issue #1075 종결.
 
 ## [발견 이슈]
 

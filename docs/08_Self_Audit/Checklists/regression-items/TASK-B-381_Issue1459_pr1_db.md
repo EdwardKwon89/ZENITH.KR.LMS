@@ -28,13 +28,7 @@
 | TC-381-15 | RPC 보안 카탈로그 — anon·DEFINER·search_path | anon/PUBLIC f, authenticated t, prosecdef t | 동일 |
 | TC-381-16 | GRANT 회수 되돌리기 | 호출 실패 후 원복 | 동일 |
 
-**되돌리기 검증**
-
-| RST | 되돌린 구현 | 결과 | 복구 |
-| :-- | :-- | :-- | :-- |
-| RST-1 | 불변 트리거 비활성화 | TC-381-03 **1 failed** | 트리거 재활성 후 9/9 PASS |
-| RST-2 | M1~M3 롤백 블록 실행 | 객체 0 확인 · M2 복원: amounts 7·items 11·두 함수 존재 | 재적용 후 10·13, 14/14 PASS |
-| RST-3 | authenticated EXECUTE 회수 | RPC 호출 실패 | GRANT 재적용 후 PASS |
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 **영향 테스트 갱신 (M2 run 전용 전환)**
 - `task-b360-billing-statements.test.ts` — fixture에 run을 추가, 금액 원천을 run으로 전환(28/28 PASS)

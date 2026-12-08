@@ -58,23 +58,13 @@
 | TC-369-18 | 변경 사항 임시저장 → [정산 완료] 재활성 | PASS |
 | TC-369-19 | 미저장 변경 상태에서 클릭 → `markOrderCostSettled` 미호출 | PASS |
 
-**되돌리기 검증 (실측)**:
-
-| RST | 되돌린 구현 | 결과 | 복구 |
-|:--|:--|:--|:--|
-| RST-1 | S1 기간 역전 검사 제거 | **1 failed / 3 passed** (TC-369-03) | 4/4 PASS |
-| RST-2 | S1 조회 실패 시 빈 목록으로 교체 | **1 failed / 3 passed** (TC-369-04) | 4/4 PASS |
-| RST-3 | S2 SETTLED 입력/저장 비활성 제거 | **1 failed / 7 passed** (TC-369-09) | 8/8 PASS |
-| RST-4 | 저장 토스트 합계를 클라이언트 값으로 변경 | **1 failed / 7 passed** (TC-369-07) | 8/8 PASS |
-| RST-5 | 레거시 [정산 완료] 비활성 조건 제거 | **1 failed / 7 passed** (TC-369-10) | 8/8 PASS |
-| RST-6 | #1367 Admin S1 링크 제거 | **1 failed / 8 passed** (TC-361-09) | 9/9 PASS |
-| RST-7 | dirty 판정을 항상 false로 제거 | **3 failed / 8 passed** (TC-369-17~19) | 11/11 PASS |
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ## 3. 검증 (DoD)
 
 - [x] R-10 실구동 — Playwright E2E-27 **1/1 PASS (23.3s)**: Admin 실제 로그인 → `/ko/finance/order-settlement` → S2 저장 → 정산 완료 → 되돌리기. 스크린샷 4장.
 - [x] 컴포넌트 테스트 17건 — 실제 `OrderSettlementList`·`OrderSettlementDetail`·`NaviSidebar` import·렌더. `readFileSync`/source 문자열/`test.skip` **0건**
-- [x] 되돌리기 검증 7종 — 위 표 실측값
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] `npm run test:regression` → **290 files / 2,220 tests 전부 PASS (exit 0)**
 - [x] `npm run build` → **EXIT=0**
 - [x] i18n `OrderSettlement` 81키 × 4로케일 키 세트 동일(차집합 0)

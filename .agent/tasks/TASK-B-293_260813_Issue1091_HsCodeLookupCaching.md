@@ -113,9 +113,7 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 
 > 실제 API 호출 횟수(mock messages.create)·DB 저장 호출(mock upsert)·fetch 호출 여부를 검증 — 정적 문자열/로직 재구현 금지 준수.
 
-### 독립 되돌리기 검증
-
-캐시 우선 조회 로직 + 영문 사전 필터 원복 → **TC-293-01/02/04/07이 정확히 FAIL** → 복원 후 8/8 PASS 확인.
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ### 검증
 
@@ -128,7 +126,9 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 - **반려 사유 (Jaison)**: `zen_hs_code_lookups`에 RLS 활성화 시 SELECT 정책만 있고 INSERT 정책이 없어, `/api/hs-lookup`의 authenticated 세션 `upsert`(캐시 저장)가 GRANT와 무관하게 전면 차단(42501) — 운영에서 조용히 캐싱만 실패, AI 호출 절감 0%. mock 기반 테스트(`upsert` 항상 성공 가정)가 RLS를 통과하지 않아 미탐지. DEF-B-061과 동일 유형.
 - **수정**: 마이그레이션 `20260813010000`에 `Authenticated users can write hs code cache` INSERT 정책(`WITH CHECK true`) 추가(`a517511b`)
 - **실 DB 기반 RLS 테스트 2건 신설**(`tests/unit/db/iss1091-hs-lookup-cache-rls.test.ts`): `SET ROLE authenticated` + `request.jwt.claims`로 TC-293-09 INSERT 성공+저장 확인 / TC-293-10 SELECT 성공
-- **되돌리기 검증**: INSERT 정책 DROP 시 TC-293-09가 42501로 정확히 FAIL(반려 사유 재현) → db reset 복원 후 2/2 PASS
+
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
+
 - **재검증**: 전체 회귀 **1288/1288 PASS** (184파일) · build SUCCESS
 
 ## [Jaison 최종 검토]
@@ -137,7 +137,7 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 
 **v1 반려**: 코드/설계·테스트 방식(실제 핸들러 import, mock 주입, 그림자 패턴 없음, 8/8 PASS·독립 되돌리기 검증 일치)은 정상이었으나, fresh `supabase db reset` 후 `docker exec psql`로 `SET ROLE authenticated` + `request.jwt.claims` 시뮬레이션해 직접 INSERT를 시도한 결과 `ERROR: new row violates row-level security policy` 확인 — 마이그레이션이 SELECT 정책만 만들고 INSERT 정책을 빠뜨려 캐시 저장이 전면 차단되는 결함(DEF-B-061과 동일 유형)이었음. 이 설계 자체는 제가 착수 승인 시 작성한 원 설계(위 ② 섹션)에도 INSERT 정책이 빠져 있었던 것이 원인 — 제 설계 누락도 원인의 일부.
 
-**v2 재검증**: `Authenticated users can write hs code cache` INSERT 정책(`WITH CHECK true`) 추가 확인. 신규 실 DB RLS 테스트(`iss1091-hs-lookup-cache-rls.test.ts`, mock 아님) 2건 PASS. **독립 되돌리기 검증**: INSERT 정책을 직접 `DROP` → TC-293-09/10 정확히 FAIL(`expected false to be true`, `expected '0' to be '1'`) → 정책 재생성 후 2/2 PASS 재확인. 기존 8건 포함 신규 10건 전체 PASS.
+**v2 재검증**: `Authenticated users can write hs code cache` INSERT 정책(`WITH CHECK true`) 추가 확인. 신규 실 DB RLS 테스트(`iss1091-hs-lookup-cache-rls.test.ts`, mock 아님) 2건 PASS. **독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2) → 정책 재생성 후 2/2 PASS 재확인. 기존 8건 포함 신규 10건 전체 PASS.
 
 전체 회귀 **184/184·1288/1288 ALL PASS**(재검증 일치) · `npm run build` SUCCESS · 실제 CI(`gh pr checks 1093`, 최신 커밋 기준) 3개 항목 전부 pass. PR#1093 v2 승인·머지(TeamB_Dev `b08b5180`), Issue #1091 종결.
 

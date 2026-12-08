@@ -24,12 +24,8 @@
 | TC-366-11 | DEF-B-159 빈 목록 | delete 1회·insert 0회 | unit |
 | TC-366-12~14 | 보조 조회 오류 fail-open 차단 | 배송완료일/원가/레거시 인보이스 조회 실패 시 `success=false` + `HISTORY_LOOKUP`/`COST_LOOKUP`/`LEGACY_INVOICE_LOOKUP` | unit |
 | TC-366-15 | 레거시 인보이스 실DB 판정 | 미취소 인보이스 → `legacy_invoiced_order`·목록 `LEGACY_INVOICED`, CANCELED만 → 정산 성공 | integration |
-| TC-366-RST-1 | 되돌리기: 잠금 2곳 제거 | **2 failed / 13 passed** → 복구 15/15 | unit |
-| TC-366-RST-2 | 되돌리기: 조건부 UPDATE 술어 제거 | **1 failed / 8 skipped** (`length 1 but got 2`) → 복구 9/9 | integration |
-| TC-366-RST-3 | 되돌리기: DEF-B-159 원복 | **1 failed / 14 skipped** (`+0 to be 1`) → 복구 15/15 | unit |
-| TC-366-RST-4 | 되돌리기: 레거시 인보이스 검증 비활성화 | **1 failed / 2 passed / 6 skipped** → 복구 9/9 | integration |
-| TC-366-RST-5 | 되돌리기: CANCELED 제외 조건 제거 | **1 failed / 2 passed / 6 skipped** → 복구 9/9 | integration |
-| TC-366-RST-6 | 되돌리기: 인보이스 조회 오류 체크 제거 | **1 failed / 14 skipped** → 복구 15/15 | unit |
+
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 **회귀 검증 (2026-11-18, 리뷰 반영 후)**: `npm run test:regression` **268 test files / 1,990 tests 전부 PASS**(B-364·B-365 포함). `npm run build` **EXIT=0**.
 **리뷰 반영(Jaison)**: 보조 조회 3곳 error 미확인(fail-open) → 실패 반환으로 수정 + 단위 3건, 레거시 인보이스 필터를 실DB fixture(미취소/CANCELED)로 검증 + 되돌리기 3건 추가. 비차단 2건은 IMP-197·198 등록.

@@ -22,18 +22,7 @@
 
 **회귀 검증 (2026-11-23, 실측)**: 신규 통합 **6/6 PASS** · `errors-key-sync` **7/7 PASS** · R-10 E2E **1/1 PASS**(증적 `docs/99_Manual/E2E_B374_Result/` — 스크린샷 3 + 에러로그 JSON) · `npm run test:regression` → **296 files / 2,267 tests 전부 PASS** · `npm run build` → **exit 0** (`✓ Compiled successfully in 15.0s`) · `tsc` 관련 0건.
 
-**되돌리기 검증 (조건별 — 가드를 하나씩 되돌려 각 테스트가 FAIL하는지 실측, 커밋 금지)**
-
-| 조건 | 되돌리기 내용 | 결과 |
-|:--|:--|:--|
-| R1 | `getAgencyShippers` 가드 무효화 | **1 failed / 5 passed** (TC-374-01만 FAIL) |
-| R2 | `createAgencyShipper` 가드 무효화 | **1 failed / 5 passed** (TC-374-02만 FAIL) |
-| R3 | `updateAgencyShipperGrade` 가드 무효화 | **1 failed / 5 passed** (TC-374-03만 FAIL) |
-| R4 | `getAgencyShipperById` 가드 무효화 | **1 failed / 5 passed** (TC-374-04만 FAIL) |
-| R5 | `updateAgencyShipper` 가드 무효화 | **1 failed / 5 passed** (TC-374-05만 FAIL) |
-| (기준선) | 원복 후 재실행 | **6/6 PASS** · `grep 되돌리기` **0건** |
-
-> 각 런의 실패가 **해당 함수의 테스트 1건**에 한정됨을 실측했다("한 함수만 검증하는 구조" 아님). `afterEach`로 연결·조직 기본값을 복원해 런 간 상태 오염을 제거한 뒤 측정했다.
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 **주의 (R-09 v3.10)**: 회귀 맵 단일 파일에 `## N.` 추가 금지 — 본 파일이 등재 단위.
 

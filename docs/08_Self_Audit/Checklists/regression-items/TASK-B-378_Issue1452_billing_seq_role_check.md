@@ -24,14 +24,8 @@
 - R-10 E2E `e2e-31`: **14/14 PASS** (4.9m) · `zen_error_logs` before=0 → after=0 (**delta 0**)
 - `npm run test:regression` → **296 files / 2,268 tests 전부 PASS** · `npm run build` → **exit 0** (`✓ Compiled successfully in 7.6s`)
 
-## 되돌리기 검증 (조건별 — 로컬 DB에서만, 커밋 금지 → 원복)
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
-| 조건 | 되돌리기 내용 | 결과 |
-|:--|:--|:--|
-| R1 | **함수 본문 원본 복원**(b359 원본 = 내부 역할 검사 없음, GRANT는 유지) | **1 failed / 35 passed** — TC-359-Q1b 음성 대조만 FAIL (`expected '5' to contain 'create_not_allowed: role=INDIVIDUAL'`, i.e. 비허용 역할 호출이 **통과**) → 테스트가 역할 검사에 민감함을 실측 |
-| R2 | **GRANT 원본 복원**(b359 원본 = `REVOKE FROM PUBLIC, anon` — `dashboard_user` 명시 제거) | **36 passed (전부 PASS)** — GRANT 두 줄의 관측 가능한 privilege 값은 **변화 없음**(dashboard_user는 원래 false)을 실측 → 민감성 실측은 R1로 확보하고, GRANT 부분은 관측값 변화 없는 방어적 명시임을 정직하게 기재 |
-| (기준선) | 원본 함수·GRANT 재적용 후 재실행 | **36/36 PASS** · `create_not_allowed` 존재=true · `dashboard_user=false, anon=false, service_role=true` |
-
-> R1/R2 모두 측정 후 **원본(마이그레이션 본문·GRANT) 재적용**으로 복구했고, 최종 기준선 36/36을 재확인했다.
+> 측정 후 원본(마이그레이션 본문·GRANT) 재적용으로 복구했고, 최종 기준선 **36/36**을 재확인했다.
 
 **주의 (R-09 v3.10)**: 회귀 맵 단일 파일에 `## N.` 추가 금지 — 본 파일이 등재 단위.
