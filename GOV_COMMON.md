@@ -214,9 +214,9 @@ status:open → [status:draft → (Aiden 확정)] → status:ready → status:in
 
    **[Git worktree 격리 — 필수, 2026-07-21 Team A까지 확대]** 위 순서만으로는 부족하다 — 여러 에이전트가 **동일한 물리 디렉토리**를 공유하면 브랜치를 정확히 갈아탔더라도 한 에이전트의 미커밋 변경분이 다른 에이전트의 다음 커밋에 섞여 들어갈 수 있다(Issue #358 — Mike의 첫 PR#353에 Dave의 로컬 Issue #294 미반영 커밋이 혼입된 사례). **2026-07-11에 수기 `/tmp/wt-*` 명령을 문서화했으나 강제력이 없어 곧바로 재발했다(PR#367·#368·#370, 2026-07-12) — 따라서 스크립트로 강제한다.** 2026-07-21, Team A 공유 디렉토리에서도 D_Kai(TASK-194-C 작업 중)와 Aiden(TASK-195 문서 커밋)이 동시에 파일을 건드릴 뻔한 동일 위험이 확인되어, 스크립트 적용 범위를 Team A(D_Kai/Riley/B_Kai)까지 확대함.
 
-   Team A(D_Kai/Riley/B_Kai)·Team B(Dave/Baker/Mike) 에이전트는 반드시 세션 시작 시 최초 1회 아래를 실행한다:
+   Team A(D_Kai/Riley/B_Kai)·Team B(Dave/Baker/Mike/Gale) 에이전트는 반드시 세션 시작 시 최초 1회 아래를 실행한다:
    ```bash
-   ./scripts/agent-worktree-init.sh <dave|baker|mike|d_kai|riley|b_kai>
+   ./scripts/agent-worktree-init.sh <dave|baker|mike|gale|d_kai|riley|b_kai>
    ```
    스크립트가 안내하는 경로(리포지토리 상위 `ZENITH_LMS-worktrees/<페르소나>` — 실제 절대경로는 실행 환경마다 다르므로 출력된 경로를 그대로 사용)로 이동해 작업한다. 페르소나별로 **영속적인 전용 워크트리**를 자동 생성/재사용한다(최초 1회 생성, 이후 세션은 재사용). 재사용 시 이전 세션의 미커밋 변경분은 삭제하지 않고 `git stash`로 자동 보존한 뒤 `origin/develop` 최신 시점으로 복귀시킨다. 이 디렉토리 안에서 `next-task-number.sh`로 채번 후 새 브랜치를 만들어 작업한다.
    같은 공유 디렉토리(메인 체크아웃)에서 `git checkout`만으로 브랜치를 전환하며 작업하지 않는다.
@@ -300,7 +300,7 @@ status:open → [status:draft → (Aiden 확정)] → status:ready → status:in
 > 상세 규정: [docs/00_GUIDE/105_MULTITEAM_GOVERNANCE.md](docs/00_GUIDE/105_MULTITEAM_GOVERNANCE.md)
 
 **적용 조건**: 2개 이상 팀 병행 운영 시. 단일팀은 R-17만 적용.
-**현재 팀 구성**: Team A (Aiden · D_Kai) / Team B (JSJung·Jaison 총괄, 구현: Dave·Baker·Mike)
+**현재 팀 구성**: Team A (Aiden · D_Kai) / Team B (JSJung·Jaison 총괄, 구현: Dave·Baker·Mike·Gale)
 
 **핵심 규칙 요약**:
 - **브랜치**: `feature/teama-*` → `develop`(Team A 리더가 오케스트레이션 책임자를 겸직, `TeamA_Dev` 없음) / `feature/teamb-*` → `TeamB_Dev`(Team B 리더) → `develop`(오케스트레이션 책임자, 마일스톤 기준) → `main`
@@ -465,4 +465,4 @@ PreToolUse GitNexus Hook에서 `Bash`가 제외되었습니다. 아래 경우는
 
 ## 📝 개정 이력
 
-> 최신 버전: **v3.14** (2026-11-25) | 전체 이력: [docs/00_GUIDE/GOV_CHANGELOG.md](docs/00_GUIDE/GOV_CHANGELOG.md)
+> 최신 버전: **v3.15** (2026-12-06) | 전체 이력: [docs/00_GUIDE/GOV_CHANGELOG.md](docs/00_GUIDE/GOV_CHANGELOG.md)
