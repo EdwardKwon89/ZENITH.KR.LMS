@@ -50,6 +50,14 @@ Jaison 보완 5건 반영(기존 코멘트 `7523341427` 삭제 후 재게시):
 - **코멘트 정리**: 구 보고 `7523384209` 삭제(본문 첫 줄 확인 후 → **404 확인**) · 설계 의견 본문 `7523892372`는 **PATCH 수정**(재읽기로 두 보완 반영 확인: 재계산 완료 1 · 확정 대기 5 · ZENITH_SUPER_ADMIN 1) · 새 보고 코멘트 1건(§5 형식).
 - **push는 JSJung 승인 후** (지시 §4-⑦) — 커밋만 수행. `status:draft` 유지.
 
+### rework 3 (Aiden 검토 반영 — 2026-12-09 10:32 지시 · 삭제 후 재게시)
+
+- **보완 I (InventoryScanner 호출 포함)**: ①§9 테스트에 `updateOrderStatus`를 `InventoryScanner.tsx:42`와 같은 인자 형태로 실제 호출하는 행 추가(입고 완료 전이 거부·상태/이력 불변) ②「호출 경로(`confirmInbound`/`InventoryScanner`/그 밖의 `warehouse.ts`)에 관계없이 판정이 공통 함수에서 이루어지는지 확인」 한 줄 ③**14건 분류표** — 입고 완료(WAREHOUSED) 전이 **4건**(orders.ts:1336 · warehouse.ts:564 · InventoryScanner.tsx:42 입고 모드 · tracking.ts:107 `TERMINAL_IN` — 전부 확인함) / 아니오 **9건**(warehouse.ts:156·245·260·444·521·634·672·704 · StatusChangeModal:54 — 확인함) / 선택에 따름 **1건**(StatusChangeModal:75 — 미확인).
+- **보완 J (`(order_id, package_seq)` 키)**: ①§2에 식별 키 규칙 한 줄(DB `package_seq` — B-434 코멘트 `7536156276`로 용어 확인, 시트 `package_seq`와 구분) ②후보 평가: **후보1(`zen_order_packages` 확인 열) 채택 제안**(승계 맵 `orders.ts:439~452`→`:482` `keepMeasuredAt` 확인함 — `p.id`키 승계 패턴 재사용) vs 후보2(`order_status_history`) ③§7에 **B-434 의존 추가**(구현 순서 B-433 → B-434 → B-435 — 추정, 확정은 Aiden. 단 §4·§5는 `package_seq` 비의존이라 부분 착수 가능이라는 사실도 기재) ④§9 마이그레이션: 후보1 시 처리 이력 열 **1개**, DB `package_seq`는 B-434 것 사용(이 Task 0건).
+- **보완 K (§5 축소)**: 목표 상태 한 문장(「패키지 저장 실패는 호출자에게 전달되고 `logger.error`가 남는다」) + 「DEF 후보 1건(번호·긴급도는 Aiden 지시 후)」 한 줄로 — `파일:줄`·「직후 throw 직전」·「부분 성공을 숨기지 않는다」 삭제 · §9의 `orders.ts:1161` 위치 나열도 삭제(재읽기 잔여 0건).
+- **게시**: 새 코멘트 `7537283179`(삭제 후 재게시 — 재읽기 검색 InventoryScanner 4 · package_seq 5 · `orders.ts:1161` 0) · 구 코멘트 `7523892372` 삭제 → **404 확인**. 이전 보고 코멘트·Jaison 코멘트는 건드리지 않음.
+- **push는 JSJung 승인 후 — 미실행**. `status:draft` 유지.
+
 ## DoD (설계 의견 단계)
 
 - [ ] 설계 의견을 Issue #1741 코멘트 1건으로 게시(게시 전 `r21_precheck.sh text` A=0)
