@@ -58,6 +58,13 @@ Jaison 보완 5건 반영(기존 코멘트 `7523341427` 삭제 후 재게시):
 - **게시**: 새 코멘트 `7537283179`(삭제 후 재게시 — 재읽기 검색 InventoryScanner 4 · package_seq 5 · `orders.ts:1161` 0) · 구 코멘트 `7523892372` 삭제 → **404 확인**. 이전 보고 코멘트·Jaison 코멘트는 건드리지 않음.
 - **push는 JSJung 승인 후 — 미실행**. `status:draft` 유지.
 
+### rework 4 (분류 정정 + WAREHOUSED 복귀 게이트 — 2026-12-09 11:30 지시 · 삭제 후 재게시)
+
+- **보완 L (14건 분류 정정)**: ①`getHeldPreviousStatus`(`orders.ts:977` + `order.repository.ts:330~339`) — **마지막 HELD 진입 직전 상태**(`next_status='HELD'` 최신 1건의 `prev_status`) 확인함 ②분류표를 **입고 완료 4 / 아니오 8 / 복원·선택 값에 따름 2**로 정정 — `StatusChangeModal.tsx:54`은 「복원 값에 따름: HELD 직전 상태가 입고 완료일 수 있음(확인함)」, `:75`는 미확인 ③`warehouse.ts:444`의 복원 값 = `next_status='WAREHOUSED'` 최신 이력의 `prev_status` — `WAREHOUSED→WAREHOUSED` 자기 전이는 허용 목록에 없어(`status-machine.ts:13`) 관리자 전이 이력이 있는 경우에 한정(확인함) ④tracking 표기 전체 경로 구분(`src/lib/logistics/tracking.ts:17` 매핑 정의 · `src/app/actions/operations/tracking.ts:107` 호출부).
+- **보완 M (WAREHOUSED 복귀 게이트 — 설계 공백)**: ①허용 이전 상태 확인함: **`REGISTERED`·`SCHEDULED`·`PACKED`·`RETURNED`**(`TRANSITION_RULES` `:11·12·14·29`) — 자기 전이는 `:13`에 없음 ②**§4.1 「WAREHOUSED 진입 전이별 게이트 적용 — 목표 상태 표」 신설**(첫 입고 확정·InventoryScanner 입고 모드 = 게이트 적용 / HELD 복구·UPS 등록 취소 복귀 = 이력 유효성만, 무효화 오더는 처음 입고와 같이 / 수동 트래킹 = **결정 대기**) — 제안·확정은 Aiden·Edward ③§9에 값 단언 2행 추가(`updateOrderStatus` 직접 호출 — 유효 이력 복구는 허용, 무효화 후는 거부+상태/이력 불변) ④**§10 결정 요청 신설**(복귀 전이 게이트 방식 확정 · `TERMINAL_IN` 게이트 결정 대기 · 기존 D-6·순서·역할 표).
+- **게시**: 새 코멘트 `7541786074`(삭제 후 재게시 — 재읽기 검색 분류표 1 · getHeldPreviousStatus 1 · §4.1 표 1 · §10 1 · tracking 전체 경로 2) · 구 `7537283179` 첫 줄 확인 후 DELETE → **404 확인**. 보고 코멘트 3건·Jaison 코멘트는 건드리지 않음.
+- **push는 JSJung 승인 후 — 미실행**(로컬 `8682b20ac` + 새 커밋). `status:draft` 유지.
+
 ## DoD (설계 의견 단계)
 
 - [ ] 설계 의견을 Issue #1741 코멘트 1건으로 게시(게시 전 `r21_precheck.sh text` A=0)
