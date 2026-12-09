@@ -84,7 +84,7 @@ npx vitest run tests/unit/ups/pricing-schedule-apply.test.ts   → 3/3 PASS (신
 npm run build → SUCCESS (Next.js Compiled successfully · Cron route 배포 정상)
 ```
 
-> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 > 두 로직 모두 원복 후 재검증 완료 — 8/8 + 3/3 PASS 복귀 확인.
 

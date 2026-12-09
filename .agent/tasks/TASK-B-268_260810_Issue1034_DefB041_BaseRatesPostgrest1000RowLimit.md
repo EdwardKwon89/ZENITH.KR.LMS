@@ -83,7 +83,7 @@ async function fetchAllRows(buildQuery: (from: number, to: number) => PromiseLik
 - `tests/unit/ups/rates-actions.test.ts` — TC-UPS-R-03 `.range()` 기반으로 갱신 + **TC-UPS-R-PAG-01~05 신설**: 1,200행 2회 병합(`.range` 인자 0-999/1000-1999 캡처), 1,000행 이하 1회 호출, 정확히 1,000행(빈 응답으로 종료), productId/zoneId 필터 유지, 에러 전파
 - `tests/unit/ups/rates-public-pagination.test.ts` (신규) — **TC-UPS-R-PUBLIC-PAG-01~04**: 1,560행 2회 병합, 1,000행 이하 1회, 에러 전파, 필터 유지
 
-**되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 전체 회귀 14/14 PASS 재확인.
+**되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 14/14 PASS 재확인.
 
 ### 검증 수치
 
