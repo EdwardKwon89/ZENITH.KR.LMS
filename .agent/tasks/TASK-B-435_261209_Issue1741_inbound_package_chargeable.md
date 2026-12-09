@@ -61,7 +61,7 @@ Jaison 보완 5건 반영(기존 코멘트 `7523341427` 삭제 후 재게시):
 ### rework 4 (분류 정정 + WAREHOUSED 복귀 게이트 — 2026-12-09 11:30 지시 · 삭제 후 재게시)
 
 - **보완 L (14건 분류 정정)**: ①`getHeldPreviousStatus`(`orders.ts:977` + `order.repository.ts:330~339`) — **마지막 HELD 진입 직전 상태**(`next_status='HELD'` 최신 1건의 `prev_status`) 확인함 ②분류표를 **입고 완료 4 / 아니오 8 / 복원·선택 값에 따름 2**로 정정 — `StatusChangeModal.tsx:54`은 「복원 값에 따름: HELD 직전 상태가 입고 완료일 수 있음(확인함)」, `:75`는 미확인 ③`warehouse.ts:444`의 복원 값 = `next_status='WAREHOUSED'` 최신 이력의 `prev_status` — `WAREHOUSED→WAREHOUSED` 자기 전이는 허용 목록에 없어(`status-machine.ts:13`) 관리자 전이 이력이 있는 경우에 한정(확인함) ④tracking 표기 전체 경로 구분(`src/lib/logistics/tracking.ts:17` 매핑 정의 · `src/app/actions/operations/tracking.ts:107` 호출부).
-- **보완 M (WAREHOUSED 복귀 게이트 — 설계 공백)**: ①허용 이전 상태 확인함: **`REGISTERED`·`SCHEDULED`·`PACKED`·`RETURNED`**(`TRANSITION_RULES` `:11·12·14·29`) — 자기 전이는 `:13`에 없음 ②**§4.1 「WAREHOUSED 진입 전이별 게이트 적용 — 목표 상태 표」 신설**(첫 입고 확정·InventoryScanner 입고 모드 = 게이트 적용 / HELD 복구·UPS 등록 취소 복귀 = 이력 유효성만, 무효화 오더는 처음 입고와 같이 / 수동 트래킹 = **결정 대기**) — 제안·확정은 Aiden·Edward ③§9에 값 단언 2행 추가(`updateOrderStatus` 직접 호출 — 유효 이력 복구는 허용, 무효화 후는 거부+상태/이력 불변) ④**§10 결정 요청 신설**(복귀 전이 게이트 방식 확정 · `TERMINAL_IN` 게이트 결정 대기 · 기존 D-6·순서·역할 표).
+- **보완 M (WAREHOUSED 복귀 게이트 — 설계 공백)**: ①허용 이전 상태 확인함: **`REGISTERED`·`SCHEDULED`·`PACKED`·`HELD`·`RETURNED` 5종**(`TRANSITION_RULES` `:11·12·14·22·29` — rework 5에서 처음부터 끝까지 다시 읽어 `HELD`(`:22`) 추가 정정) — 자기 전이는 `:13`에 없음 ②**§4.1 「WAREHOUSED 진입 전이별 게이트 적용 — 목표 상태 표」 신설**(첫 입고 확정·InventoryScanner 입고 모드 = 게이트 적용 / HELD 복구·UPS 등록 취소 복귀 = 이력 유효성만, 무효화 오더는 처음 입고와 같이 / 수동 트래킹 = **결정 대기**) — 제안·확정은 Aiden·Edward ③§9에 값 단언 2행 추가(`updateOrderStatus` 직접 호출 — 유효 이력 복구는 허용, 무효화 후는 거부+상태/이력 불변) ④**§10 결정 요청 신설**(복귀 전이 게이트 방식 확정 · `TERMINAL_IN` 게이트 결정 대기 · 기존 D-6·순서·역할 표).
 - **게시**: 새 코멘트 `7541786074`(삭제 후 재게시 — 재읽기 검색 분류표 1 · getHeldPreviousStatus 1 · §4.1 표 1 · §10 1 · tracking 전체 경로 2) · 구 `7537283179` 첫 줄 확인 후 DELETE → **404 확인**. 보고 코멘트 3건·Jaison 코멘트는 건드리지 않음.
 - **push는 JSJung 승인 후 — 미실행**(로컬 `8682b20ac` + 새 커밋). `status:draft` 유지.
 
@@ -76,3 +76,11 @@ Jaison 보완 5건 반영(기존 코멘트 `7523341427` 삭제 후 재게시):
 ## [구현 단계] (설계 확정 후 — 별도 지시)
 
 - 코드 커밋 → task file `[작업 결과]`(해시 포함) → `[발견 이슈]` → `check-R17-DoD` → 문서 커밋 → PR(`Closes #1741`) → CI 최종 head 재조회 → `status:review`
+
+### rework 5 (허용 이전 상태 5종 정정 + 게이트 전 역할 적용 + 코멘트 잔재 제거 — 2026-12-09 14:55 지시 · 삭제 후 재게시)
+
+- **보완 N (허용 이전 상태 정정)**: `TRANSITION_RULES` 전체(처음부터 끝까지) 직접 읽어 `WAREHOUSED`를 다음 상태로 허용하는 상태 = **5종 확인함** — `REGISTERED`(`status-machine.ts:11`) · `SCHEDULED`(`:12`) · `PACKED`(`:14`) · **`HELD`(`:22`)** · `RETURNED`(`:29`) — **Jaison의 5종 서술과 일치**(이전 4종 기재가틀려 `HELD` 누락 정정). 위치 3곳 동일 값으로 수정: ①코멘트 §4 5종+줄 번호 ②task file 보완 M(64줄) ③새 보고. 올라간 보고 `7541812695`는 수정 안 함. §4.1 HELD 복구 행에 「`HELD` → `WAREHOUSED`는 전이 규칙상 허용(확인함)」 한 줄 추가.
+- **보완 O (게이트 전 역할 적용)**: ①`updateOrderStatus`(`orders.ts:714`)에서 `canChangeStatus` 호출(`:750`)과 게이트 부착 지점의 앞뒤 관계 **확인함**(상세는 「실측 완료, 상세 비공개」) ②§4.1 목표 상태 한 줄 추가: 「입고 완료 판정은 `canChangeStatus` 결과와 별개로 `updateOrderStatus` 안에서 모든 역할에 적용한다(제안)」 ③§9 값 단언에 ⑤행 추가: 슈퍼 관리자 계열 역할로 `updateOrderStatus` 직접 호출 — 일부 패키지 처리 오더 → **거부 + 상태·이력 불변**, **수정 전 FAIL 확인 대상** ④§10 결정 요청 1번에 「게이트의 전 역할 적용 확정 포함」 한 줄.
+- **보완 P (잔재 제거)**: 재게시 시각 2줄(`14:49:04`·`10:39:44`)과 구판 시각 코드 블록(`01:42:07`) 제거 → 게시 직전 `date` 1줄(`2026-12-09 14:59:18 KST`)만. 재읽기: `재게시 시각` 1줄 · `← date 출력` 1줄 · KST 시각 값 단일(`14:59:18` 일치) · 첫 30줄 잔재 없음 — 확인함.
+- **게시**: 새 코멘트 `7541970432` 먼저 게시 → 재읽기 확인 → 구 `7541786074` 첫 줄 확인 후 DELETE → **404 확인**. 보고 4건(`7523937631`·`7536085503`·`7537327749`·`7541812695`)·Jaison 2건(`7522331202`·`7523731316`) 생존 확인.
+- **push는 JSJung 승인 후 — 미실행**(로컬 `8682b20ac`·`9528e11aa` + 새 커밋 3개 한 번에올리는 승인 요청). `status:draft` 유지.
