@@ -8,7 +8,8 @@
 | **브랜치** | `feature/teamb-task-b434-pkg-scan-label-design` (`origin/TeamB_Dev` `4af14c04b` 기준) |
 | **워크트리** | `agent-worktree-init.sh gale` 전용 워크트리 |
 | **초판 커밋** | `8a10b4741` (설계 의견 초판 작성) |
-| **상태** | 📝 설계 의견 제출 (`status:draft` — Jaison 보완 5건 반영 완료, Aiden/Edward 설계 확정 전 구현 금지) |
+| **1차 보완 커밋** | `6a93fde2c` (보완 A~E 반영) |
+| **상태** | 📝 설계 의견 제출 (`status:draft` — Jaison 보완 A~F 반영 완료, Aiden/Edward 설계 확정 전 구현 금지) |
 | **단계 범위** | **설계 의견만.** Aiden 확정(`status:ready`) 전 구현 코드·마이그레이션 작성 금지 |
 
 ## 채번 메모
@@ -44,14 +45,15 @@
 - [x] 4. 판정 기준 5개 항목을 그대로 복사하고 각 기준별 값 단언 검증 테스트 1:1 매핑
 - [x] 5. 라벨 출력 대상 역할을 목표 상태 표(허용/거부·확정 대기)로만 기재 (R-21 §2 준수)
 - [x] 6. 게시 전 `r21_precheck.sh text` `A=0` 확인 및 Issue #1740 코멘트 게시·수정 반영
-- [x] 7. Jaison 검토 보완 5건(A 일괄 등록 시트 `package_seq` 관계 · B `updateOrder` 삭제 전 승계 및 원자적 증가 · C 역할 표 `USER_ROLES` 전개 및 확정 대기 정렬 · D `InventoryScanner` 중립 서술 · E 수정 시각 및 R-21 B 건수 문맥 확인) 반영 완료
-- [x] 8. `src/`·`supabase/`·`scratch/` 변경 0건 확인 후 본 task file만 단독 커밋
+- [x] 7. Jaison 1차 검토 보완 5건(A 일괄 등록 시트 `package_seq` 관계 · B `updateOrder` 삭제 전 승계 및 원자적 증가 · C 역할 표 `USER_ROLES` 전개 및 확정 대기 정렬 · D `InventoryScanner` 중립 서술 · E 수정 시각 및 R-21 B 건수 문맥 확인) 반영 완료
+- [x] 8. Jaison 2차 검토 보완 1건(F 기존 `zen_order_packages` 직접 삽입 경로 14개 파일 21곳 전수 조사·CI 통합 테스트 실행 확인·`BEFORE INSERT` 트리거 자동 채번 제안·롤백·결정 요청 반영) 완료
+- [x] 9. `src/`·`supabase/`·`scratch/` 변경 0건 확인 후 본 task file만 단독 커밋
 
 ---
 
 ## [설계 의견]
 
-수정 시각: `Wed Dec  9 09:47:52 KST 2026` (`date` 출력)
+수정 시각: `Wed Dec  9 09:58:09 KST 2026` (`date` 출력)
 
 설계 확정은 Aiden/Edward입니다. 설계 확정(`status:ready`) 전 구현 코드는 작성하지 않습니다.
 - 사실 구분: 직접 실행·확인한 사항은 `확인함`, 설계 판단·유추는 `추정`, 아직 확정·검증되지 않은 항목은 `미확인`으로 표기했습니다.
@@ -69,7 +71,7 @@
     1. **삭제 이전 승계 맵 구성**: `updateOrder`가 `measuredById` 맵을 패키지 삭제(`deletePackagesByOrderId`, `orders.ts:461`) **이전**인 `orders.ts:439~452`에서 `existingPackages`로 미리 구성하는 것과 동일한 패턴(`확인함`)으로, **삭제 이전에 `seqById = Map<pkg.id, pkg.package_seq>` 승계 맵을 먼저 구성**합니다.
     2. **신규 패키지 번호 부여**: 수정 폼에서 기존 `pkg.id`가 승계 맵에 있는 패키지는 원래 DB `package_seq`를 그대로 부여하고, **`id`가 없는 신규 패키지는 `last_package_seq + 1`(단조 증가)을 부여하며 삭제된 패키지의 번호는 재사용하지 않습니다.**
     3. **재삽입 후 코드 불변**: `deletePackagesByOrderId` 후 `insertPackage`(`orders.ts:482`)로 **패키지 행 UUID(`id`)가 새로 생성되어 재삽입되더라도, 승계된 DB `package_seq`가 그대로 저장되므로 `{order_no}-{package_seq}` 스캔 코드는 불변**입니다.
-    4. **동시 수정 시 번호 충돌 방지(`last_package_seq` 증가 방식 제안 — `추정`)**: 신규 패키지가 `K`개 있을 때 `zen_orders` 행에 단일 원자적 `UPDATE public.zen_orders SET last_package_seq = last_package_seq + K WHERE id = $orderId RETURNING last_package_seq`(PostgreSQL 행 잠금으로 직렬화)를 실행해 예약된 구간 `(반환값 - K + 1) .. 반환값`을 신규 패키지에 할당하고, 최종적으로 `UNIQUE (order_id, package_seq)` DB 제약으로 중복 저장을 이중 차단합니다.
+    4. **동시 수정·직접 삽입 시 번호 충돌 방지(`last_package_seq` 증가 + `BEFORE INSERT` 트리거 일원화 제안 — `추정`)**: `zen_order_packages`에 `BEFORE INSERT` 트리거(§7-2 상세)를 두어, 승계된 기존 패키지가 명시적 `package_seq`를 넣고 삽입할 때는 `zen_orders.last_package_seq`를 `GREATEST(last_package_seq, NEW.package_seq)`로 동기화하고, 신규 패키지(또는 테스트·시드의 직접 삽입)가 `package_seq IS NULL`로 삽입할 때는 트리거가 단일 원자적 `UPDATE public.zen_orders SET last_package_seq = last_package_seq + 1 WHERE id = NEW.order_id RETURNING last_package_seq`(PostgreSQL 행 잠금 직렬화)로 다음 순번을 채번하며, 최종적으로 `UNIQUE (order_id, package_seq)` DB 제약으로 중복 저장을 이중 차단합니다.
   - 오더 취소(`OrderStatus.CANCELED`, `src/types/orders.ts:18`) 및 상태 복원(`cancelInbound`, `src/app/actions/operations/warehouse.ts:421`)은 `zen_orders.status`만 바꾸므로 DB `package_seq`는 불변입니다(`확인함`).
 - **대안**: 기존 `zen_order_packages.ref_seq` 열(`supabase/migrations/20260614000600_ups_007_existing_tables_extend.sql:29`)을 재활용하거나 DB 저장 없이 조회 시점 정렬 순서(`idx + 1`, `src/app/[locale]/(dashboard)/orders/[orderId]/page.tsx:266` 방식)로 동적 계산하는 안.
 - **선택 근거**: 동적 `idx + 1`은 중간 패키지 삭제 시 뒤 패키지의 코드가 바뀌어 판정 기준 4(기출력 라벨 불변성)를 위반하고, DB `package_seq` 신규 열이 EPIC #1689(TASK-B-424 v0.4 동의 항목 `(order_id, package_seq)` 이력 키)와 이름이 정확히 일치해 정합성이 높기 때문입니다.
@@ -157,13 +159,13 @@
 
 1. **신규 순수 유틸**: `src/lib/orders/package-scan-code.ts` — `formatPackageScanCode(orderNo, packageSeq)`, `parsePackageScanCode(rawInput)` (공백 trim, 완전 오더번호 우선 규칙과 결합할 접미 `-양의정수` 분리기), 수정 시 순번 배정 순수 함수 `assignPackageSequences(existingSeqById, incomingPkgs, reservedStartSeq)`
 2. **DB 리포지토리·타입·검증**:
-   - `src/types/supabase.ts` (`zen_order_packages`에 DB `package_seq: number`, `zen_orders.last_package_seq: number` 반영)
-   - `src/lib/validation/order.ts` (`orderPackageSchema:48`에 수정 폼 전달용 `id`와 정합되는 선택 필드 추가 여부 검토 — 승계의 진실 공급원은 클라이언트가 보낸 번호가 아니라 서버가 삭제 전 조회한 DB `seqById` 맵으로 강제)
+   - `src/types/supabase.ts` (`zen_order_packages`에 DB `package_seq: number`, `zen_orders.last_package_seq: number` 반영 — `Insert` 타입에서는 `BEFORE INSERT` 트리거 자동 채번에 맞춰 `package_seq?: number` 선택 필드로 유지)
+   - `src/lib/validation/order.ts` (`orderPackageSchema:48`에 수정 폼 전달용 `id`와 정합되는 선택 필드 검토 — 승계의 진실 공급원은 클라이언트가 보낸 번호가 아니라 서버가 삭제 전 조회한 DB `seqById` 맵으로 강제)
    - `src/lib/orders/edit-defaults.ts` (`:120` 수정 폼 초기값 구성 확인 — 기존 `id: pkg.id` `:121`이 이미 유지되므로 서버 `seqById` 승계와 직결됨을 `확인함`)
    - `src/lib/repositories/order.repository.ts` (`getPackagesByOrderId:165`·`insertPackage:177` select 목록에 DB `package_seq` 추가 및 `order('package_seq', { ascending: true })`)
 3. **서버 액션**:
    - `src/app/actions/operations/orders.ts`:
-     - `updateOrder`(`:280`): ① `deletePackagesByOrderId`(`:461`) 호출 **이전**(`measuredById`가 구성되는 `:439~452` 위치)에 `existingPackages`에서 `seqById = Map<pkg.id, pkg.package_seq>`를 구성 ② `pkg.id`가 `seqById`에 존재하는 기존 패키지는 해당 DB `package_seq`를 승계하고, `id`가 없는 신규 패키지는 `zen_orders.last_package_seq` 원자적 증가분(`last_package_seq + 1..K`)을 부여 ③ `insertPackage`(`:482`)로 새 행 ID가 부여되어 재삽입되더라도 승계된 패키지의 `{order_no}-{package_seq}` 코드는 불변 유지
+     - `updateOrder`(`:280`): ① `deletePackagesByOrderId`(`:461`) 호출 **이전**(`measuredById`가 구성되는 `:439~452` 위치)에 `existingPackages`에서 `seqById = Map<pkg.id, pkg.package_seq>`를 구성 ② `pkg.id`가 `seqById`에 존재하는 기존 패키지는 해당 DB `package_seq`를 명시 전달해 승계하고, `id`가 없는 신규 패키지는 `package_seq` 미지정(아래 §7-2 `BEFORE INSERT` 트리거가 `last_package_seq + 1` 자동 채번) 또는 원자적 예약값으로 삽입 ③ `insertPackage`(`:482`)로 새 행 ID가 부여되어 재삽입되더라도 승계된 패키지의 `{order_no}-{package_seq}` 코드는 불변 유지
      - `getOrderByBarcodeOrNo`(`:992`): `order_packages` select(`:1037`)에 `package_seq, domestic_ref_no` 포함, 4단계 스캔 해석 및 `scanMatch` 반환
      - (필요 시) `getPackageLabelPrintData(orderId)`: 라벨 인쇄용 최소 데이터 조회 + 위 §3 목표 상태 표의 역할·소속 검증 단일 게이트 적용
 4. **UI 컴포넌트**:
@@ -171,21 +173,42 @@
    - `src/components/orders/OrderRegistrationForm.tsx` (`:1000,1024` 등록 완료 시 라벨 출력 진입 제공)
    - `src/app/[locale]/(dashboard)/orders/[orderId]/page.tsx` 및 `ups-detail/page.tsx` (상세 화면 라벨 출력·재출력 버튼)
    - `src/components/warehouse/InboundProcessForm.tsx` (`:78,361` 패키지 코드 스캔 시 해당 패키지 카드 강조·스크롤 및 현장 라벨 재출력 버튼)
+5. **시드·기존 테스트 파일 추가 수정 여부**:
+   - 아래 §7-2의 **선택안 (가) `BEFORE INSERT` DB 트리거** 채택 시, `package_seq`를 생략하고 `zen_order_packages`에 직접 `INSERT`하는 기존 시드(`scripts/seed-local.ts`)·통합 테스트(`tests/integration/*`)·E2E 테스트(`tests/e2e/*`) 총 14개 파일은 **수정 0건**으로 무회귀 동작합니다(`추정` — 트리거가 `NEW.package_seq IS NULL`일 때 `NOT NULL` 검사 직전에 자동 채번하므로 기존 INSERT 문법과 100% 호환되며, 만약 대안 (나) 선택 시에는 아래 §7-2 표의 14개 파일 21개 삽입 지점을 모두 함께 수정해야 함). *(단, 타 팀 소유 E2E spec이 섞여 있을 경우 R-19 소유 경계 이슈까지 피할 수 있어 트리거안이 유리합니다.)*
 
-#### 7-2. 마이그레이션 계획 (파일 1개, 멱등, 롤백 SQL 포함)
+#### 7-2. 마이그레이션 계획 (파일 1개 유지, 멱등, 기존 직접 삽입 경로 영향 및 롤백 SQL 포함)
 
-- **파일 수**: **1개** (`supabase/migrations/<신규타임스탬프>_task_b434_package_seq.sql`)
-- **내용 (멱등 보장)**:
-  1. `ALTER TABLE public.zen_order_packages ADD COLUMN IF NOT EXISTS package_seq INT;` 및 `ALTER TABLE public.zen_orders ADD COLUMN IF NOT EXISTS last_package_seq INT NOT NULL DEFAULT 0;`
-  2. `package_seq IS NULL`인 기존 행에 `ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY created_at ASC, id ASC)`로 멱등 백필 후 `ALTER COLUMN package_seq SET NOT NULL`, `zen_orders.last_package_seq`를 오더별 `COALESCE(MAX(package_seq), 0)`으로 동기화
-  3. `pg_constraint` 존재 여부 확인(`DO $$ IF NOT EXISTS ...`) 후 `zen_order_packages_package_seq_positive CHECK (package_seq >= 1)` 및 `zen_order_packages_order_id_package_seq_key UNIQUE (order_id, package_seq)` 추가
-  4. `create_order_atomic` **v11** (`20261205010000_task_b421_country_origin_alpha2.sql`의 v10 전문 복제 + 패키지 루프 `WITH ORDINALITY`로 DB `package_seq = ordinality`, `zen_orders.last_package_seq = 패키지 수` 저장. `REVOKE/GRANT`는 `20261128090000_task_b403_rpc_execute_privileges.sql:187,195`의 `authenticated, service_role` 정렬 유지)
+- **파일 수**: **1개 유지** (`supabase/migrations/<신규타임스탬프>_task_b434_package_seq.sql` — 컬럼·백필·제약·`BEFORE INSERT` 트리거 함수/트리거·`create_order_atomic` v11을 단일 트랜잭션 `BEGIN ... COMMIT` 파일 1개에 함께 구성)
+- **기존 `zen_order_packages` 직접 삽입 경로 전수 조사 결과 (`git grep` 직접 실행 — `확인함`)**:
+  `create_order_atomic` RPC와 `OrderRepository.insertPackage` 외에, DB `package_seq` 열을 지정하지 않고 `zen_order_packages`에 직접 `INSERT`하는 경로가 저장소 내 **3개 구분·총 14개 파일(21개 삽입 지점)**에 실존합니다(`확인함`, `supabase/seed*.sql`에는 `zen_order_packages` 삽입 0건 `확인함`):
+
+  | 구분 | 파일 및 직접 `INSERT` 줄 번호 (`확인함`) | 실행 환경 및 CI 포함 여부 (`확인함`) |
+  |:--|:--|:--|
+  | ① 로컬 시드 스크립트 (1개 파일, 3곳) | `scripts/seed-local.ts:301`, `:750`, `:1012~1013` (`supabase.from('zen_order_packages').insert`) | 로컬 수동 시드(`npm run db:seed` / `check-db-freshness.sh --fix`), CI 미실행 (`GOV_COMMON.md` R-08-2 `확인함`) |
+  | ② 통합 테스트 (8개 파일, 12곳) | `tests/integration/defb052-cancel-ups-registration-unlock.test.ts:87` (원시 SQL), `tests/integration/iss1070-ups-warehoused-partial-edit.test.ts:74` (원시 SQL), `tests/integration/iss1075-order-items-rls-insert.test.ts:97` (원시 SQL), `tests/integration/iss1125-order-edit-log.test.ts:68` (원시 SQL), `tests/integration/p6-transport-policy.test.ts:145,218,289,362,438,526,598` (클라이언트 `insert` 7곳), `tests/integration/task-b360-excel-export.test.ts:134` (원시 SQL), `tests/integration/task-b370-snapshot-safe-view.test.ts:127` (원시 SQL), `tests/integration/ups-edit-before-registration.test.ts:120` (원시 SQL) | **CI에서 실제 자동 실행됨 (`확인함`)**: `vitest.config.ts:12~20`의 `exclude`는 `tests/e2e/**`만 제외하고 `tests/integration/**`를 포함하며, `.github/workflows/pr-checks.yml:168~184`(`Regression Tests` 잡)가 `supabase start` → `supabase db reset --yes` → `npm run test:regression`(`vitest run`)으로 매 PR마다 실제 로컬 DB 위에서 실행함 |
+  | ③ E2E 픽스처 (5개 파일, 6곳) | `tests/e2e/e2e-22-daily-close.spec.ts:130`, `tests/e2e/e2e-26-invoice-pdf.spec.ts:167`, `tests/e2e/e2e-26-ups-label-flow.spec.ts:100~101`, `tests/e2e/e2e-28-ups-logistics-flow.spec.ts:100,117`, `tests/e2e/e2e-29-ups-freight-pipeline.spec.ts:124` (`supabase.from('zen_order_packages').insert`) | 로컬 Playwright 실행 (`vitest.config.ts:18`로 CI `vitest`에서는 제외 — `확인함`) |
+
+- **직접 삽입 경로 처리 해법 — 선택안 및 대안 (확정은 Aiden·Edward)**:
+  - **선택안 (가) `BEFORE INSERT` DB 트리거(`trg_zen_order_packages_assign_seq`) + `NOT NULL` 유지**:
+    `NEW.package_seq IS NULL`이면 `UPDATE public.zen_orders SET last_package_seq = last_package_seq + 1 WHERE id = NEW.order_id RETURNING last_package_seq INTO NEW.package_seq`로 오더별 다음 순번을 자동 부여하고, `NEW.package_seq IS NOT NULL`(예: `create_order_atomic` v11이나 `updateOrder` 승계 삽입)이면 `UPDATE public.zen_orders SET last_package_seq = GREATEST(last_package_seq, NEW.package_seq) WHERE id = NEW.order_id`로 카운터를 동기화합니다(`SECURITY DEFINER`, `SET search_path = public` — 기존 트리거 선례 `20260705100000_imp145_ups_agency_pricing_policy.sql:74~112`, `20261119090000_task_b359_billing_statement_db.sql:350~419`와 동일 패턴 `확인함`, RLS의 `zen_orders` UPDATE 권한과 무관하게 카운터만 안전 갱신).
+  - **대안**:
+    - **(나) 트리거·기본값 없이 `NOT NULL`만 설정하고 위 14개 파일(21곳) 삽입 코드를 전수 수정**: 향후 누군가 새 통합 테스트·시드에서 `package_seq`를 빼먹을 때마다 다시 CI 실패가 재발하고 타 팀 소유 테스트 파일 수정(R-19)이 섞입니다.
+    - **(다) `package_seq`를 `NULL` 허용(nullable)으로 두고 앱 코드에서만 부여**: SQL `UNIQUE (order_id, package_seq)`는 다중 `NULL`을 막지 못해 순번 없는 패키지가 생길 수 있고 라벨 출력·앱 스캔 키 `(order_id, package_seq)` 무결성이 깨집니다.
+  - **선택 근거 (3가지 측면)**:
+    1. **구현 비용**: 마이그레이션 파일 1개 안에 20줄 내외 트리거 함수 1개만 추가하면 시드·통합·E2E 14개 파일(21곳)을 건드리지 않고 팀 간 파일 소유 경계(R-19) 충돌도 없습니다.
+    2. **무결성**: `NOT NULL` + `CHECK (package_seq >= 1)` + `UNIQUE (order_id, package_seq)`를 타협 없이 강제하면서도, 앱·원시 SQL·시드 어느 경로로 들어오든 `zen_orders` 행 잠금 기반의 단조 증가 순번이 보장됩니다.
+    3. **테스트 영향**: CI `Regression Tests`에서 매번 돌고 있는 `tests/integration/*` 8개 파일의 원시 `psql` / 클라이언트 `INSERT` 픽스처(다패키지 다중 VALUES `INSERT` 포함 — `FOR EACH ROW` 트리거가 행마다 `1, 2, ...` 순차 부여)와 `ON CONFLICT (id) DO UPDATE`(기존 행이 이미 있을 때도 채번 증가만 일어나며 제약 위반 없음, 또는 `EXISTS` 확인 시 스킵 가능)가 코드 수정 없이 그대로 통과합니다(`추정`).
+- **마이그레이션 실행 순서 및 백필 경쟁(Race) 평가 (`확인함`/`추정`)**:
+  1. 단일 `BEGIN ... COMMIT` 트랜잭션 안에서 ① `zen_orders.last_package_seq` 및 `zen_order_packages.package_seq` 컬럼 추가 → ② **`BEFORE INSERT` 트리거 먼저 생성** → ③ 기존 `package_seq IS NULL` 행 백필 및 `zen_orders.last_package_seq`를 `GREATEST(last_package_seq, 오더별 MAX(package_seq))`로 동기화 → ④ `ALTER COLUMN package_seq SET NOT NULL` + `CHECK` + `UNIQUE` 제약 추가 → ⑤ `create_order_atomic` **v11** 재정의 순서로 실행합니다.
+  2. **백필 경쟁 평가**: PostgreSQL에서 `ALTER TABLE` DDL은 대상 테이블에 `ACCESS EXCLUSIVE` 잠금을 획득하므로 같은 트랜잭션(`BEGIN ... COMMIT`) 안에서 백필과 `SET NOT NULL` 사이에 외부 동시 `INSERT`가 끼어들 수 없으며(`추정` — PostgreSQL 트랜잭션 DDL 표준 동작), 설령 단계가 나뉘더라도 트리거를 백필보다 먼저 걸어 두므로 중간 신규 삽입 행이 `NULL`로 들어올 여지가 없습니다.
 - **롤백 SQL (주석 포함)**:
   1. `create_order_atomic`을 직전 **v10** 전문으로 `CREATE OR REPLACE` 복원
-  2. `ALTER TABLE public.zen_order_packages DROP CONSTRAINT IF EXISTS zen_order_packages_order_id_package_seq_key;`
-  3. `ALTER TABLE public.zen_order_packages DROP CONSTRAINT IF EXISTS zen_order_packages_package_seq_positive;`
-  4. `ALTER TABLE public.zen_order_packages DROP COLUMN IF EXISTS package_seq;`
-  5. `ALTER TABLE public.zen_orders DROP COLUMN IF EXISTS last_package_seq;`
+  2. `DROP TRIGGER IF EXISTS trg_zen_order_packages_assign_seq ON public.zen_order_packages;`
+  3. `DROP FUNCTION IF EXISTS public.assign_zen_order_package_seq();`
+  4. `ALTER TABLE public.zen_order_packages DROP CONSTRAINT IF EXISTS zen_order_packages_order_id_package_seq_key;`
+  5. `ALTER TABLE public.zen_order_packages DROP CONSTRAINT IF EXISTS zen_order_packages_package_seq_positive;`
+  6. `ALTER TABLE public.zen_order_packages DROP COLUMN IF EXISTS package_seq;`
+  7. `ALTER TABLE public.zen_orders DROP COLUMN IF EXISTS last_package_seq;`
 
 #### 7-3. 테스트 계획 (실제 함수·컴포넌트 호출 기반 값 단언 — 문자열 `toContain` 검사·로직 재구현 금지)
 
@@ -196,7 +219,9 @@
   - 경계값: `'ZEN-2026-000123-0'`, `'ZEN-2026-000123--2'`, `'ZEN-2026-000123-abc'` → 패키지 접미 미분리(`null`) 단언
   - **수정 시 삭제 후 새 행 ID 재삽입 승계 (`updateOrder` / `assignPackageSequences`)**: 기존 `[{id:'old-uuid-1', package_seq:1}, {id:'old-uuid-2', package_seq:2}, {id:'old-uuid-3', package_seq:3}]`에서 2번(`old-uuid-2`)을 삭제하고 신규 패키지(`id: undefined`) 1개를 추가해 삭제→재삽입을 실행한 뒤, 새 행 UUID(`new-uuid-1`, `new-uuid-3`, `new-uuid-4`)로 재삽입된 결과의 DB `package_seq`가 각각 **`[1, 3, 4]`** 임을 값 단언(남은 1·3번 패키지 스캔 코드 불변, 신규 패키지는 삭제된 `2` 미재사용)
 - `tests/unit/actions/bulk-orders-package-seq.test.ts` (또는 기존 일괄 등록 테스트 확장):
-  - **일괄 등록 시트 `package_seq` 비연속 입력 → DB `package_seq` 연속 부여 검증**: `bulkCreateOrders(sheets)`(`src/app/actions/operations/bulk-orders.ts:167`)를 실제 호출하되 입력 `sheets.packages`의 **시트 `package_seq`가 `[1, 3, 5]`**(각각 `sheets.items`와 `1, 3, 5`로 연결된 오더 1건)일 때 → 내부 `createOrder`로 전달되는 `payload.packages` 배열에 시트 `package_seq` 키가 없고 배열 길이가 `3`이며, 생성(`create_order_atomic` v11) 후 저장되는 **DB `package_seq` 기대값이 `[1, 2, 3]`** 임을 값 단언 *(로컬 DB 통합 테스트 또는 `bulkCreateOrders`→`createOrder` 호출 인자+RPC 통합 테스트 중 어디까지 단일 테스트에서 묶을지는 기존 `bulk-orders` 테스트 픽스처 구성 확인 후 확정 — 기존 테스트 구조는 현재 `미확인`, 구현 착수 시 `git grep "bulkCreateOrders" tests`로 확인)*
+  - **일괄 등록 시트 `package_seq` 비연속 입력 → DB `package_seq` 연속 부여 검증**: `bulkCreateOrders(sheets)`(`src/app/actions/operations/bulk-orders.ts:167`)를 실제 호출하되 입력 `sheets.packages`의 **시트 `package_seq`가 `[1, 3, 5]`**(각각 `sheets.items`와 `1, 3, 5`로 연결된 오더 1건)일 때 → 내부 `createOrder`로 전달되는 `payload.packages` 배열에 시트 `package_seq` 키가 없고 배열 길이가 `3`이며, 생성(`create_order_atomic` v11) 후 저장되는 **DB `package_seq` 기대값이 `[1, 2, 3]`** 임을 값 단언 *(기존 `bulk-orders` 테스트 픽스처 구성은 현재 `미확인`, 구현 착수 시 `git grep "bulkCreateOrders" tests`로 확인)*
+- `tests/integration/task-b434-package-seq-trigger.test.ts` (신규 DB 통합 테스트 — CI `Regression Tests` 실행):
+  - **`package_seq` 미지정 직접 삽입 트리거 검증**: 기존 통합 테스트들(`tests/integration/iss1070-*.test.ts` 등)과 동일한 로컬 DB 연결 헬퍼(`psql` 또는 `service_role` Supabase 클라이언트 — 구현 착수 시 `tests/integration/` 공통 헬퍼 파일을 읽어 호출 방식 확정, 헬퍼 상세는 현재 `미확인`)로 테스트 오더 1건에 `package_seq` 열을 생략한 패키지 2건 연속 직접 `INSERT` → 저장된 두 행의 DB `package_seq`가 **`[1, 2]`** 이고 `zen_orders.last_package_seq === 2`이며 `UNIQUE`·`NOT NULL` 위반이 없음을 값 단언, 이어서 1번 행 삭제 후 `package_seq` 미지정 1건 추가 직접 `INSERT` → 새 행의 DB `package_seq`가 **`3`** (삭제된 `1` 미재사용)임을 값 단언
 - `tests/unit/actions/order-barcode-lookup.test.ts`:
   - `getOrderByBarcodeOrNo` 실제 호출: ① `'ZEN-2026-000123-2'` 입력 시 `order.order_no === 'ZEN-2026-000123'` 및 `scanMatch.matchedPackageId === 'pkg-2'`, `matchedPackageSeq === 2` (`'pkg-1'`과 구분) ② 하이픈+숫자로 끝나는 오더번호 `'E2E-SEED-001'` 단독 입력 시 오더번호 완전 일치 우선으로 `matchType === 'ORDER_NO'`, `matchedPackageId === null` ③ 기존 `domestic_ref_no` 단건 일치·다건 중복 시 각각의 `scanMatch` 값 단언 ④ 존재하지 않는 순번 `'ZEN-2026-000123-99'` 입력 시 `null`(또는 미존재 오류) 반환 단언
 - `tests/unit/components/package-scan-label-print.test.tsx`:
@@ -208,7 +233,7 @@
 
 - 대상 문서: **`docs/02_Analysis/ds11/Ds_11_03_Orders_Warehouse.md`** (`확인함`: 현재 `createOrder`·`getOrders`·`getOrderDetails`·`updateOrder`·`updateOrderStatus`가 이 파일에 등재되어 있으며, `getOrderByBarcodeOrNo`는 `Ds11_Gap_Report_20261113.md:214`의 baseline 미등재 상태임)
 - 갱신 항목 (설계 확정 후 구현 PR 안에서 동시 반영):
-  1. `createOrder`: `create_order_atomic` **v11** (`zen_order_packages.package_seq` 배열 순서 `1..N` 자동 부여 — 엑셀 일괄 등록의 시트 `package_seq`와 무관 — 및 `zen_orders.last_package_seq` 기록) 명시
+  1. `createOrder`: `create_order_atomic` **v11** (`zen_order_packages.package_seq` 배열 순서 `1..N` 자동 부여 — 엑셀 일괄 등록의 시트 `package_seq`와 무관 — 및 `zen_orders.last_package_seq`·`BEFORE INSERT` 자동 채번 트리거) 명시
   2. `updateOrder`: 패키지 삭제 이전 `seqById` 맵 구성을 통한 기존 DB `package_seq` 유지(새 행 UUID 재삽입 시에도 불변) 및 신규 패키지 `last_package_seq` 원자적 단조 증가 계약 명시
   3. `getOrderByBarcodeOrNo(barcodeOrNo)` 신규 등재(baseline 해소): 입력 형식(`UUID` / `order_no` / `{order_no}-{package_seq}` / `domestic_ref_no`), 해석 우선순위, 출력(`scanMatch` 포함), 권한·오류 명세
   4. 라벨 출력 조회 액션(`getPackageLabelPrintData` 신설 시): 함수명·경로·권한(§3 확정된 목표 상태 표)·입출력·오류 명세 및 `npm run check:ds11` 통과 확인
@@ -219,7 +244,7 @@
 
 | 경계 항목 | **TASK-B-434 (#1740, 본 Task)** 소유 | **TASK-B-435 (#1741)** 소유 | **TASK-B-424 v0.5 (#1689)** 소유 |
 |:--|:--|:--|:--|
-| 패키지 식별·순번 | DB `zen_order_packages.package_seq` 스키마·백필·생성(`v11`)·수정 시 삭제 전 승계/불변 유지, `{order_no}-{package_seq}` 코드 규약 | DB `package_seq`(또는 `package_id`)로 식별된 패키지의 웹 입고 확인 기록·무효화 | `(order_id, package_seq)` 키를 모바일 PWA 오프라인 대기열·앱 스캔 API의 표준 키로 사용 |
+| 패키지 식별·순번 | DB `zen_order_packages.package_seq` 스키마·백필·`BEFORE INSERT` 트리거·생성(`v11`)·수정 시 삭제 전 승계/불변 유지, `{order_no}-{package_seq}` 코드 규약 | DB `package_seq`(또는 `package_id`)로 식별된 패키지의 웹 입고 확인 기록·무효화 | `(order_id, package_seq)` 키를 모바일 PWA 오프라인 대기열·앱 스캔 API의 표준 키로 사용 |
 | 라벨 인쇄물 | 웹 패키지별 입고 스캔 라벨 컴포넌트(1D Code128), 등록 직후·상세·입고 화면 출력/재출력/일괄 출력 및 출력 권한 게이트 | 범위 밖 (인쇄물 없음) | 앱(PWA)에서의 인쇄 연동(프린터 연결 PC 인쇄 대기열 P2 / 기기 PDF 열기 P1) 및 사용자 매뉴얼 반영 |
 | 스캔 조회·입고 처리 | `getOrderByBarcodeOrNo`에서 오더+특정 패키지(`scanMatch`) 식별 반환 및 웹 입고 화면 내 스캔 패키지 포커스·강조까지 | 웹 입고 시 **「모든 패키지 처리 완료」 상태 전이 게이트**(`updateOrderStatus`/`confirmInbound`) 및 **다패키지 UPS 청구중량 3곳 공통화·재계산** | 앱(PWA) 버전 고정 API 경로, 구/신 규칙 버전 분기 표식, 오프라인 저장·동기화 충돌 처리, 픽업·UPS접수·출고·출고확정 앱 업무 |
 
@@ -245,6 +270,7 @@
 1. **`last_package_seq` 보조 열 및 원자적 증가 방식 확정 (§1)**: 패키지 전량 삭제 후 재추가 및 동시 수정 시에도 번호 재사용·충돌을 막기 위해 `zen_orders.last_package_seq` 열을 두고 단일 `UPDATE ... RETURNING`으로 증가시키는 안을 확정 요청드립니다.
 2. **라벨 출력 역할 목표 상태 표의 확정 대기 5개 역할 판단 요청 (§3)**: 위 §3 목표 상태 표에서 「확정 대기 — Aiden·Edward 판단」으로 표시한 5개 역할(`SUB_ADMIN` · `OPERATOR` · `CARRIER` · `CUSTOMS_BROKER` · `DELIVERY_AGENT`)의 라벨 출력 허용/거부(및 소속 오더 한정 여부) 판단을 요청드립니다.
 3. **`InventoryScanner` 범위 포함 여부 판단 요청 (§6)**: `InventoryScanner`(`src/components/inventory/InventoryScanner.tsx:12`)는 입고 화면(`InboundProcessForm`)과 별도 스캔 진입점입니다. **본 Task 범위에 포함할지** Aiden·Edward 판단을 요청합니다(포함 시 변경 범위는 코드 해석부 `:28` 부근으로 한정합니다).
+4. **DB `package_seq` 직접 삽입 경로 처리 방식(가/나/다) 확정 요청 (§7-2)**: 시드·CI 통합 테스트·E2E 총 14개 파일(21곳)의 직접 `INSERT` 무회귀와 `NOT NULL` + `UNIQUE` 무결성을 동시에 보장하기 위해 **제안 (가) `BEFORE INSERT` DB 트리거 자동 채번**(`package_seq IS NULL` 시 `last_package_seq + 1` 부여, 명시값 삽입 시 `GREATEST` 동기화)으로 확정할지 판단을 요청드립니다(대안: (나) 14개 파일 전수 수정 / (다) nullable 유지).
 
 ---
 
