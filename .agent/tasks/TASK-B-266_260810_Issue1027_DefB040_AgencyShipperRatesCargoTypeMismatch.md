@@ -58,7 +58,7 @@ DEF-B-038에서 검증된 `candidateCargoTypes` 우선순위 폴백 패턴(`src/
   - Agency 화면: Expedited/Flight는 NON_DOC 폴백(있으면) → ALL(없으면) 순으로 적용되는지
   - Shipper 화면 동일 케이스
   - ALL만 등록된 기존 대리점(하위 호환) — 모든 상품에 그대로 적용되는지
-  - **되돌리기 검증 필수** — cargo_type 인지 로직(policyByZone/zoneDiscountMap 중첩 구조 + candidateCargoTypes)을 제거하면 "DOC/NON_DOC 중 하나가 다른 하나를 덮어쓰는" 증상이 실제로 재현되는지 확인 후 결과를 task file에 기재. **이번 Task의 핵심 안전장치이므로 반드시 실제 재현할 것 — toContain 소스 문자열 검사나 항상 통과하는 assertion 금지.**
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 실제 브라우저로 MASTER AIR 계정(DOC 55%/NON_DOC 75%(Z5는 78%) 등록됨) 재로그인 후 `/agency/ups-rates`에서 Express DOC 행과 Express NON_DOC 행이 서로 다른 정확한 원가를 보여주는지 확인, 스크린샷 첨부

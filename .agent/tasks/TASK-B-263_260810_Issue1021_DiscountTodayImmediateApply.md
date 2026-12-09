@@ -17,7 +17,7 @@ Issue #1021 본문(설계 확정 — 착수 승인) 참조. 요약:
 2. 클라이언트 UI 2곳(`ZoneDiscountForm.tsx`, `ups-rates-client.tsx`) `minDate` 계산에서 "+1일" 제거.
 3. **즉시 적용(핵심)**: `applySchedule()`/`expireSchedule()`를 공용 모듈 `src/lib/ups/pricing-schedule-apply.ts`로 분리(로직 변경 없이 이동) → cron route는 import 호출. `createPricingSchedule()` insert 직후 `input.valid_from <= getKstToday()`면 `applySchedule(admin, insertedRow)` 즉시 호출(정책 upsert + `status='APPLIED'` + audit `APPLY`). `updatePricingSchedule()`도 동일 패턴. 미래 날짜면 기존처럼 SCHEDULED 유지.
 4. **리스크 안내**: 오늘 등록은 즉시 실제 판매가 반영(되돌림 자동 아님) → 프론트 confirm 문구 + 화면 구분 표시.
-5. **회귀 테스트 필수**: 기존 TOMORROW 케이스 하위 호환 + 오늘→APPLIED/어제 거부/audit APPLY + **되돌리기 검증**(즉시 적용 호출 제거 시 "오늘 등록해도 정책 미반영" 재현 확인).
+5. **회귀 테스트 필수**: 기존 TOMORROW 케이스 하위 호환 + 오늘→APPLIED/어제 거부/audit APPLY + **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**.
 
 ## 영향 범위
 
@@ -84,12 +84,7 @@ npx vitest run tests/unit/ups/pricing-schedule-apply.test.ts   → 3/3 PASS (신
 npm run build → SUCCESS (Next.js Compiled successfully · Cron route 배포 정상)
 ```
 
-### 되돌리기 검증 결과 (스펙 §5 필수)
-
-| 핵심 로직 | 되돌리기 조작 | 기대 | 실제 |
-|:---|:---|:---|:---|
-| 즉시 적용 트리거 (pricing-schedule.ts) | `createPricingSchedule()`의 `if (valid_from <= getKstToday()) { await applySchedule... }` 블록 제거 | TC-1021-02 FAIL | ✅ **1 failed (TC-1021-02)** — 오늘 등록이 `status='APPLIED'`/applySchedule 호출 없이 SCHEDULED로 남는 증상 재현 |
-| 날짜 검증 완화 (validateScheduleDates) | `fromDate < today` → `fromDate <= today`(내일부터로 회귀) | TC-1021-02 FAIL | ✅ **1 failed (TC-1021-02)** — 오늘 등록이 '적용일자는 오늘 이후만 가능합니다'로 거부되는 증상 재현 |
+> **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 > 두 로직 모두 원복 후 재검증 완료 — 8/8 + 3/3 PASS 복귀 확인.
 
