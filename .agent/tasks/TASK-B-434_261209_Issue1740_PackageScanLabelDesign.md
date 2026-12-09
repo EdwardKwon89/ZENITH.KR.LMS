@@ -1,0 +1,249 @@
+# TASK-B-434 | 패키지별 입고 스캔 라벨 출력 — 오더번호+패키지 순번 코드 (설계 의견)
+
+| 항목 | 내용 |
+|:-----|:-----|
+| **Issue** | [#1740](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1740) (`type:feat`, `priority:p2`, `team:b`, 선행: EPIC #1689) |
+| **담당 / 검증 (R-01)** | Worker: Gale · Auditor: Jaison (범위·검토), Aiden / Edward (설계 확정) |
+| **착수** | `Wed Dec  9 09:25:53 KST 2026` (`date` 출력 그대로) |
+| **브랜치** | `feature/teamb-task-b434-pkg-scan-label-design` (`origin/TeamB_Dev` `4af14c04b` 기준) |
+| **워크트리** | `agent-worktree-init.sh gale` 전용 워크트리 |
+| **상태** | 📝 설계 의견 제출 (`status:draft` 부여 대기 — Aiden/Edward 설계 확정 전 구현 금지) |
+| **단계 범위** | **설계 의견만.** Aiden 확정(`status:ready`) 전 구현 코드·마이그레이션 작성 금지 |
+
+## 채번 메모
+
+- `./scripts/next-task-number.sh B` 실행 결과는 `TASK-B-436`을 반환했습니다(Issue #1740·#1741 제목이 이미 생성되어 있어 최댓값+1 산출).
+- `git ls-tree -r --name-only origin/TeamB_Dev .agent/tasks | grep TASK-B-434` 결과 기존 파일 없음(`확인함`)을 확인하고, Jaison 착수 지시서에 고정된 **`TASK-B-434`** 번호를 사용합니다.
+
+## 목표 (Issue #1740 본문 기준)
+
+창고 작업자가 입고 때 패키지에 붙은 라벨의 코드를 스캔하면 오더와 패키지가 함께 식별된다. 이를 위해 시스템이 패키지별 입고 라벨을 출력할 수 있다. 웹 입고와 앱 입고(EPIC #1689)가 같은 코드를 쓴다.
+
+## 판정 기준 (목표 상태, 값 단언 — Issue #1740 본문 그대로)
+
+- 다패키지 오더에서 패키지마다 서로 다른 스캔 코드가 출력된다(출력물과 코드의 일치).
+- 스캔 코드 하나로 오더와 패키지가 함께 식별되고, 같은 오더의 다른 패키지와 구분된다.
+- 기존 오더번호·Local Tracking No 스캔은 기존대로 오더를 찾는다(무회귀).
+- 패키지를 추가·삭제해도 이미 출력된 다른 패키지의 코드는 바뀌지 않는다.
+- 라벨 출력 대상 역할은 설계에서 목표 상태 표(허용/거부)로 확정하고 값 단언으로 검증한다.
+
+## 전제조건 및 준수 규칙
+
+- **설계 확정 전 구현 금지**: `status:draft` 상태에서 `src/`·`supabase/`·`scratch/` 변경 0건 유지.
+- **R-21**: 목표 상태·판정 기준·코드 위치(파일:줄)만 기재. 현재 코드의 권한·가드 실측 상세 및 운영 데이터·로컬 사용자 경로 미기재.
+- **R-20**: 현재 환경에 GitNexus MCP 도구가 없어 미사용 사유 명시 및 `git grep`·파일 직접 읽기로 호출부 전수 재검증.
+- **R-11 · R-12**: API/서버 액션 및 DB 스키마 변경은 설계 승인 후 구현 PR에서 `Ds_11_03_Orders_Warehouse.md`와 동시 갱신.
+- **R-14**: 운영 DB 접속 금지. 로컬 `db reset`·서버 재기동 없음(설계 의견 단계).
+
+## DoD 체크리스트 (설계 의견 단계)
+
+- [x] 1. Issue #1740 설계 의견 8개 항목 전체에 대해 선택안 + 대안 + 선택 근거 한 줄 작성
+- [x] 2. 변경 파일·함수 목록, 마이그레이션 계획(파일 수·멱등·롤백 SQL), 값 단언 테스트 계획, Ds-11 갱신 범위 포함
+- [x] 3. TASK-B-424 v0.5(#1689) 및 TASK-B-435(#1741)와의 범위 분담 명시
+- [x] 4. 판정 기준 5개 항목을 그대로 복사하고 각 기준별 값 단언 검증 테스트 1:1 매핑
+- [x] 5. 라벨 출력 대상 역할을 목표 상태 표(허용/거부)로만 기재 (R-21 §2 준수)
+- [x] 6. 게시 전 `r21_precheck.sh text` `A=0` 확인 및 Issue #1740 코멘트 1건 게시
+- [x] 7. `src/`·`supabase/`·`scratch/` 변경 0건 확인 후 본 task file만 단독 커밋
+
+---
+
+## [설계 의견]
+
+`Wed Dec  9 09:31:56 KST 2026` (`date` 출력)
+
+설계 확정은 Aiden/Edward입니다. 설계 확정(`status:ready`) 전 구현 코드는 작성하지 않습니다.
+- 사실 구분: 직접 실행·확인한 사항은 `확인함`, 설계 판단·유추는 `추정`, 아직 확정·검증되지 않은 항목은 `미확인`으로 표기했습니다.
+- R-20(영향도 분석): 현재 세션에 GitNexus MCP 도구가 없어 **GitNexus 미사용, `git grep`·파일 직접 읽기로 대체·재검증함**(`확인함`).
+- R-21: 본 문서에는 **목표 상태·판정 기준·코드 경로(파일:줄)**만 기재했습니다. 현재 코드의 역할별 권한·가드 실측 상세는 **「실측 완료, 상세 비공개」**로 갈음합니다.
+
+---
+
+### 1. 코드 구성 (`오더번호-순번`, 부여 시점·불변성, `package_seq` 정합)
+
+- **선택안**: 스캔 코드는 **`{order_no}-{package_seq}`** (예: `ZEN-2026-000123-1`, `ZEN-2026-000123-2`, 1부터 시작하는 양의 정수, 0 패딩 없음 — EPIC #1689 JSJung 확정 형식과 일치). `zen_order_packages` 테이블에 `package_seq INT NOT NULL` 열과 `UNIQUE (order_id, package_seq)` 제약을 두고, **오더 생성(`create_order_atomic` RPC, `supabase/migrations/20261205010000_task_b421_country_origin_alpha2.sql:300`) 시 배열 순서대로 `1..N`을 부여**합니다(`확인함`: 현재 `zen_order_packages`에는 `package_seq` 열이 없고, 미사용 nullable 열인 `ref_seq`만 `src/types/supabase.ts:2469`에 존재하며 저장 시 채워지지 않음). **오더 수정(`updateOrder`, `src/app/actions/operations/orders.ts:280`) 시** 기존 패키지를 삭제 후 재삽입(`orders.ts:461~496`, `확인함`)하더라도 기존 패키지는 원래 `package_seq`를 그대로 승계하고, 새로 추가된 패키지는 **`max(기존 package_seq) + 1`**을 부여하며, **삭제된 패키지의 번호는 재사용하지 않습니다**. 오더 취소(`OrderStatus.CANCELED`, `src/types/orders.ts:18`) 및 상태 복원(`cancelInbound`, `src/app/actions/operations/warehouse.ts:421`)은 `zen_orders.status`만 바꾸므로 `package_seq`는 불변입니다(`확인함`).
+- **대안**: 기존 `zen_order_packages.ref_seq` 열(`supabase/migrations/20260614000600_ups_007_existing_tables_extend.sql:29`)을 재활용하거나 DB 저장 없이 조회 시점 정렬 순서(`idx + 1`, `src/app/[locale]/(dashboard)/orders/[orderId]/page.tsx:266` 방식)로 동적 계산하는 안.
+- **선택 근거**: 동적 `idx + 1`은 중간 패키지 삭제 시 뒤 패키지의 코드가 바뀌어 판정 기준 4(기출력 라벨 불변성)를 위반하고, `package_seq` 신규 열이 EPIC #1689(TASK-B-424 v0.4 동의 항목 `(order_id, package_seq)` 이력 키)와 이름이 정확히 일치해 혼선이 없기 때문입니다. *(단, 기존 패키지 전량 삭제 후 새 패키지만 추가해 재저장할 때도 이전 최대 순번 뒤로 이어 붙이려면 `zen_orders.last_package_seq INT NOT NULL DEFAULT 0` 보조 열을 함께 두는 것이 안전합니다 — `추정`, 설계 확정 시 결정)*
+
+---
+
+### 2. 코드 형식·인쇄물 (1D vs QR, 라벨 규격·프린터·스캐너 판독성)
+
+- **선택안**: **1D 바코드(`Code128`, 기존 의존성 `react-barcode` `^1.6.1` 재사용 — `package.json:51` `확인함`) + 사람이 읽는 텍스트(`{order_no}-{package_seq}`, `패키지 {순번}/{전체수}`, 수취인 국가·화주명 요약)** 구성으로 하고, 인쇄물은 **브라우저 기본 인쇄(`window.print()` + `@media print`) 기반 전용 인쇄 뷰**로 제공하되 **기본 레이아웃은 `100mm × 100mm`(4×4 인치 감열 라벨 겸 A4 일반 프린터 페이지당 1패키지 출력 호환, `BarcodeLabelView` `src/components/master-orders/MasterPrintTools.tsx:113` 규격과 동일)**로 구성합니다.
+- **대안**: **QR 코드**(신규 QR 생성 라이브러리 추가 또는 `@react-pdf/renderer` `src/components/documents/ShippingLabelPDF.tsx:4` 기반 A4 PDF 다운로드 전용)로 출력하는 안.
+- **선택 근거**: 웹 창고 입고(`InboundProcessForm.tsx:235`)에서 흔히 쓰이는 **1D 레이저/CCD USB 핸드 스캐너는 QR(2D)을 읽지 못하는 기종이 있는 반면, Code128은 웹 1D/2D USB 스캐너와 안드로이드 산업용 PDA 스캐너·카메라 모두 판독 가능**하고 `ZEN-2026-000123-1`(약 17자 ASCII) 길이에서 막대 밀도가 여유로우며 외부 의존성 추가(R-06·vendor 검증)도 없기 때문입니다(`추정`).
+  - **기기 미정 항목 및 확정 시점(`미확인`)**: 실제 창고 라벨 프린터 용지 규격(예: `100×100mm`, `100×60mm`, A4 라벨지)과 앱 스캔 기기(전용 스캐너 탑재 PDA vs 스마트폰 카메라)는 EPIC #1689 본문 기준 고객 미정(`미확인`)이므로, CSS 인쇄 규격을 상수로 분리해 두고 **B-424 단계 C 현장 기기 시험 시점에 최종 크기를 확정**합니다.
+
+---
+
+### 3. 출력 시점·주체·경로 및 역할별 목표 상태 표
+
+- **선택안**: **패키지(입력 1줄)당 라벨 1장**(`physical_box_count`·`packing_count`와 무관하게 1장 — EPIC #1689 확정 사항 2·6 반영)을 출력하며, 출력 경로는 다음 **3곳**에 둡니다:
+  1. **오더 등록 직후**: `OrderRegistrationForm.tsx:1000,1024`에서 등록 성공 시(특히 배송방식 `PICKUP` 오더는 즉시 출력 확인 안내 표시, 그 외 오더도 즉시 출력 선택 가능)
+  2. **오더 상세 화면(상시 재출력·다패키지 일괄/개별 출력)**: 일반 오더 상세(`src/app/[locale]/(dashboard)/orders/[orderId]/page.tsx`) 및 UPS 오더 상세(`src/app/[locale]/(dashboard)/orders/[orderId]/ups-detail/page.tsx`)에 「입고 스캔 라벨 출력(전체 패키지 일괄 / 패키지별 재출력)」 버튼 제공 (`@media print`의 `break-after: page`로 다패키지 1회 클릭 일괄 인쇄)
+  3. **창고 입고 화면(현장 재출력)**: `InboundProcessForm.tsx:361`의 조회된 패키지 카드에서 라벨 훼손·미부착 화물 도착 시 창고 작업자가 즉시 패키지 라벨을 출력할 수 있는 보조 버튼 제공
+- **대안**: 별도 출력 모달/전용 인쇄 라우트 없이 오더 상세 화면의 무역 서류 섹션(`orders/[orderId]/page.tsx:605`, `ups-detail/page.tsx:244`)에만 PDF 다운로드 버튼 1개를 두는 안.
+- **선택 근거**: 화주가 등록 직후 바로 인쇄해 박스에 부착하는 동선(#1689 §2-1)과 창고 현장에서 라벨 누락 화물을 즉시 재출력하는 동선을 모두 끊김 없이 지원하고, 브라우저 인쇄 미리보기에서 일반 A4 프린터와 라벨 프린터 모두 즉시 출력·PDF 저장이 가능하기 때문입니다.
+
+#### 라벨 출력 대상 역할 — 목표 상태 표 (제안 — 확정은 Aiden·Edward, R-21 §2)
+
+| 역할 / 조건 | 자기(소속) 오더 라벨 출력 | 타 조직·타인 오더 라벨 출력 | 비고 (목표 판정 기준) |
+|:--|:--:|:--:|:--|
+| 플랫폼 관리자 (`ZENITH_SUPER_ADMIN` · `ADMIN` · `MANAGER`) | **허용** | **허용** | 전체 오더 라벨 출력·재출력 가능 |
+| 운영 담당 (`OPERATOR`) | **허용** | **허용** | `/orders` 허용 역할 — 운영 지원 출력 가능 (제안, 확정 대상) |
+| 대리점 (`AGENCY`) | **허용** (자기 등록 또는 소속 화주 오더 한정) | **거부** | `agency_org_id = 본인 org_id` 또는 `zen_agency_shippers` 활성 연결 화주 오더만 허용 |
+| 화주 (`SHIPPER` · `CORPORATE` · `AGENCY_SHIPPER`) | **허용** (자기 조직 오더 한정) | **거부** | `shipper_id = 본인 org_id` 오더만 허용 |
+| 개인 화주 (`INDIVIDUAL`) | **허용** (본인 생성 오더 한정) | **거부** | `created_by = 본인 user.id` (또는 본인 `shipper_id`) 오더만 허용 |
+| 그 밖의 역할 (`SUB_ADMIN` · `CARRIER` · `CUSTOMS_BROKER` · `DELIVERY_AGENT` · `USER` · 미인증) | **거부** | **거부** | 라벨 데이터 조회·출력 거부 |
+
+- 현재 코드의 역할별 접근·가드 상태는 **「실측 완료, 상세 비공개」**로 갈음합니다(R-21 §2).
+
+---
+
+### 4. 스캔 조회 변경 (`오더+패키지` 확장, 오더번호 단독 스캔, `Local Tracking No` 중복 처리)
+
+- **선택안**: `getOrderByBarcodeOrNo(barcodeOrNo)`(`src/app/actions/operations/orders.ts:992`)의 기존 반환 필드를 모두 유지한 채(무회귀), 스캔 매칭 메타 필드 **`scanMatch`**(예: `{ matchType: 'PACKAGE_CODE' | 'ORDER_NO' | 'UUID' | 'LOCAL_TRACKING', matchedPackageId: string | null, matchedPackageSeq: number | null, isAmbiguousPackages: boolean, candidatePackageIds: string[] }`)를 확장 반환합니다. 해석 순서는 다음과 같습니다:
+  1. **UUID 형식** (`orders.ts:997` `확인함`): 오더 전체 매칭 (`matchType: 'UUID'`, `matchedPackageId: null`)
+  2. **오더번호 완전 일치** (`zen_orders.order_no = 입력값`, `orders.ts:1007` `확인함`): 오더번호만 스캔한 경우 기존대로 오더를 조회하되 특정 패키지를 자동 확정하지 않고 전체 패키지 목록을 표시 (`matchType: 'ORDER_NO'`, `matchedPackageId: null`). *오더번호 완전 일치를 먼저 검사하므로 `E2E-SEED-001`이나 `ZEN-2026-000001`처럼 하이픈 뒤에 숫자가 오는 기존 `order_no`(`scripts/seed-local.ts:856,889` `확인함`)가 패키지 코드로 오인되지 않습니다.*
+  3. **`{오더번호}-{순번}` 패키지 코드 해석**: 완전 일치가 없고 입력값이 `^(.+)-([1-9][0-9]*)$` 패턴이면 앞부분(`baseOrderNo`)으로 `zen_orders.order_no`를 조회한 뒤 해당 오더의 `package_seq = 순번` 패키지를 특정합니다 (`matchType: 'PACKAGE_CODE'`, `matchedPackageId: pkg.id`, `matchedPackageSeq: pkg.package_seq`). 오더는 존재하나 해당 `package_seq`가 없으면(삭제된 순번·범위 초과) 조용히 오더 전체로 폴백하지 않고 **명시적 미일치(또는 패키지 미존재 오류 코드)**를 반환해 오스캔을 방지합니다.
+  4. **`Local Tracking No` (`zen_order_packages.domestic_ref_no`) 조회**: 현재 `.maybeSingle()`(`orders.ts:1018` `확인함`)은 동일 `domestic_ref_no`가 2건 이상일 때 PostgREST 다중 행 오류로 실패할 수 있으므로 **목록 조회**로 바꿉니다.
+     - **1개 오더·1개 패키지 일치**: 해당 오더+패키지를 함께 식별 (`matchType: 'LOCAL_TRACKING'`, `matchedPackageId: pkg.id`, `matchedPackageSeq: pkg.package_seq`).
+     - **같은 오더 내 여러 패키지가 동일 `domestic_ref_no` 공유**(화주가 합포장/동일 송장번호 입력): 해당 오더를 반환하되 `matchedPackageId: null`, `isAmbiguousPackages: true`, `candidatePackageIds`로 내려 작업자가 화면에서 대상 패키지를 직접 선택하게 합니다.
+     - **서로 다른 오더 간 동일 `domestic_ref_no` 중복**: 자동 단건 선택을 금지하고 **중복 후보 오더 안내(선택 요구 또는 명시적 중복 오류 응답)**를 반환합니다.
+- **대안**: 기존 `getOrderByBarcodeOrNo`는 그대로 두고 패키지 스캔 전용 신규 액션(`getPackageByScanCode`)을 별도로 분리하는 안.
+- **선택 근거**: 웹 입고(`InboundProcessForm.tsx:78`)의 단일 스캔 입력창에서 작업자가 패키지 라벨(`오더번호-1`), 기존 오더번호, 화주 택배 송장(`Local Tracking No`) 중 무엇을 스캔하든 한 번의 호출로 분기 없이 처리하고 기존 호출부의 하위 호환성을 유지할 수 있기 때문입니다.
+
+---
+
+### 5. 기존 오더·구 규칙 오더 (소급 출력 가능 여부·저장값 불변)
+
+- **선택안**: 마이그레이션 시 기존 `zen_order_packages` 행들에 대해 **`ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY created_at ASC, id ASC)`로 `package_seq`만 1회 백필**합니다. 기존 오더의 다른 저장값(중량·치수·금액·상태·`order_no`·`domestic_ref_no`)은 **일절 변경하지 않으며**, 백필 이후 기존 오더도 상세 화면·입고 화면에서 즉시 `{order_no}-{package_seq}` 라벨 출력(소급 출력)이 가능합니다.
+- **대안**: 기존 행의 `package_seq`를 `NULL`로 두고 신규 등록 오더부터만 라벨 출력을 허용(또는 조회 시점에만 임시 번호 부여)하는 안.
+- **선택 근거**: 백필은 기존 화물·정산 데이터를 전혀 건드리지 않으면서 `NOT NULL` + `UNIQUE (order_id, package_seq)` 무결성을 즉시 확보하고, 진행 중인 기존 오더가 창고에 입고될 때도 동일하게 라벨 재출력·스캔 식별을 쓸 수 있기 때문입니다(B-424·B-435의 「입고 완료 판정·운임 재계산 소급 없음」 규칙과도 충돌하지 않음 — 순번 열 존재 자체는 계산·상태 전이 규칙을 바꾸지 않음).
+
+---
+
+### 6. 영향도 분석 (R-20 — GitNexus 미사용, `git grep` 전수 대체·재검증)
+
+현재 환경에 GitNexus MCP 도구가 없고 로컬 `.gitnexus` 인덱스 디렉토리도 존재하지 않아(`확인함`), R-20 및 착수 지시에 따라 **`git grep` 전수 검색과 실제 파일 읽기로 호출 지점을 전수 확인·재검증**했습니다(구현 Task 발령 전 인덱싱 가능 환경에서 `npx gitnexus analyze` 재확인 권장).
+
+| 구분 | 대상 심볼 / 컴포넌트 | 실존 위치 (`확인함`) | 전수 호출 지점 (`git grep` 확인 결과) | TASK-B-434 영향 판정 |
+|:--|:--|:--|:--|:--|
+| 입고 스캔 조회 | `getOrderByBarcodeOrNo` | `src/app/actions/operations/orders.ts:992` (re-export: `operations/index.ts:14`, `actions/orders.ts`) | `src/components/warehouse/InboundProcessForm.tsx:78` (1곳) | **변경 대상**: `{order_no}-{seq}` 파싱, `package_seq` 반환, `domestic_ref_no` 다중 행 안전 처리 및 `scanMatch` 추가. 기존 반환 구조 상위 호환 |
+| 입고 확정·실측 | `confirmInbound` · `saveInboundMeasurements` · `applyPackageMeasurements` | `src/app/actions/operations/orders.ts:1319`, `:1344`, `:1093` | `InboundProcessForm.tsx:122` (`confirmInbound`), `:161` (`saveInboundMeasurements`) | **직접 변경 없음(경계 유지)**: 완료 판정·재계산은 TASK-B-435 / B-424 범위. 웹 입고 화면(`InboundProcessForm.tsx`)에서는 스캔된 `matchedPackageId` 하이라이트·포커스 및 패키지 라벨 출력 버튼만 연동 |
+| 재고 바코드 스캐너 | `InventoryScanner` | `src/components/inventory/InventoryScanner.tsx:12` | `src/app/[locale]/(dashboard)/inventory/page.tsx:75` (1곳) | **확인 필요(경계 점검)**: 현재 `barcode.startsWith('Z-')`(`InventoryScanner.tsx:28`)로만 `zen_orders.order_no`를 찾고 바로 `updateOrderStatus`(`:42`)를 호출함(`ZEN-` 접두사 및 `-N` 미인식). 재고 스캐너에서도 패키지 라벨 스캔을 허용할지 Aiden/Jaison 확정 필요(아래 §7·미확인 항목 기재) |
+| 오더 생성·수정 | `create_order_atomic` / `createOrder` / `updateOrder` / `OrderRepository` | `20261205010000_...sql:300` / `orders.ts:120,280` / `order.repository.ts:165~183` | `OrderRegistrationForm.tsx:979,1000,1024`, `bulk-orders.ts:215` | **변경 대상**: 생성 시 `package_seq` `1..N` 저장(단건·엑셀 일괄 `bulkCreateOrders` 모두 `createOrder`를 경유하므로 자동 반영), 수정 재삽입 시 기존 `package_seq` 보존 및 신규 패키지 `max+1` 부여 |
+| 오더 상세 조회·화면 | `getOrderDetails` / 상세 페이지 2곳 | `orders.ts:670`, `orders/[orderId]/page.tsx:43`, `orders/[orderId]/ups-detail/page.tsx:39`, `orders/[orderId]/edit/page.tsx:24` | 위 3개 페이지 + `edit-defaults.ts:120` | **변경 대상**: `order.repository.ts:168` 패키지 조회를 `ORDER BY package_seq ASC`로 정렬하고 `package_seq` 포함, 상세·등록 완료 화면에 라벨 출력 트리거 연결 |
+| 기존 인쇄·라벨 컴포넌트 | `ShippingLabelPDF` / `BarcodeLabelView` / `ManifestPrintView` | `src/components/documents/ShippingLabelPDF.tsx:174` / `src/components/master-orders/MasterPrintTools.tsx:106`, `:16` | `ShippingLabelPDF`: `OutboundProcessForm.tsx:545` (출고 A4 선적라벨 1곳, 바코드는 `\|{order_no}\|` 텍스트 자리표시 `:189`). `BarcodeLabelView`·`ManifestPrintView`: **호출처 0건**(`확인함`) | **무회귀(기존 미변경)**: 출고용 `ShippingLabelPDF`와 마스터용 `MasterPrintTools`는 건드리지 않고, 입고 패키지 전용 라벨 컴포넌트(`PackageInboundLabelPrint` 등)를 신규 분리해 `react-barcode`만 재사용 |
+
+---
+
+### 7. 변경 파일·함수, 마이그레이션 계획, 테스트 계획, Ds-11 갱신 범위
+
+#### 7-1. 변경·신규 파일 및 함수 목록 (설계 확정 후 구현 대상)
+
+1. **신규 순수 유틸**: `src/lib/orders/package-scan-code.ts` — `formatPackageScanCode(orderNo, packageSeq)`, `parsePackageScanCode(rawInput)` (공백 trim, 완전 오더번호 우선 규칙과 결합할 접미 `-양의정수` 분리기), 수정 시 순번 배정 순수 함수 `assignPackageSequences(existingPkgs, incomingPkgs, lastSeq)`
+2. **DB 리포지토리·타입·검증**:
+   - `src/types/supabase.ts` (`zen_order_packages`에 `package_seq: number`, 필요 시 `zen_orders.last_package_seq: number` 반영)
+   - `src/lib/validation/order.ts` (`orderPackageSchema:48`에 `package_seq: z.number().int().positive().optional()` 추가)
+   - `src/lib/orders/edit-defaults.ts` (`:120` 수정 폼 초기값에 `package_seq` 전달)
+   - `src/lib/repositories/order.repository.ts` (`getPackagesByOrderId:165`·`insertPackage:177` select 목록에 `package_seq` 추가 및 `order('package_seq', { ascending: true })`)
+3. **서버 액션**:
+   - `src/app/actions/operations/orders.ts`:
+     - `updateOrder`(`:280`): 기존 패키지 ID 매핑 시 `package_seq` 보존, 신규 패키지에 `maxSeq + 1` 부여(삭제된 순번 재사용 금지)
+     - `getOrderByBarcodeOrNo`(`:992`): `order_packages` select(`:1037`)에 `package_seq, domestic_ref_no` 포함, 4단계 스캔 해석 및 `scanMatch` 반환
+     - (필요 시) `getPackageLabelPrintData(orderId)`: 라벨 인쇄용 최소 데이터 조회 + 위 §3 목표 상태 표의 역할·소속 검증 단일 게이트 적용
+4. **UI 컴포넌트**:
+   - `src/components/orders/PackageScanLabelPrintModal.tsx` (신규 — `react-barcode` Code128 렌더링, 패키지별/전체 일괄 `@media print` 출력)
+   - `src/components/orders/OrderRegistrationForm.tsx` (`:1000,1024` 등록 완료 시 라벨 출력 진입 제공)
+   - `src/app/[locale]/(dashboard)/orders/[orderId]/page.tsx` 및 `ups-detail/page.tsx` (상세 화면 라벨 출력·재출력 버튼)
+   - `src/components/warehouse/InboundProcessForm.tsx` (`:78,361` 패키지 코드 스캔 시 해당 패키지 카드 강조·스크롤 및 현장 라벨 재출력 버튼)
+
+#### 7-2. 마이그레이션 계획 (파일 1개, 멱등, 롤백 SQL 포함)
+
+- **파일 수**: **1개** (`supabase/migrations/<신규타임스탬프>_task_b434_package_seq.sql`)
+- **내용 (멱등 보장)**:
+  1. `ALTER TABLE public.zen_order_packages ADD COLUMN IF NOT EXISTS package_seq INT;` 및 `ALTER TABLE public.zen_orders ADD COLUMN IF NOT EXISTS last_package_seq INT NOT NULL DEFAULT 0;`
+  2. `package_seq IS NULL`인 기존 행에 `ROW_NUMBER() OVER (PARTITION BY order_id ORDER BY created_at ASC, id ASC)`로 멱등 백필 후 `ALTER COLUMN package_seq SET NOT NULL`, `zen_orders.last_package_seq`를 오더별 `COALESCE(MAX(package_seq), 0)`으로 동기화
+  3. `pg_constraint` 존재 여부 확인(`DO $$ IF NOT EXISTS ...`) 후 `zen_order_packages_package_seq_positive CHECK (package_seq >= 1)` 및 `zen_order_packages_order_id_package_seq_key UNIQUE (order_id, package_seq)` 추가
+  4. `create_order_atomic` **v11** (`20261205010000_task_b421_country_origin_alpha2.sql`의 v10 전문 복제 + 패키지 루프 `WITH ORDINALITY`로 `package_seq = ordinality`, `zen_orders.last_package_seq = 패키지 수` 저장. `REVOKE/GRANT`는 `20261128090000_task_b403_rpc_execute_privileges.sql:187,195`의 `authenticated, service_role` 정렬 유지)
+- **롤백 SQL (주석 포함)**:
+  1. `create_order_atomic`을 직전 **v10** 전문으로 `CREATE OR REPLACE` 복원
+  2. `ALTER TABLE public.zen_order_packages DROP CONSTRAINT IF EXISTS zen_order_packages_order_id_package_seq_key;`
+  3. `ALTER TABLE public.zen_order_packages DROP CONSTRAINT IF EXISTS zen_order_packages_package_seq_positive;`
+  4. `ALTER TABLE public.zen_order_packages DROP COLUMN IF EXISTS package_seq;`
+  5. `ALTER TABLE public.zen_orders DROP COLUMN IF EXISTS last_package_seq;`
+
+#### 7-3. 테스트 계획 (실제 함수·컴포넌트 호출 기반 값 단언 — 문자열 `toContain` 검사·로직 재구현 금지)
+
+아래 **§9 판정 기준별 1:1 매핑 표**와 함께 다음 단위·통합 테스트 파일을 신규 추가하고 `docs/08_Self_Audit/Checklists/regression-items/TASK-B-434.md`에 등재합니다(R-09):
+- `tests/unit/orders/package-scan-code.test.ts`:
+  - `formatPackageScanCode('ZEN-2026-000123', 2)` → `'ZEN-2026-000123-2'`
+  - `parsePackageScanCode('ZEN-2026-000123-2')` → `{ baseOrderNo: 'ZEN-2026-000123', packageSeq: 2 }`
+  - 경계값: `'ZEN-2026-000123-0'`, `'ZEN-2026-000123--2'`, `'ZEN-2026-000123-abc'` → 패키지 접미 미분리(`null`) 단언
+  - `assignPackageSequences`: 기존 `[{id:'p1', package_seq:1}, {id:'p2', package_seq:2}]`에서 `p1` 삭제 + 신규 `pNew` 추가(`lastSeq=2`) → 결과 `[{id:'p2', package_seq:2}, {id:'pNew', package_seq:3}]` (`p2`의 코드 불변·삭제 번호 `1` 미재사용 값 단언)
+- `tests/unit/actions/order-barcode-lookup.test.ts`:
+  - `getOrderByBarcodeOrNo` 실제 호출: ① `'ZEN-2026-000123-2'` 입력 시 `order.order_no === 'ZEN-2026-000123'` 및 `scanMatch.matchedPackageId === 'pkg-2'`, `matchedPackageSeq === 2` (`'pkg-1'`과 구분) ② 하이픈+숫자로 끝나는 오더번호 `'E2E-SEED-001'` 단독 입력 시 오더번호 완전 일치 우선으로 `matchType === 'ORDER_NO'`, `matchedPackageId === null` ③ 기존 `domestic_ref_no` 단건 일치·다건 중복 시 각각의 `scanMatch` 값 단언 ④ 존재하지 않는 순번 `'ZEN-2026-000123-99'` 입력 시 `null`(또는 미존재 오류) 반환 단언
+- `tests/unit/components/package-scan-label-print.test.tsx`:
+  - 3패키지 오더(`package_seq: 1, 2, 3`)를 `PackageScanLabelPrintModal`에 렌더링하여 출력된 바코드/라벨 노드가 정확히 3개이고 각 코드 값이 `['ZEN-2026-000123-1', 'ZEN-2026-000123-2', 'ZEN-2026-000123-3']`과 일치함을 값 단언
+- `tests/unit/actions/package-label-permissions.test.ts`:
+  - §3 목표 상태 표의 허용 역할(관리자 3역할·운영·자기 조직 대리점·자기 조직 화주·본인 개인 화주)과 거부 케이스(타 조직 대리점·타 조직 화주·운송사/관세사/일반 USER)에 대해 실제 조회 액션 호출 결과를 허용/거부로 값 단언
+
+#### 7-4. Ds-11 갱신 범위 (R-11 · R-12 — 설계 확정 전 구현 금지)
+
+- 대상 문서: **`docs/02_Analysis/ds11/Ds_11_03_Orders_Warehouse.md`** (`확인함`: 현재 `createOrder`·`getOrders`·`getOrderDetails`·`updateOrder`·`updateOrderStatus`가 이 파일에 등재되어 있으며, `getOrderByBarcodeOrNo`는 `Ds11_Gap_Report_20261113.md:214`의 baseline 미등재 상태임)
+- 갱신 항목 (설계 확정 후 구현 PR 안에서 동시 반영):
+  1. `createOrder`: `create_order_atomic` **v11** (`zen_order_packages.package_seq` `1..N` 자동 부여 및 `zen_orders.last_package_seq` 기록) 명시
+  2. `updateOrder`: 패키지 재삽입 시 기존 `package_seq` 유지 및 신규 패키지 `last_package_seq + 1` 단조 증가 계약 명시
+  3. `getOrderByBarcodeOrNo(barcodeOrNo)` 신규 등재(baseline 해소): 입력 형식(`UUID` / `order_no` / `{order_no}-{package_seq}` / `domestic_ref_no`), 해석 우선순위, 출력(`scanMatch` 포함), 권한·오류 명세
+  4. 라벨 출력 조회 액션(`getPackageLabelPrintData` 신설 시): 함수명·경로·권한(§3 목표 상태 표)·입출력·오류 명세 및 `npm run check:ds11` 통과 확인
+
+---
+
+### 8. TASK-B-424 v0.5(#1689) · TASK-B-435(#1741)와의 범위 분담
+
+| 경계 항목 | **TASK-B-434 (#1740, 본 Task)** 소유 | **TASK-B-435 (#1741)** 소유 | **TASK-B-424 v0.5 (#1689)** 소유 |
+|:--|:--|:--|:--|
+| 패키지 식별·순번 | `zen_order_packages.package_seq` 스키마·백필·생성(`v11`)·수정 시 불변 유지, `{order_no}-{package_seq}` 코드 규약 | `package_seq`(또는 `package_id`)로 식별된 패키지의 웹 입고 확인 기록·무효화 | `(order_id, package_seq)` 키를 모바일 PWA 오프라인 대기열·앱 스캔 API의 표준 키로 사용 |
+| 라벨 인쇄물 | 웹 패키지별 입고 스캔 라벨 컴포넌트(1D Code128), 등록 직후·상세·입고 화면 출력/재출력/일괄 출력 및 출력 권한 게이트 | 범위 밖 (인쇄물 없음) | 앱(PWA)에서의 인쇄 연동(프린터 연결 PC 인쇄 대기열 P2 / 기기 PDF 열기 P1) 및 사용자 매뉴얼 반영 |
+| 스캔 조회·입고 처리 | `getOrderByBarcodeOrNo`에서 오더+특정 패키지(`scanMatch`) 식별 반환 및 웹 입고 화면 내 스캔 패키지 포커스·강조까지 | 웹 입고 시 **「모든 패키지 처리 완료」 상태 전이 게이트**(`updateOrderStatus`/`confirmInbound`) 및 **다패키지 UPS 청구중량 3곳 공통화·재계산** | 앱(PWA) 버전 고정 API 경로, 구/신 규칙 버전 분기 표식, 오프라인 저장·동기화 충돌 처리, 픽업·UPS접수·출고·출고확정 앱 업무 |
+
+---
+
+### 9. 판정 기준(#1740 본문 그대로) × 검증 테스트 1:1 매핑
+
+1. **「다패키지 오더에서 패키지마다 서로 다른 스캔 코드가 출력된다(출력물과 코드의 일치).」**
+   → **검증 테스트**: 3패키지 오더(`order_no: 'ZEN-2026-000123'`, `package_seq: 1, 2, 3`)로 라벨 출력 컴포넌트를 실제 렌더링하여 3장의 라벨이 생성되고 각 바코드 입력값·표시 텍스트가 정확히 `'ZEN-2026-000123-1'`, `'ZEN-2026-000123-2'`, `'ZEN-2026-000123-3'`으로 서로 다르고 일치함을 값 단언합니다.
+2. **「스캔 코드 하나로 오더와 패키지가 함께 식별되고, 같은 오더의 다른 패키지와 구분된다.」**
+   → **검증 테스트**: 2패키지 오더에서 `getOrderByBarcodeOrNo('ZEN-2026-000123-2')`를 실제 호출해 반환된 `id`가 해당 오더이고 `scanMatch.matchedPackageId === pkg2.id` 및 `scanMatch.matchedPackageSeq === 2`(`pkg1.id`가 아님)임을 값 단언합니다.
+3. **「기존 오더번호·Local Tracking No 스캔은 기존대로 오더를 찾는다(무회귀).」**
+   → **검증 테스트**: `getOrderByBarcodeOrNo('ZEN-2026-000123')`, 하이픈+숫자 끝 오더번호 `getOrderByBarcodeOrNo('E2E-SEED-001')`, 그리고 `domestic_ref_no` 값 `getOrderByBarcodeOrNo('KR-TRACK-999')`를 각각 호출해 기존과 동일하게 대상 오더(`order.id`, `packages`, `items`, `currentFreight`)가 반환됨을 값 단언합니다.
+4. **「패키지를 추가·삭제해도 이미 출력된 다른 패키지의 코드는 바뀌지 않는다.」**
+   → **검증 테스트**: 패키지 3개(`seq: 1, 2, 3`) 중 2번(`seq: 2`)을 삭제하고 새 패키지 1개를 추가해 수정 로직(`updateOrder` / `assignPackageSequences`)을 실행한 뒤, 남아 있는 기존 1·3번 패키지의 코드가 `'...-1'`, `'...-3'`으로 그대로 유지되고 신규 패키지는 `'...-4'`(삭제된 `2` 미재사용)를 부여받음을 값 단언합니다.
+5. **「라벨 출력 대상 역할은 설계에서 목표 상태 표(허용/거부)로 확정하고 값 단언으로 검증한다.」**
+   → **검증 테스트**: 확정된 §3 목표 상태 표의 모든 역할×소유 조합(자기 조직 화주·대리점·개인 화주·관리자 = 허용 / 타 조직 화주·타 조직 대리점·비허용 역할 = 거부)으로 라벨 조회 함수를 실제 호출해 허용 시 패키지 라벨 데이터 반환, 거부 시 권한 오류 반환을 값 단언합니다.
+
+---
+
+### 10. 설계 확정 시 Aiden / Edward / Jaison 결정 요청 사항 (요약)
+
+1. **`last_package_seq` 보조 열 포함 여부 (§1)**: 오더 수정 시 기존 패키지를 모두 지우고 새로 추가하는 극단 케이스에서도 이전 번호 재사용을 막기 위해 `zen_orders.last_package_seq`를 함께 둘지 확인 요청드립니다(권장: 포함).
+2. **라벨 출력 역할 목표 상태 표 확정 (§3)**: 특히 `OPERATOR` 역할의 허용 여부와 화주/대리점 자기 오더 범위가 위 §3 표대로 확정 가능한지 검토 부탁드립니다.
+3. **`InventoryScanner.tsx` 포함 여부 (§6, `미확인`)**: 재고 화면의 `InventoryScanner`(`src/components/inventory/InventoryScanner.tsx:28`, 현재 `Z-` 접두사만 조회 후 즉시 상태 전이)는 창고 입고 화면(`InboundProcessForm`)과 별도 컴포넌트입니다. 본 Task 범위는 `getOrderByBarcodeOrNo` 및 창고 입고/오더 화면으로 한정할지, `InventoryScanner`의 코드 파싱까지 포함할지 확인 부탁드립니다.
+
+---
+
+## [설계 확정]
+
+_(Aiden / Edward 전속 — 확정 전 비워 둠)_
+
+## [작업 결과]
+
+_(설계 확정 및 `status:ready` 전환 후 구현 단계에서 기재)_
+
+## [발견 이슈]
+
+없음
+
+## [Aiden 검토]
+
+_(Aiden 전속)_
