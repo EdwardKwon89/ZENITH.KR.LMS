@@ -54,7 +54,7 @@ AND (
 - [ ] **회귀 테스트 신설 (필수, R-09)** — DEF-B-046(TASK-B-274) 패턴 참고:
   - 자가화주 AGENCY로 실제 로그인 → `zen_ups_labels` INSERT/SELECT/UPDATE/DELETE 각각 성공 확인(실 DB 기반, mock 아님)
   - **보안 회귀 방지**: 무관한 AGENCY(자기 오더도 아니고 하위 화주도 아닌)는 여전히 차단되는지 확인 — DEF-B-046 TC-274-04와 동일한 취지
-  - **되돌리기 검증 필수** — 정책 원복 시 자가화주 INSERT가 다시 42501로 막히는지 재현
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) MASTER AIR(또는 동등 자가화주 AGENCY) 계정으로 실제 UPS 오더 등록 → SHXK 호출 성공 + 라벨 저장까지 정상 완료(에러 없음) 확인, 스크린샷 첨부

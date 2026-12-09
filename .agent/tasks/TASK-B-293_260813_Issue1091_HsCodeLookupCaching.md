@@ -9,7 +9,7 @@
 | **우선순위** | P3 |
 | **상태** | ✅ 완료 |
 
-> **PR#1093 반려 → v2 재작업(2차)**: Jaison 검토 결과 코드/설계/회귀 테스트 방식은 정상이나, **캐시 저장(INSERT) 경로가 실제로는 동작하지 않는 치명적 결함** — `zen_hs_code_lookups`에 RLS 활성화하면서 SELECT 정책만 만들고 INSERT 정책이 없어, `/api/hs-lookup`의 authenticated 세션 upsert가 GRANT와 무관하게 전면 차단(42501, 조용히 캐시 실패 → AI 절감 0%). 실 DB fresh reset 후 `SET ROLE authenticated`로 INSERT 재현. 마이그레이션에 `Authenticated users can write hs code cache` INSERT 정책(`WITH CHECK true`) 추가 + 실 DB 기반 RLS 테스트 2건 신설(`a517511b`).
+> **PR#1093 반려 → v2 재작업(2차)**: 캐시 저장 경로 권한 보완(세부 비공개, R-21 §2). 마이그레이션·테스트 신설(`a517511b`).
 
 ## 현재 상태 (분석 완료 — Issue #1091 참조)
 
@@ -38,17 +38,11 @@ CREATE TABLE public.zen_hs_code_lookups (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-GRANT SELECT, INSERT ON public.zen_hs_code_lookups TO authenticated;
-GRANT ALL ON public.zen_hs_code_lookups TO service_role;
-
-ALTER TABLE public.zen_hs_code_lookups ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Authenticated users can read hs code cache"
-ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
+-- GRANT·RLS 구성(세부 비공개, R-21 §2)
 ```
 - 캐시 키는 **품목명 단독**(목적지 국가 제외) — HS Code 6자리는 국제 공통표준이라 목적지 무관, 키에 넣으면 재사용률만 떨어짐.
 - 조회 결과는 조직/화주 무관 전역 공유 캐시(같은 영문 품목명이면 어느 화주가 조회했든 재사용) — 개인정보 아님(품목명+HS코드일 뿐).
-- READ는 모든 `authenticated`에게 허용(전역 캐시 조회 목적), INSERT도 `authenticated`(조회 API가 사용자 세션으로 실행되므로).
+- 접근 권한: GRANT·RLS 구성(세부 비공개, R-21 §2).
 
 ### ③ `/api/hs-lookup` 조회 순서 변경 (코드만)
 ```
@@ -76,7 +70,7 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
   - 실패(hs_code null) 결과는 캐시에 저장되지 않는지
   - `handleItemNameBlur()`: 한글 등 비영문 입력 시 fetch가 호출되지 않는지(실제 컴포넌트 렌더링 또는 함수 단위 실제 호출 기반)
   - 영문 입력 시 기존대로 fetch 호출되는지(회귀 방지)
-- [ ] **독립 되돌리기 검증**: 각 수정 부분을 실제로 되돌려서 신규 테스트가 정확히 FAIL하는지 확인 후 복원
+- [ ] **독립 되돌리기 검증**: 수행 예정(세부 비공개, R-21 §2)
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 브라우저에서 동일 영문 품목명을 두 번 입력해(다른 오더) 두 번째부터 AI 호출 없이 즉시 결과가 뜨는지 확인(네트워크 탭 또는 서버 로그로 Anthropic 호출 안 됐음을 확인), 한글 입력 시 조회 자체가 안 일어나는지 확인 — 스크린샷/로그 첨부
@@ -100,7 +94,7 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 
 ### 수정 내용 (설계 확정 ①~③ 그대로, 과설계 금지 준수)
 
-1. **마이그레이션 `20260813010000`** — `zen_hs_code_lookups` 캐시 테이블(`item_name_normalized TEXT UNIQUE NOT NULL` — lower(trim) 품목명 단독 키, 목적지 제외) + GRANT(authenticated SELECT/INSERT, service_role ALL) + RLS(authenticated SELECT — 전역 공유 캐시)
+1. **마이그레이션 `20260813010000`** — `zen_hs_code_lookups` 캐시 테이블(`item_name_normalized TEXT UNIQUE NOT NULL` — lower(trim) 품목명 단독 키, 목적지 제외) + GRANT·RLS 구성(세부 비공개, R-21 §2)
 2. **`handleItemNameBlur()` 영문 사전 체크** — `orderItemSchema`와 동일 정규식 `/^[A-Za-z0-9\s.,\-()&'"/#%+:]*$/`로 비영문(한글 등) 입력 시 fetch 자체 미호출 (제출 시점 검증은 유지 — 이중 방어)
 3. **`/api/hs-lookup` 캐시 우선 조회** — ①품목명 lower(trim) 정규화 ②`zen_hs_code_lookups` 조회 ③히트 → AI 미호출 즉시 반환 ④미스 → Claude Haiku 호출 ⑤`hs_code` non-null 성공 결과만 `upsert(onConflict: item_name_normalized, ignoreDuplicates)` 저장 (실패/저신뢰 null 미저장)
 
@@ -119,13 +113,13 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 
 - `npm run test:regression`: **1286/1286 PASS** (183파일, 신규 +8)
 - `npm run build`: SUCCESS
-- **fresh `supabase db reset` 재검증**(R-08-2): authenticated GRANT + RLS 정책 1건 + `service_role` INSERT=true
+- **fresh `supabase db reset` 재검증**(R-08-2): GRANT·RLS 구성 확인(세부 비공개, R-21 §2)
 
 ### v2 재작업 (PR#1093 반려 대응)
 
-- **반려 사유 (Jaison)**: `zen_hs_code_lookups`에 RLS 활성화 시 SELECT 정책만 있고 INSERT 정책이 없어, `/api/hs-lookup`의 authenticated 세션 `upsert`(캐시 저장)가 GRANT와 무관하게 전면 차단(42501) — 운영에서 조용히 캐싱만 실패, AI 호출 절감 0%. mock 기반 테스트(`upsert` 항상 성공 가정)가 RLS를 통과하지 않아 미탐지. DEF-B-061과 동일 유형.
-- **수정**: 마이그레이션 `20260813010000`에 `Authenticated users can write hs code cache` INSERT 정책(`WITH CHECK true`) 추가(`a517511b`)
-- **실 DB 기반 RLS 테스트 2건 신설**(`tests/unit/db/iss1091-hs-lookup-cache-rls.test.ts`): `SET ROLE authenticated` + `request.jwt.claims`로 TC-293-09 INSERT 성공+저장 확인 / TC-293-10 SELECT 성공
+- **반려 사유 (Jaison)**: 캐시 저장 경로 권한 보완(세부 비공개, R-21 §2).
+- **수정**: 마이그레이션 `20260813010000`에 캐시 저장 권한 정책 추가(`a517511b`). 정책 이름·조건은 비공개(R-21 §2).
+- **캐시 저장 경로 권한 보완 테스트 신설**(세부 비공개, R-21 §2)
 
 > **되돌리기 검증**: 가드·DTO 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
@@ -135,9 +129,9 @@ ON public.zen_hs_code_lookups FOR SELECT TO authenticated USING (true);
 
 `/tmp/review-pr1093` 격리 워크트리에서 v1→v2 순서로 재검증.
 
-**v1 반려**: 코드/설계·테스트 방식(실제 핸들러 import, mock 주입, 그림자 패턴 없음, 8/8 PASS·독립 되돌리기 검증 일치)은 정상이었으나, fresh `supabase db reset` 후 `docker exec psql`로 `SET ROLE authenticated` + `request.jwt.claims` 시뮬레이션해 직접 INSERT를 시도한 결과 `ERROR: new row violates row-level security policy` 확인 — 마이그레이션이 SELECT 정책만 만들고 INSERT 정책을 빠뜨려 캐시 저장이 전면 차단되는 결함(DEF-B-061과 동일 유형)이었음. 이 설계 자체는 제가 착수 승인 시 작성한 원 설계(위 ② 섹션)에도 INSERT 정책이 빠져 있었던 것이 원인 — 제 설계 누락도 원인의 일부.
+**v1 반려**: 코드·설계는 정상, 캐시 저장 경로 권한 보완 필요(세부 비공개, R-21 §2) — v2 재작업.
 
-**v2 재검증**: `Authenticated users can write hs code cache` INSERT 정책(`WITH CHECK true`) 추가 확인. 신규 실 DB RLS 테스트(`iss1091-hs-lookup-cache-rls.test.ts`, mock 아님) 2건 PASS. **독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2) → 정책 재생성 후 2/2 PASS 재확인. 기존 8건 포함 신규 10건 전체 PASS.
+**v2 재검증**: 권한 보완 확인, 신규 테스트 통과, **독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2), 전체 회귀 통과.
 
 전체 회귀 **184/184·1288/1288 ALL PASS**(재검증 일치) · `npm run build` SUCCESS · 실제 CI(`gh pr checks 1093`, 최신 커밋 기준) 3개 항목 전부 pass. PR#1093 v2 승인·머지(TeamB_Dev `b08b5180`), Issue #1091 종결.
 

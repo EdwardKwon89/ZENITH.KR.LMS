@@ -40,7 +40,7 @@ DEF-B-049(TASK-B-278)와 동일 해법 — 4곳에 shipper_id 기반 OR 조건 �
 - [ ] `./scripts/next-task-number.sh B`로 TASK-B-279 확인
 - [ ] 4곳(`zen_tracking_configs`/`zen_ups_label_documents`/`zen_ups_label_errors`/`storage.objects`) RLS 정책 수정 마이그레이션
 - [ ] **회귀 테스트 신설 (필수, R-09)** — TASK-B-278 v2 패턴(psql 기반 authenticated 시뮬레이션) 사용:
-  - 4곳 각각: 자가화주 AGENCY 성공 + 무관 AGENCY 차단(42501) + 되돌리기 검증
+  - 4곳 각각: 자가화주 AGENCY 성공 + 무관 AGENCY 차단(42501) + 되돌리기 검증 수행 예정(세부 비공개, R-21 §2)
   - `storage.objects`는 실제 Storage API(`supabase.storage.from('invoices').upload/download/remove`)로 검증 — RLS 테이블 직접 쿼리가 아니라 Storage 클라이언트 경유 실측 필요
   - **⚠️ TASK-B-278의 IMP-163 실수 반복 금지**: 테스트의 `beforeAll`/`setupFixture`류 헬퍼가 검증 대상 정책 자체를 강제로 "정답 상태"로 재생성하지 않도록 할 것 — fresh DB reset 후 실제 마이그레이션이 만든 정책 상태를 그대로 검증해야 함. 착수 전 `IMP-163`(`scratch/post_launch_improvements.md`) 반드시 읽을 것
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
