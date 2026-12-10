@@ -126,13 +126,7 @@ setSelectedCity(finalCityName);
 | `tests/unit/orders/iss1104-addressinput-gu-data.test.tsx` | TC-297-063-02 | **핵심** `sigunguEnglish="Gwangju-si OO-gu"` → `"Gwangju"`가 아니라 `"Gwangju-si"`로 선택 (짧은 접두 오매칭 회귀 방지) |
 | `tests/unit/orders/iss1104-addressinput-gu-data.test.tsx` | TC-297-063-03 | 정상 매칭 "Gangnam-gu"(서울) → 회귀 없이 기존 동작 유지 + 중복 옵션 없음 |
 
-### 독립 되돌리기 검증 (각 수정 원복 시 신규 테스트 정확히 FAIL 확인 후 복원)
-
-| 원복 대상 | 결과 |
-|:----------|:-----|
-| `key`에서 `-${shipperNameMode}` 제거 | TC-297-062-01/02 **2건 정확히 FAIL** → 복원 후 PASS |
-| `defaultValues` ternary 제거 (manual→빈 값 분기 없이) | TC-297-062-01/02 **2건 정확히 FAIL** → 복원 후 PASS |
-| `sort`(최장 일치 정렬) 제거 → 단순 `.find()` | TC-297-063-02 **정확히 FAIL** ("Gwangju-si" 대신 "Gwangju"에 매칭) → 복원 후 PASS |
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ### 검증
 
