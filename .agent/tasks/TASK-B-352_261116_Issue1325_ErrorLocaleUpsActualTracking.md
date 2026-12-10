@@ -220,8 +220,7 @@ $ git diff --stat
 | 전체 회귀(R-08) | `npm run test:regression` | **`Test Files 256 passed (256)` / `Tests 1851 passed (1851)`** (exit 0) — 재작업 후 재실행 |
 | 빌드 | `npm run build` | `BUILD_EXIT=0`, `✓ Compiled successfully in 8.9s` (재작업 후) |
 | 타입체크(advisory) | `npx tsc --noEmit` | 변경 파일 오류 **0건** (전체 기존 오류 212건 — base와 동일 계열) |
-| 되돌리기 A (DB 원문 은닉) | §7-3 | **1 failed / 3 passed** → 복구 4 passed |
-| 되돌리기 B (관측성 로그) | §7-3 | **1 failed / 3 passed** → 복구 4 passed, `diff` 동일 |
+| 되돌리기 검증 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) |
 
 ### 10-3. 🔁 재작업 이력 (Jaison 리뷰 2026-11-16 — 성공 토스트 회귀)
 
@@ -232,7 +231,7 @@ $ git diff --stat
 | 1 | 두 함수를 **throw 유지 + 로케일 문구**로 되돌림(원문은 `logger.error(…, error객체)`) | 성공 시 `{success:true}` 계약 그대로 |
 | 2 | 테스트 갱신: INSERT/updateConfig 실패 → `rejects.toThrow(정확 ko 문구)` + 원문 미포함 + logger 인자 검증 | `tracking-actions.test.ts` 통과 |
 | 3 | **재발 방지 테스트 1건 추가**: `updateTrackingConfig` reject 계약 고정 | 통과 |
-| 4 | 되돌리기 C: 반환 방식으로 원복 → **1 failed / 8 passed** → 복구 **9 passed** | 회귀 재현 확인 |
+| 4 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) → 복구 **9 passed** | 회귀 재현 확인 |
 | 5 | task file §4 표 9·10행, 요약 카운트 **6건/7건**으로 정정 | — |
 | 6 | 전체 회귀·빌드 재실행 | §10-1 갱신 |
 
