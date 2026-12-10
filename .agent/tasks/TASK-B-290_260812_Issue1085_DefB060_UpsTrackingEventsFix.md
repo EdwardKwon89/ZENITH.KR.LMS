@@ -128,11 +128,8 @@ _(2026-08-12 재배정 이력: 최초 Baker 배정 → Baker 사정으로 착수
 | `tests/unit/shxk/translate.test.ts` | 11건 — translateShxkText(사전 존재/미존재/null), pickShxkLocaleText(ko/zh/en/ja + 폴백), 사전 커버리지 ≥9 |
 | `tests/unit/tracking/defb060-tracking-list-locale.test.tsx` | 6건 — ko/zh/en 로케일 표출, 번역본 없으면 원문 폴백, event_time TIME 포맷, 빈 상태 |
 
-### 독립 되돌리기 검증 (실제 소스 원복)
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
-- dedup/event_code/location 원복 → TC-290-01/03/04 FAIL 재현
-- status 갱신 + 번역 저장 원복 → TC-290-05/06 FAIL 재현
-- 로케일 표출 원복 → ko/en 로케일 테스트 FAIL 재현
 - 모두 복원 후 24/24 PASS 확인
 
 ### 검증
@@ -146,7 +143,7 @@ _(2026-08-12 재배정 이력: 최초 Baker 배정 → Baker 사정으로 착수
 - **반려 사유 (Jaison)**: `translateShxkText()`가 `SHXK_TRANSLATION_DICT[zh.trim()]` **완전일치**로 조회 — 실측 원문 `'我们正在遇到运输延迟。我们将尽快递送您的包裹。'`(사전 키 `'我们正在遇到运输延迟'`에 뒷문장 포함) 등이 번역 실패해 항상 중문 원문 그대로 표출. 신규 테스트가 짧고 완전일치하는 픽스처(`离开设施`)만 써서 미탐지.
 - **수정**: `translateShxkText()`를 **부분일치(사전 키가 원문에 포함되는지 스캔)** 방식으로 변경 — `trimmed.includes(key)`면 매칭(`c97400c0`)
 - **회귀 테스트 +4건**: 실측 전체 문장 2건(운송지연 `'我们正在遇到运输延迟。我们将尽快递送您的包裹。'`, 라벨생성 `'发件人已创建标签，但是 UPS 尚未收到包裹。'`) + 앞/뒤 여분 문장 매칭 + 미포함 null
-- **되돌리기 검증**: 완전일치로 원복 시 신규 3건 FAIL 재현 → 복원 후 28/28 PASS
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** — 복원 후 28/28 PASS
 - **재검증**: 전체 회귀 **1268/1268 PASS** (179파일) · build SUCCESS
 
 ## [Jaison 최종 검토]
@@ -155,7 +152,7 @@ _(2026-08-12 재배정 이력: 최초 Baker 배정 → Baker 사정으로 착수
 
 **v1 반려** — `translateShxkText()` 완전일치 조회가 이번 Task 근거가 된 실측 응답(`1ZJ443D30403088388`)의 실제 문장과 불일치해 번역이 항상 실패함을 vitest로 실제 함수 직접 호출해 확인(`null` 반환 재현), PR 코멘트로 반려 및 Issue `status:rework` 전환.
 
-**v2 재검증** — 부분일치 매칭으로 수정 확인. 동일한 방식으로 실측 두 문장을 직접 재호출해 정상 번역 확인. **독립 되돌리기 검증**: `translateShxkText()`를 완전일치 버전으로 수동 되돌려 신규 3건이 정확히 FAIL(`expected null not to be null` 등) 재현 → 복원 후 15/15 재확인. `storeTrackingEvents()` dedup 로직도 별도로 구버전(`event_time`만 비교)으로 되돌려 TC-290-01 FAIL(`expected length 1 but got 2`) 재현 → 복원 후 7/7 재확인. 전체 회귀 **179/179·1268/1268 ALL PASS**(재검증 일치) · `npm run build` SUCCESS · 실제 CI(`gh pr checks 1086`) 3개 항목 전부 pass. PR#1086 승인·머지(TeamB_Dev `61a2fd07`), Issue #1085 종결.
+**v2 재검증** — 부분일치 매칭으로 수정 확인. 동일한 방식으로 실측 두 문장을 직접 재호출해 정상 번역 확인. **독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2), 복원 후 15/15 재확인. `storeTrackingEvents()` dedup 로직도 별도로 수행·통과(세부 비공개, R-21 §2), 복원 후 7/7 재확인. 전체 회귀 **179/179·1268/1268 ALL PASS**(재검증 일치) · `npm run build` SUCCESS · 실제 CI(`gh pr checks 1086`) 3개 항목 전부 pass. PR#1086 승인·머지(TeamB_Dev `61a2fd07`), Issue #1085 종결.
 
 ## [발견 이슈]
 

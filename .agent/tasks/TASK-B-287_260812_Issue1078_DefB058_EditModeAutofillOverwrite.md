@@ -43,7 +43,7 @@ useEffect(() => {
   - `orderId` prop 없이 렌더 시(create 모드) 기존처럼 자동완성이 정상 동작하는지 확인(회귀 방지)
   - DOC content_type 패키지가 edit 모드에서 defaultValues의 length/width/height를 유지하는지 확인
   - DOC content_type으로 **사용자가 실제 변경**했을 때(create 모드) 치수 초기화가 여전히 동작하는지 확인(TASK-B-076 원래 의도 보존)
-  - **되돌리기 검증 필수** — 가드 제거 시 edit 모드에서 값이 덮어써지는 회귀 재현
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 실제 UPS 오더(화주정보 원래 값 확인해둔 상태)로 "수정하기" 진입 → 화주정보/DOC 패키지 치수가 원래 저장값 그대로 표시되는지 스크린샷 첨부
@@ -84,9 +84,7 @@ create 모드는 기존 동작 유지(자동완성 + DOC 치수 초기화 정상
 | TC-287-03 | edit 모드 — DOC 패키지 defaultValues 치수(30) 유지 |
 | TC-287-04 | create 모드 — content_type을 DOC로 변경 시 치수 초기화 여전히 동작 (TASK-B-076 보존) |
 
-### 되돌리기 검증
-
-두 `orderId` 가드 일시 제거 → **TC-287-01(getCurrentUserAffiliation 호출되어 shipper_contact_name이 'Login User'로 덮어써짐)·TC-287-03(DOC 치수 30→빈 값)이 정확히 FAIL 재현** → 복원 후 4/4 PASS 확인.
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2). 복원 후 4/4 PASS 확인.
 
 ### 검증
 
@@ -96,7 +94,7 @@ create 모드는 기존 동작 유지(자동완성 + DOC 치수 초기화 정상
 
 ## [Jaison 최종 검토]
 
-`/tmp/review-pr1080` 격리 워크트리에서 재검증 — 신규 테스트 4/4 PASS(실제 `OrderRegistrationForm` 렌더링). **독립 되돌리기 검증**: 두 `if (orderId) return;` 가드를 수동 주석 처리 후 재실행 → TC-287-01(getCurrentUserAffiliation 호출됨, shipper_contact_name이 'Login User'로 덮어써짐)·TC-287-03(DOC 치수 30→빈 값) 정확히 FAIL 재현, 원복 후 4/4 PASS 재확인. 전체 회귀 173/173·1224/1224 PASS, build SUCCESS. 실제 CI(`gh pr checks 1080`) Regression Tests pass 확인. 수정 범위도 설계 그대로 최소(가드 2줄 + dependency array 추가)로 과설계 없음. PR#1080 승인·머지(TeamB_Dev, 커밋 `0e35cb42`), Issue #1078 종결.
+`/tmp/review-pr1080` 격리 워크트리에서 재검증 — 신규 테스트 4/4 PASS(실제 `OrderRegistrationForm` 렌더링). **독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2), 원복 후 4/4 PASS 재확인. 전체 회귀 173/173·1224/1224 PASS, build SUCCESS. 실제 CI(`gh pr checks 1080`) Regression Tests pass 확인. 수정 범위도 설계 그대로 최소(가드 2줄 + dependency array 추가)로 과설계 없음. PR#1080 승인·머지(TeamB_Dev, 커밋 `0e35cb42`), Issue #1078 종결.
 
 ## [발견 이슈]
 

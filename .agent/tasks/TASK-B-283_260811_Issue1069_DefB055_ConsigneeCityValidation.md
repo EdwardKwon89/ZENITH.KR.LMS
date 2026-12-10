@@ -71,9 +71,7 @@ TASK-B-277과 동일 패턴:
 
 **기존 UPS payload 사용 테스트 9개 파일 fixture 보정**(`recipient_city`/`consignee_city` 추가): `bulk-orders`·`direct-shipper-ups-snapshot`·`tracking-configs-provider-type`·`def123-tracking-no-sync`·`ups-labels-split`·`ups-labels-combined-doctype`·`ups-labels-agency-permission`·`warehouse-actions`·`shxk-payload-validation`
 
-### 되돌리기 검증
-
-`recipient_city`(order.ts) + `consignee_city`(validate-payload.ts) 모두 일시 제거 → **신규 테스트 2건 FAIL** 재현 → 복원 후 ALL PASS 확인.
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2). 복원 후 ALL PASS 확인.
 
 ### 검증
 

@@ -39,7 +39,7 @@ setTimeout(() => router.push(`/orders/${r.id}/ups-detail`), 1000);
   - 비UPS 오더 수정 저장 성공 시 기존대로 `/orders/{id}`(ups-detail 아님) 호출 검증 — 회귀 방지
   - 비UPS 신규 등록(line 798 경로)은 변경 없음을 확인하는 회귀 케이스 1건(그대로 `/orders/{id}`)
   - **금지**: `readFileSync`+`toContain()` 문자열 검증, 테스트 파일 내부에 로직을 재구현한 그림자 함수, 리터럴 값끼리의 자기비교(`expect(x).toBe(x와 동일한 하드코딩값)`) — 전부 실제 코드 변경을 검증하지 못하는 방식으로 이번 Task에서 4차례 반려됨(PR#1090 참고)
-- [ ] **독립 되돌리기 검증**: `OrderRegistrationForm.tsx`의 실제 수정 부분을 되돌려서 신규 테스트가 정확히 FAIL하는지 확인 후 복원(테스트 파일 안에 구버전 로직 하드코딩 금지)
+- [ ] **독립 되돌리기 검증**: 수행 예정(세부 비공개, R-21 §2)
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 실제 UPS 오더 신규 등록 1건 + 기존 UPS 오더 수정 저장 1건을 브라우저로 직접 수행해 `/ups-detail`로 이동하는지 스크린샷 첨부. 비UPS 오더 수정도 1건 확인해 기존 동작 유지 스크린샷 첨부
@@ -86,9 +86,7 @@ setTimeout(() => router.push(`/orders/${r.id}/ups-detail`), 1000);
 - **AIR 경로**: 마운트 시 `transport_mode` effect가 항구를 초기화하므로 실제 사용자처럼 select에서 항구 재선택 후 폼 제출
 - **금지 패턴 회피**: readFileSync/toContain·그림자 함수·자기비교 전부 미사용 — 실제 컴포넌트 제출 로직 검증
 
-### 독립 되돌리기 검증
-
-리다이렉트 2곳을 원복(기존 `/orders/{id}`로) → **TC-292-01/02가 정확히 FAIL** (AIR 회귀 케이스 2건은 미변경 경로라 그대로 PASS) → 복원 후 4/4 PASS.
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2). 복원 후 4/4 PASS.
 
 ### 검증
 
@@ -99,7 +97,7 @@ setTimeout(() => router.push(`/orders/${r.id}/ups-detail`), 1000);
 
 `/tmp/review-pr1092` 격리 워크트리에서 재검증. 테스트 파일이 `render(<OrderRegistrationForm/>)`로 실제 컴포넌트를 렌더링하고 실제 사용자 경로(UPS "오더 등록" 버튼 클릭, AIR 항구 재선택 후 폼 제출)로 제출을 트리거해 `mockPush` 호출 인자를 검증 — Mike PR#1090이 4연속 반려된 그림자 함수/toContain/자기비교 패턴 전부 미사용, 진짜 검증임을 코드로 확인. 4/4 PASS(각 테스트 ~1초 소요, 실제 렌더링·비동기 처리 반영).
 
-**독립 되돌리기 검증**: 실제 소스(`OrderRegistrationForm.tsx`)의 리다이렉트 2곳을 직접 원복 → TC-292-01/02 정확히 FAIL(`mockPush`가 구 경로로 호출됨을 실제로 확인, 예: `/orders/order-edit-1` vs 기대값 `/orders/order-edit-1/ups-detail`), TC-292-03/04(AIR, 영향 없는 경로)는 그대로 PASS → 복원 후 4/4 재확인. PR 설명과 정확히 일치.
+**독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2), 복원 후 4/4 재확인. PR 설명과 정확히 일치.
 
 전체 회귀 **181/181·1278/1278 ALL PASS**(재검증 일치) · `npm run build` SUCCESS · 실제 CI(`gh pr checks 1092`) 3개 항목 전부 pass. PR#1092 승인·머지(TeamB_Dev `5fcf1b3a`), Issue #1089 종결.
 
