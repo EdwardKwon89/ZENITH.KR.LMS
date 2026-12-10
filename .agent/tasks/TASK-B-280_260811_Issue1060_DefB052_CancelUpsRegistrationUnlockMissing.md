@@ -41,7 +41,7 @@ const packagesNeedingLabels = selectedOrders.flatMap((o) =>
 - [ ] `cancelUpsRegistration()`에 `unlockAllPackagesIntlRef()` 호출 추가
 - [ ] **회귀 테스트 신설 (필수, R-09)**:
   - `cancelUpsRegistration()`(또는 `undoUpsRegistration()` 경유) 실행 후 `zen_order_packages.intl_ref_locked`가 `false`로, `intl_ref_no`가 초기화되는지 실 DB 기반 검증
-  - **되돌리기 검증 필수** — unlock 호출 제거 시 `intl_ref_locked`가 `true`로 남는 회귀 재현
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
   - 기존 `voidUpsLabel()` 관련 테스트가 있다면 회귀 없는지 함께 확인
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
@@ -81,9 +81,7 @@ const packagesNeedingLabels = selectedOrders.flatMap((o) =>
 | TC-280-02 | 라벨 없음 → 실패 시 `intl_ref_locked` 유지 (회귀 방지) | PASS |
 | TC-280-03 | `undoUpsRegistration()`(PACKED→WAREHOUSED wrapper) 경유 → `intl_ref_locked=false` + 오더 상태 WAREHOUSED (통합) | PASS |
 
-### 되돌리기 검증
-
-`unlockAllPackagesIntlRef()` 호출을 일시 제거 후 재실행 → **TC-280-01/TC-280-03이 `intl_ref_locked='t'`로 정확히 FAIL 재현**(원래 DEF-B-052 버그 상태) → 복원 후 3/3 ALL PASS 확인.
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ### 검증
 

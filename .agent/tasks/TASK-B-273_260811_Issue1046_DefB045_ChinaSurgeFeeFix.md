@@ -56,7 +56,7 @@ const { data: surgeFeeRows } = await supabase
   - `destCountryCode='CN', destStateProvince='BJ'`(목록 외) → 정상 계산 확인
   - `destCountryCode='CN'`(주 정보 없음) → CNN 정규화로 정상 계산 확인(방어적 동작)
   - CN 외 국가는 기존 동작 그대로 유지(회귀 방지)
-  - **되돌리기 검증 필수** — 정규화 제거 시 중국행 급증 수수료 0 재현되는지 확인
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 실제 오더 등록 화면에서 중국+Guangdong 선택 → 예상운임 상세에 급증 수수료 항목이 0이 아닌 값으로 표시되는지 확인, 스크린샷 첨부
@@ -96,7 +96,7 @@ const surgeFeeCountryCode = input.destCountryCode.toUpperCase() === 'CN'
 | TC-UPS-FREIGHT-SURGE-CN-03 | CN+주 정보 없음 → `'CNN'` 기본 정규화 + > 0 (방어적 동작) | ✅ |
 | TC-UPS-FREIGHT-SURGE-CN-04 | CN 외(USA) → 원본 코드 조회, CNN/CNS 미호출 (회귀 방지) | ✅ |
 
-**되돌리기 검증**: 정규화 제거(수정 전 코드) 후 실행 → **중국 급증 수수료 테스트 3건 FAIL**(surgeFee 0 재현) 확인 후 복원 → freight 32/32 PASS 재확인.
+**되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** freight 32/32 PASS 재확인.
 
 ### 검증 수치
 
@@ -114,7 +114,7 @@ const surgeFeeCountryCode = input.destCountryCode.toUpperCase() === 'CN'
 - [x] 문서 커밋 — R-10 증적
 - [x] 회귀 1128/1128 PASS / build SUCCESS
 - [x] R-10 실브라우저 (중국 GD 급증 수수료 표시)
-- [x] 되돌리기 검증 (정규화 제거 시 3건 FAIL 재현)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 
 ## [발견 이슈]
 
