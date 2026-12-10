@@ -122,7 +122,7 @@
 
 `/tmp/review-pr1103` 격리 워크트리에서 v1→v2 순서로 재검증.
 
-**v1 반려**: `getCurrentUserAffiliation` mock이 `isIndividual: false`로 고정돼 있어 TC-296-06이 실제로는 개인 화주 상태를 재현하지 못함 — `AddressInput` 렌더 조건을 원래대로(`!affiliation?.isIndividual &&`) 되돌려도 6/6 그대로 PASS되는 것으로 실증(③번 변경 여부와 무관하게 항상 통과). 나머지 ①②④(TC-296-01/02/03)는 전체 파일 되돌리기 시 정확히 FAIL하는 것을 확인해 정상이었음.
+**v1 반려**: `getCurrentUserAffiliation` mock이 `isIndividual: false`로 고정돼 있어 TC-296-06이 실제로는 개인 화주 상태를 재현하지 못함 — 되돌리기 검증 결과 v1 반려(세부 비공개, R-21 §2). 나머지 항목은 정상이었음.
 
 **v2 재검증**: `getCurrentUserAffiliation`을 hoisted mock으로 전환해 TC-296-06 전용 `mockResolvedValueOnce({isIndividual: true, ...})` 오버라이드 추가 + `AddressInput` mock을 `prefix` 기반 testid로 분리(폼 내 shipper/recipient/pickup 3개 인스턴스 중 shipper만 특정) — Dave가 반려 코멘트에서 지적한 것보다 한 단계 더 정확한 추가 근본 원인(동일 testid로 다른 AddressInput 인스턴스가 잡혔던 문제)까지 자체 발견해 함께 수정.
 
