@@ -287,7 +287,7 @@ interface SettlementCostLine {
 | 컴포넌트 | `order-settlement-detail.test.tsx` 21/21(시스템 KRW 고정·행별 원화·순서·환율없음·이력 없음) |
 | 통합(실DB) | `task-b381-ups-settlement-actions.test.ts` 14/14(미리보기 부분 성공·저장 차단 분리) |
 | 금액 불변 | TC-418-03(strict vs 표시 동일)·TC-418-08(미리보기 `missingRates` 시 `amounts` 생략, 정상 시 값 동일) |
-| 되돌리기 2종 | ① 시스템 KRW 고정을 환산으로 되돌림 → TC-418-10 **FAIL**, 원복 후 **PASS** ② 행별 원화를 `—`로 되돌림 → TC-418-13 **FAIL**, 원복 후 **PASS** |
+| 되돌리기 2종 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) |
 | `tsc`(src) | 오류 0건 |
 | R-10 | 관리자 계정, 확정 전·후 두 상태 — 시스템 값 KRW 4/4, 기준일 표시, 행별 `14,445 KRW (1,350 · 2026-12-01)`, 통화 우선 배치, 환율 없음 `-(환율없음)`+안내, 확정 후 저장값 행별 원화+이력 없음 안내, **에러 알림 0건** |
 | `/admin/error-logs` | R-10 구간 신규 **0건**(전체 181→187은 오더 준비 단계의 `[NOTIF]` 6건) |
@@ -342,9 +342,9 @@ interface SettlementCostLine {
 
 | # | 요청 | 처리 |
 |:-:|:--|:--|
-| 1 | 헤더 환율 분리(죽은 호출 제거) + 대체값 미표시 단언 + 되돌리기 | **완료** — `page.tsx`에서 `getExchangeRate`·`resolveCurrencyRate` 호출과 `exchangeRate(s)` 전달 제거(호출 0건), 타입에서도 제거. 신규 TC `환율이 없으면 대체 환율 숫자를 표시하지 않는다` 추가. **되돌리기**: 헤더에 `1,350` 대체값을 표시하도록 되돌리면 해당 TC **FAIL**(출력 인용), 원복 후 **PASS** |
+| 1 | 헤더 환율 분리(죽은 호출 제거) + 대체값 미표시 단언 + 되돌리기 | **완료** — `page.tsx`에서 `getExchangeRate`·`resolveCurrencyRate` 호출과 `exchangeRate(s)` 전달 제거(호출 0건), 타입에서도 제거. 신규 TC `환율이 없으면 대체 환율 숫자를 표시하지 않는다` 추가. **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** |
 | 2 | 통합 단언 보강(확정 차단·금액 불변) | **완료** — ① 환율 없음 시 `finalizeUpsSettlement`도 `currency_conversion_failed`·run/cost 0건 단언 추가 ② 환율 있는 같은 입력에서 `cost.totalCostKrw=1250`, `base=1070`·`fuel=100`·`surge=50`·`other=30`, `amounts[2]`·`charges[2]` 값 단언 유지(변경 전 기대값과 일치) |
-| 3 | 확정 건 합계 가림 방지 | **완료** — 합계 가림 판정을 `preview.missingRates`로 한정. 확정 상태(미리보기 없음)는 저장된 `totalCostKrw`를 그대로 표시. 신규 TC `확정 상태에서는 저장된 합계를 그대로 표시한다`(저장 환율 맵 누락 상태). **되돌리기**: 판정을 `display.missingRates`로 되돌리면 해당 TC **FAIL**, 원복 **PASS** |
+| 3 | 확정 건 합계 가림 방지 | **완료** — 합계 가림 판정을 `preview.missingRates`로 한정. 확정 상태(미리보기 없음)는 저장된 `totalCostKrw`를 그대로 표시. 신규 TC `확정 상태에서는 저장된 합계를 그대로 표시한다`(저장 환율 맵 누락 상태). **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** |
 
 ### 보완 검증
 
@@ -356,10 +356,7 @@ interface SettlementCostLine {
 | `tsc`(src) | 0건 |
 | R-21 | branch **A=0 / B=0** |
 
-### 되돌리기 출력 인용 (요지)
-
-- (1) 대체값 표시로 되돌림 → `FAIL ... 환율이 없으면 대체 환율 숫자를 표시하지 않는다` / 원복 → `23 passed`.
-- (3) 합계 판정을 표시 누락 기준으로 되돌림 → `FAIL ... 확정 상태에서는 저장된 합계를 그대로 표시한다` / 원복 → `23 passed`.
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ### 설계 PR 병합 후 충돌 확인
 
@@ -371,7 +368,7 @@ interface SettlementCostLine {
 
 - `src/lib/orders/order-released-date.ts`: **최후 대체(이력·등록일 모두 없음) 1곳만** `toKstDateString(new Date())`로 변경. **이력 분기·등록일 분기는 그대로** 두어 저장된 정산마감 기준일과의 일치를 유지(IMP-222).
 - 테스트 `tests/unit/orders/order-released-date-kst.test.ts` 3건: 최후 대체 KST / 이력 날짜 유지 / 등록일 유지.
-- **되돌리기 검증**: 최후 대체를 UTC로 되돌림 → `FAIL … expected '2026-12-03' to be '2026-12-04'`(TC-418-20), 원복 → **3/3 PASS**.
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 원복 → **3/3 PASS**.
 - **금액 불변 재확인**: 정산 통합 테스트 15/15 PASS(같은 입력에서 `totalCostKrw=1250`·`amounts[2]`·`charges[2]` 값 단언 포함). 헬퍼 분기 변경은 최후 대체 1곳뿐이라 기존 오더 산출값에 영향 없음.
 
 ### 확인 요청 — 구 버전 확정 행 표시 (읽기 전용 조회)

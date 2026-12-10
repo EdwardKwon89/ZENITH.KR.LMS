@@ -196,11 +196,7 @@ WHERE role_code = 'CORPORATE' AND path = '/shipper/statements';
 | 6 | DB | 마이그레이션 적용 후 | 허용 행 보유 환경: 대상 1행 존재. 0건 환경: 0행 + 코드 기본값으로 목표 성립. `supabase db reset` 성공, 재적용 시 무변화 |
 | 7 | 회귀 | `npm run test:regression`(R-08) | 전체 PASS(기존 실DB 의존 실패 제외 시 사유 기재) |
 
-**필터 제거 시 FAIL 되돌리기(테스트 결속 확인)**
-
-1. `shipper.roles`에서 CORPORATE를 빼면 #1·#2·#5 목록 단언이 FAIL.
-2. `shipper.permission`을 `/shipper`로 되돌리면 CORPORATE static 경로와 불일치하여 #2·#5 진입 단언이 FAIL.
-3. DB 행 경로를 `/shipper`로 바꾸면 #1의 `allowedPaths` 모사 단언(`/shipper/ups-rates`·`/shipper/invoices` = false)이 FAIL.
+**되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 
 ### 7. 리스크·후속
 
@@ -278,10 +274,7 @@ WHERE role_code = 'CORPORATE' AND path = '/shipper/statements';
   - 회귀: `docs/08_Self_Audit/Checklists/regression-items/TASK-B-417_Issue1657_corporate-statements.md` — `npm run check:lrtm` **OK**
   - Ds-11: `Ds_11_04_Finance_Settlement.md` §4.3에 이용 역할 한 줄 보강(R-12)
 - **단위 테스트**: **12건 통과** (TC-417-1 5건 · TC-417-2 2건 · TC-417-3 5건)
-- **되돌리기 3종 실실행 (FAIL → 원복 PASS 출력)**:
-  1. `shipper.roles`에서 CORPORATE 제거 → `Tests 2 failed | 5 passed` → 원복 `Tests 7 passed`
-  2. `permission`을 `/shipper`로 복원 → `Tests 2 failed | 5 passed` → 원복 `Tests 7 passed`
-  3. DB 행 경로 모사(`/shipper`) → `Tests 1 failed | 6 passed` (ups-rates/invoices 거부 단언 FAIL) → 원복 `Tests 7 passed`
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 - **R-10 (2026-12-03 20:53~20:58 KST, CORPORATE 시드 계정(시드 스크립트 참조 — 값은 문서에 기재하지 않음), 결과 요약만)**: 로그인 성공 · 사이드바 청구서 메뉴 **노출(Y)** · 목록 열람 **Y**·데이터 표시 **Y**·**생성 버튼 0개** · 다른 `/shipper` 화면(ups-rates) **차단 확인** · 상세 열람 **Y**·**변형 버튼 0개**(발행/취소/입금/삭제) · **Excel 저장 .xlsx 다운로드 성공(크기 양수)** · pageerror **0건**. 원본 증적은 저장소 밖 비공개(검토 후 파기).
 - **R-10 사이드바 DB 반영·롤백 한 줄(Jaison 지시 5)**: R-10은 **DB 변경 없이** 코드 기본값만으로 확인했다(마이그레이션은 로컬 격리 인스턴스에서만 적용·정리, 기존 인스턴스 미반영) — 롤백할 행이 없다.
 - **권한 설정 화면 저장 방식 한 줄(지시 5)**: `updateRolePermissions`(`src/app/actions/admin/rbac.ts`)은 해당 역할 **전체 삭제 후 신규 삽입(통째로 대체 방식)** — 조회 명령은 `[발견 이슈] #1664`에 기재했으며, 지시대로 **고치지 않았습니다**.
@@ -301,7 +294,7 @@ WHERE role_code = 'CORPORATE' AND path = '/shipper/statements';
   - 잔여 정리: 실행 전 `ST-202612-01-%` 전체 삭제(상태 트리거 일시 비활성) — 실행마다 랜덤 RUN으로 email·번호 충돌 방지.
 - **Aiden R-01 정정 반영 (2026-12-03 23:1x)**:
   - 필수 1: R-10 항목의 시드 계정 식별자 제거 → "CORPORATE 시드 계정(시드 스크립트 참조)" — **이메일 형식 문자열 0건**(`grep` 건수)
-  - 필수 2: `ALL_RESOURCE_PATHS`에 `{ path: '/shipper/statements', label: '청구서 (월 차수)' }` **1줄 등재** + 테스트의 항상 참인 단언을 **실제 `ALL_RESOURCE_PATHS` import 단언**으로 교체(TC 1건). **되돌리기 실실행**: 1줄 제거 → `Tests 1 failed | 6 passed`(FAIL) → 원복 → `Tests 7 passed`(PASS)
+  - 필수 2: `ALL_RESOURCE_PATHS`에 `{ path: '/shipper/statements', label: '청구서 (월 차수)' }` **1줄 등재** + 테스트의 항상 참인 단언을 **실제 `ALL_RESOURCE_PATHS` import 단언**으로 교체(TC 1건). **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
   - 회귀: 교체 후 관련 단위 7건 통과
 - **격리 인스턴스 실측 (Jaison 회신 지시 2·3 그대로)**:
   - 기존 인스턴스(`ZENITH_LMS_001`) **미접근** — `db reset`·`--fix`·프로젝트 미지정 `stop` 전부 미수행

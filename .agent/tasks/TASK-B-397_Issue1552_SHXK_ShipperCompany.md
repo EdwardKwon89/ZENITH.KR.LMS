@@ -53,7 +53,7 @@
 | 구현 | `config.ts`: `SHXK_SHIPPER_COMPANY` 주입·미설정 시 `SHXK_SHIPPER_NAME` 대체 + `logger.warn` 1회. `label-mapping.ts`: `shipperDefaults.company?` 추가(기존 호출자 호환) + `shipper_company` 항상 매핑. `ups-labels.ts`: `placeShxkOrder()`·`previewShxkPayload()` 2경로에 환경변수 값 주입 |
 | 단언 전환 | 5개 파일 30개 `not.toHaveProperty('shipper_company')` → `toHaveProperty('shipper_company', 'TEST SHIPPER CO')` (더미 값) |
 | 신규 테스트 | `tests/unit/shxk/task-b397-shipper-company-env.test.ts` 3건 — 설정값 그대로 전송 / 미설정 폴백 + warn 1회 / `FXUPS` payload 값 단언 |
-| 되돌리기 검증 | 구현 전 신규 3건 **3/3 FAIL**(config export 2건 + payload 키 누락 1건) → 구현 후 **3/3 PASS** |
+| 되돌리기 검증 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) → 구현 후 **3/3 PASS** |
 | 대상 테스트 | 관련 6개 파일 **78/78 PASS**; 실패 수정 후 3개 파일 **44/44 PASS** |
 | 전체 회귀 | `npm run test:regression` **exit 0** — `Test Files 312 passed | 1 skipped (313)`, `Tests 2357 passed | 16 skipped (2373)`, `Duration 727.53s` |
 | 정적·동기화 | `npx tsc --noEmit` 변경 파일 신규 오류 0건(기존 advisory 오류는 범위 외). `check:lrtm` OK(313 / 등재 215 / 허용 98 / 유령 0), `check:ds11` OK(305 / 미반영 123 / 허용 123, baseline 125→123 축소) |
