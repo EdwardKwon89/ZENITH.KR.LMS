@@ -58,7 +58,7 @@ ls .agent/tasks | grep -i "TASK-B-374"   # → 없음 (신규 생성)
 - [x] 5개 함수에 소유권 검증 + `ZENITH_SUPER_ADMIN` 예외(근거 task file 기재)
 - [x] 거부 메시지 `trError` 4로케일 신규 키 + `errors-key-sync` 키 수 갱신
 - [x] R-09: 5개 함수 전부 거부/허용 실측 + **DB 변경 없음** 단언 (mock·소스 검사 0건)
-- [x] 되돌리기 조건별 실측표 (5개 함수 각각 FAIL)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] `shipper-link.ts` 점검 결과 기재
 - [x] R-12 Ds-11 갱신 + `check:ds11` OK
 - [x] R-10 UI 구동 증적 + error-logs 신규 無
@@ -103,18 +103,7 @@ ls .agent/tasks | grep -i "TASK-B-374"   # → 없음 (신규 생성)
 - 증적: `docs/99_Manual/E2E_B374_Result/` — 스크린샷 3(공백 아님을 직접 확인) + `R10_에러로그_확인.json`(`delta: 0`)
 - `admin/error-logs` 원천인 `zen_error_logs`: 흐름 전후 **count 동일(delta 0)** · 최근 10분 행도 기록
 
-### 되돌리기 검증 (조건별 — 가드를 **하나씩** 무효화, 로컬만·커밋 금지 → 원복)
-
-| 조건 | 되돌리기 | 결과 (failed / passed) |
-|:--|:--|:--|
-| **R1** | `getAgencyShippers` 가드 무효화 | **1 failed / 5 passed** (TC-374-01만) |
-| **R2** | `createAgencyShipper` 가드 무효화 | **1 failed / 5 passed** (TC-374-02만) |
-| **R3** | `updateAgencyShipperGrade` 가드 무효화 | **1 failed / 5 passed** (TC-374-03만) |
-| **R4** | `getAgencyShipperById` 가드 무효화 | **1 failed / 5 passed** (TC-374-04만) |
-| **R5** | `updateAgencyShipper` 가드 무효화 | **1 failed / 5 passed** (TC-374-05만) |
-| (기준선) | 원복 후 재실패 없음 + `grep 되돌리기` **0건** | **6/6 PASS** |
-
-> **측정 정확성 보정(실측 과정 기록)**: 초판 측정에서는 (a) 정리 쿼리의 `LIKE 'b374_%'`가 **대소문자를 구분**해 대문자 조직명이 남아 잔여 오염으로 추가 실패가 났고, (b) 실패한 런이 연결·조직 상태를 복원하지 않아 다음 런에 **연쇄 실패**가 났다. → `ILIKE` 정리 + `afterEach` 기본값 복원을 추가한 뒤 재측정에서 **각 조건 정확히 1건 FAIL**을 확보했다.
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2). 원복 후 6/6 PASS.
 
 ### C. 검증 (전부 재실행)
 - `npm run test:regression` → **296 files / 2,267 tests 전부 PASS**

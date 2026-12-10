@@ -35,7 +35,7 @@ gh issue list --state all --search "TASK-B-368 in:title"        # → 본 이슈
 
 - [x] 분리 후 `npm run build` **성공** + 재현 증거 2종(수정 전 오류 / 수정 후 성공) 핵심 줄
 - [x] 유틸 단위 테스트(공백 압축·양끝 제거·소문자·한글/전각 공백·빈 문자열 — 실제 값 단언) + 기존 실DB ADHOC 테스트 변경 없이 PASS
-- [x] 되돌리기 표: (a) `trim` 제거 → 단위 FAIL, (b) `toLowerCase` 제거 → 기존 ADHOC 실DB 테스트 FAIL 여부 **실측**(FAIL 안 나면 그대로 기재)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] `npm run test:regression` 전체 PASS + `check:ds11`·`check:lrtm` OK + `regression-items/TASK-B-368_Issue1415_*.md` 등재
 - [x] 회귀와 별개로 **`npm run build` 성공** 명시
 - [x] 변경 파일 = 유틸 신규 + `billing-statements.ts` + 관련 테스트/문서뿐
@@ -107,15 +107,7 @@ Route (app)  … 테이블 정상 출력 / ○ (Static) prerendered / ƒ (Dynami
 - 신규 단위 **8/8 PASS** (`tests/unit/finance/task-b368-normalize-shipper-name.test.ts`)
 - 기존 통합 **28/28 PASS** (import 경로만 바꾼 `task-b360-billing-statements.test.ts` — ADHOC 실DB 케이스 포함, **테스트 본문 무변경**)
 
-### DoD 3 — 되돌리기 검증 (2026-11-22 실측 — 임시 변경 → 측정 → 복구)
-
-| 조건 | 되돌리기 내용 | 결과 |
-|:--|:--|:--|
-| **(a)** | 유틸에서 `trim()` 제거 | **단위 FAIL 5건** — `양끝 공백`(`' 이름 '` 기대/실측), `전각 공백·NBSP·개행`(`' 가 나 '`), `빈 입력`, `표기 변형 수렴`, `RPC 규칙 동일성` |
-| **(b)** | 유틸에서 `toLowerCase()` 제거 | **기존 실DB ADHOC 테스트 FAIL 2건** — `수기 화주: 정규화 일치한 후보만 나온다`·`수기 화주명 자동완성은 대리점만, 정규화 그룹으로 집계` (단위도 6건 FAIL) |
-| (복구) | 백업 복원 후 재실행 | **36/36 PASS** (단위 8 + 통합 28) |
-
-> (b)는 "FAIL이 안 나면 그 사실을 그대로 기재"하라는 요청이었으나 **실측상 FAIL** — 표기 변형 매칭(대문자 오더명 ↔ 소문자 청구명)이 양쪽 유틸 의존이라 규칙이 깨지면 실제 매칭부터 깨진다.
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2). 복구 후 36/36 PASS(단위 8 + 통합 28).
 
 ### DoD 4~5 — 회귀·점검·빌드
 
