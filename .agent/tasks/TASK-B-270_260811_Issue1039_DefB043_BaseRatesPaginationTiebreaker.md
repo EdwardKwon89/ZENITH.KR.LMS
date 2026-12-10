@@ -38,7 +38,7 @@
 - [ ] `getPublicBaseRates()`/`getUpsBaseRates()` 양쪽에 `.order('id')` 2차 정렬 추가
 - [ ] **회귀 테스트 신설 (필수, R-09)**:
   - mock에서 동일 `weight_kg`을 가진 행이 페이지 경계(예: 999~1013 인덱스)에 걸치는 시나리오를 구성해, `.order()` 호출 체인에 `weight_kg`뿐 아니라 `id` 2차 정렬이 실제로 포함되는지 검증(behavioral, `.order` 호출 인자 캡처)
-  - **되돌리기 검증 필수** — `id` tiebreaker 제거 시 mock 시나리오에서 중복/누락이 실제로 재현되는지 확인
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
   - **[필수, psql 세션 검증 금지]** 실 DB(현재 1,560행, weight_kg 동률 다수)에서 **실제 REST API 엔드포인트로 별도 HTTP 요청을 최소 5회 반복** — 매회 `.range(0,999)`+`.range(1000,1999)` 두 요청의 병합 결과가 정확히 1,560개 unique id인지 확인(curl 또는 fetch 스크립트로 자동화 권장). 간헐적 버그라 1회 테스트로는 불충분.
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인

@@ -51,7 +51,7 @@ async function getAgencyShipperIds(supabase: any, orgId: string): Promise<string
   - `confirmOutbound()`(또는 대표 액션 함수 1개 이상): 동일 조건에서 에러 없이 성공 확인
   - 기존 하위 화주(`zen_agency_shippers` 등록) 케이스는 기존과 동일하게 정상 동작(회귀 방지)
   - **보안 회귀**: 관계 없는 타 조직 shipper_id는 여전히 차단되는지 확인(이번 수정이 권한을 과도하게 넓히지 않는지)
-  - **되돌리기 검증 필수** — `getAgencyShipperIds` 수정 제거 시 자가화주 오더 누락/차단이 재현되는지 확인
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
   - 11개 함수 전부 개별 테스트는 부담되면 `getAgencyShipperIds()` 자체의 단위 테스트로 우선 커버 + 대표 조회 1건/액션 1건 통합 테스트로 보강
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인

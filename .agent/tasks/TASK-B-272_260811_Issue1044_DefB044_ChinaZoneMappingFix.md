@@ -56,7 +56,7 @@ DB에는 CNN/CNS 데이터가 정확히 존재(확인 완료)하지만, 앱 어�
   - CN 외 국가(US/JP 등)는 기존 동작 그대로 유지되는지 회귀 확인
   - 폼 검증: `recipient_country_code='CN'` + `recipient_state_province` 빈 값 → 제출 차단(수정 전엔 통과 → 수정 후 차단으로 전환되는 것 확인)
   - 폼 검증: CN 외 국가는 `recipient_state_province` 미입력이어도 정상 제출(회귀 방지)
-  - **되돌리기 검증 필수** — 정규화 로직 제거 시 원래 에러(중국 전체 실패)가 재현되는지 확인
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 실제 오더 등록 화면에서 수하인 국가=중국, 성=Guangdong 선택 → 예상운임이 정상 계산되는지(Zone10 요율 적용) 확인. 성 미선택 상태로 제출 시도 → 명확한 에러로 차단되는지 확인. 성=Beijing(목록 외) 선택 → Zone1 요율 적용되는지 확인. 스크린샷 첨부
@@ -86,7 +86,7 @@ DB에는 CNN/CNS 데이터가 정확히 존재(확인 완료)하지만, 앱 어�
 - `pricing-engine.test.ts` — **TC-UPS-CHINA-01 (7건)**: GD→Z10, 남부 8개 지역(FJ/HI/HN/YN/JX/GX/GD/CQ) 전부→Z10, BJ→Z1, 주 미전달→Z1(방어), 소문자 `gd`→Z10, SAVER 동일 적용, CN 외 국가(US/JP) 회귀 무영향
 - `order-validation.test.ts` — **DEF-B-044 CN 필수 (5건)**: CN+성 미입력→실패, CN+GD→통과, CN+공백→실패, US/JP 성 미입력→통과(회귀 방지)
 
-**되돌리기 검증**: `resolveZoneByCountry` 정규화 제거 시 **TC-UPS-CHINA 6건 FAIL**(중국 전체 실패 재현) 확인 후 복원 → 62/62 PASS 재확인.
+**되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 62/62 PASS 재확인.
 
 ### 검증 수치
 
@@ -108,7 +108,7 @@ DB에는 CNN/CNS 데이터가 정확히 존재(확인 완료)하지만, 앱 어�
 - [x] 문서 커밋 — R-10 증적
 - [x] 회귀 1124/1124 PASS / build SUCCESS
 - [x] R-10 실브라우저 (GD→Zone10, BJ→Zone1, 성 미선택 차단)
-- [x] 되돌리기 검증 (정규화 제거 시 중국 6건 FAIL 재현)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 
 ## [발견 이슈]
 

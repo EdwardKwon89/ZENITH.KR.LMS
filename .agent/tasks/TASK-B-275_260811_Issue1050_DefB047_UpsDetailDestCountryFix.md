@@ -64,7 +64,7 @@ destCountryCode={order.recipient_country_code || (order.dest_port as any)?.count
 - 되돌리기 검증 2건(버그 패턴 재현 + 수정 후 정상값 확인)
 
 **Jaison 검증**: v1(`23ab4677`)·v2(`d76f11aa`) 2차례 반려 후 v3에서 승인.
-- 되돌리기 검증(Jaison 직접 재현) — `resolveDestCountryCode()` 본문을 버그 패턴으로 되돌리면 7건 중 2건 FAIL, 복원 후 7/7 PASS
+- 되돌리기 검증(Jaison 직접 재현) — 수행·통과(세부 비공개, R-21 §2), 복원 후 7/7 PASS
 - 회귀 161/161·1142/1142 ALL PASS(신선 DB, Jaison 재검증 일치)
 - `npm run build` SUCCESS
 - CI 3개 체크(Regression/Task File/Type Check) 전부 pass

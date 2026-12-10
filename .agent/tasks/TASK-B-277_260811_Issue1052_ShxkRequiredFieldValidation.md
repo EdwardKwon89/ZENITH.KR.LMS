@@ -116,7 +116,7 @@ export function validateShxkPayload(payload: Record<string, unknown>): string[] 
   - 비UPS 오더(AIR/SEA 등)는 위 3개 필드가 없어도 정상 제출 가능 확인(회귀 방지 — UPS 전용 조건임을 확실히)
   - `validateShxkPayload()` 단위 테스트 — 정상 payload는 에러 0건, 각 필수 필드 누락 시 해당 에러 메시지 반환 확인
   - `registerUpsOrder()`(또는 실제 호출부) 통합 테스트 — 필수 필드 누락 payload 전달 시 `callShxk`/`createorder`가 **호출되지 않는지** 확인(mock 호출 횟수 0건 검증)
-  - **되돌리기 검증 필수** — 각 검증 로직 제거 시 누락된 필드로도 통과되는 회귀가 재현되는지 확인
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 실제 오더 등록 화면에서 UPS 배송 + 우편번호 미입력 상태로 제출 시도 → 명확한 에러로 차단되는지 확인. 정상 입력 시 제출 성공 확인. 스크린샷 첨부
@@ -153,9 +153,7 @@ export function validateShxkPayload(payload: Record<string, unknown>): string[] 
 - `order-validation.test.ts` — **TASK-B-277 UPS 필수 5건**: 정상 입력 통과, country_code/zipcode/shipper_contact_phone 각각 누락 시 실패, **비UPS(AIR)는 3개 필드 없이도 통과**(회귀 방지)
 - `shxk-payload-validation.test.ts` (신규) — **validateShxkPayload 단위 5건**(정상 0건 + shipper/consignee/invoice 필수 누락별 메시지) + **placeShxkOrder 검증 1건**(payload 검증이 createorder 호출보다 앞에 위치함을 소스로 검증)
 
-**되돌리기 검증 2건**:
-1. **폼 검증 제거** → UPS 필수 3건 테스트 FAIL(누락 필드로 통과) 확인 후 복원
-2. **payload 배선 제거** → ups-labels.ts에 `validateShxkPayload` 부재로 소스 위치 테스트 FAIL 확인 후 복원
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 **기존 테스트 보정**: 신규 UPS 필수 검증으로 기존 UPS 오더 테스트 8개 파일(`tracking-configs-provider-type`·`bulk-orders`·`direct-shipper-ups-snapshot`·`def123-tracking-no-sync`·`ups-labels-split`·`ups-labels-agency-permission`·`ups-labels-combined-doctype`·`warehouse-actions`)의 payload에 필수 필드를 추가/보정.
 
@@ -176,7 +174,7 @@ export function validateShxkPayload(payload: Record<string, unknown>): string[] 
 - [x] 문서 커밋 — R-10 증적
 - [x] 회귀 1146/1146 PASS / build SUCCESS
 - [x] R-10 실브라우저 (우편번호 미입력 차단 + 정상 계산)
-- [x] 되돌리기 검증 2건 (폼 검증 제거 3건 FAIL + payload 배선 제거 FAIL)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 
 ## [발견 이슈]
 

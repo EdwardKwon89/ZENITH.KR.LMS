@@ -100,7 +100,7 @@
 - [ ] **[v2 필수]** `AddressInput.tsx`에 `address_detail_english` hidden input 추가(위 "수정 방향" 6번) — 추가 후 `OrderRegistrationForm`/`agency/shippers` 등 기존 사용처 회귀 여부도 확인
 - [ ] **회귀 테스트 신설 (필수, R-09)**:
   - `updateOrganizationInfo`에 country_code/state_province/city/address_detail/zipcode/영문주소 포함 payload 호출 시 실제 DB update 대상 컬럼에 전부 반영되는지(behavioral, mock 또는 실 DB)
-  - **되돌리기 검증 필수** — 백엔드 매핑 확장을 되돌렸을 때 신규 필드가 저장 안 되는 회귀가 실제로 재현되는지 확인(TASK-B-241/DEF-943 패턴과 동일하게 "토스트 성공 + DB 미반영" 조합으로 실측)
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
   - AddressInput의 KR 분기(우편번호 검색 자동채움)는 기존 `OrderRegistrationForm` 테스트에서 이미 검증된 컴포넌트 자체 로직이므로 재검증 불필요 — corporate 페이지 통합 지점(defaultValues 매핑, payload 전달)만 신규 검증
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
