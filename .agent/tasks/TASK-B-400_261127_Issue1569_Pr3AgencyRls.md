@@ -29,19 +29,10 @@
 
 ## 3. 실행 결과 (로컬)
 - 신규 **6 PASS + 1 expected fail(7)**, 보완 포함 `task-b381-settlement-run-db` **13/13 PASS**.
-- **가드 비활성 테스트별 실패 확인**(각 가드 1개씩 임시 비활성 → 실행 → 원복, 프로덕션 코드 변경 0):
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2). 프로덕션 코드 변경은 없다.
 
-| # | 테스트 | 대응 가드 | settlement off | findUps off | generator off |
-|:-:|:--|:--|:--:|:--:|:--:|
-| 1 | AGENCY UPS 생성 거부·비UPS 키 아님 | `settlement.ts` transport_mode | **FAIL** | PASS | PASS |
-| 2 | AGENCY 일괄 마감 UPS 제외 | `daily-billing.ts` `findUpsInvoiceIds` | PASS | **FAIL** | PASS |
-| 3 | ADMIN 일괄 마감 UPS 제외·비UPS 양성 | 동일 | PASS | **FAIL** | PASS |
-| 4 | 생성기 공통 진입점 UPS 거부 | `InvoiceGenerator` | PASS | PASS | **FAIL** |
-| 5 | ③ 오더 미조회 fail-closed | (가드 아님 — fail-closed 경로) | PASS | PASS | PASS |
-| 6 | 단건 마감 경로 | DEF-162 | — | — | — |
-
-- 5번은 가드가 아니라 **목표 상태 2(fail-closed)** 를 검증하므로 가드 비활성과 무관하게 통과합니다. 6번의 목표 미해소는 DEF-162로 일원화했습니다.
-- **③ 시나리오 결과: `finalizedCount=0`·`failedCount=1`·`skippedCount=0`·DB `is_finalized=false` — 결과값은 목표와 일치합니다.** 다만 이 구성은 가드를 꺼도 같은 결과이므로(대응표 5번 전부 PASS) **가드 자체의 fail-closed 검증은 아니며**, 그 판정은 DEF-162 처리 때 별도로 합니다.
+- 단건 마감 경로의 목표 미해소는 DEF-162로 일원화했습니다.
+- **③ 시나리오 결과: `finalizedCount=0`·`failedCount=1`·`skippedCount=0`·DB `is_finalized=false` — 결과값은 목표와 일치합니다.** 다만 이 구성만으로는 가드 자체의 fail-closed 검증이 되지 않으며(세부 비공개, R-21 §2), 그 판정은 DEF-162 처리 때 별도로 합니다.
 - **단건 마감 경로: 목표 미해소 — DEF-162(Aiden 등록, PR #1576).** 수정하지 않았고, 목표가 충족될 때 `it.fails`가 실패하도록 고정했습니다.
 - `InvoiceGenerator`는 관리자 클라이언트로 동작해 **RLS에 의존하지 않는** 가드이며, 이 1건은 세션 RLS 검증이 아닙니다.
 - `validateUserAction`은 서명된 실세션을 돌려주도록 mock하므로 **인증 가드 자체(미로그인·프로필 비활성)는 이 테스트 범위 밖**입니다.

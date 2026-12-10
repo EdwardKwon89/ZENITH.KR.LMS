@@ -63,7 +63,7 @@
 
 - [x] 4개 역할 × 표의 경로를 **실제 호출**로 확인(허용·거부 양쪽), 값 단언 회귀 테스트, 수정 전 코드에서 실패 확인(출력은 비공개, 보고는 건수만)
   - 증거: **신규 값 단언 4파일 47건** — 경로 매트릭스·3계층·카탈로그·소속 없음 계정 **32건** / PDF 버튼 **렌더 9건** / PDF **액션 거부 5건** / 스냅샷 RLS **1건** (9 + 5 = 14건)
-  - **수정 전 26건 FAIL → 수정 후 47건 전부 PASS** (수정 전 재실행: 경로 32건 중 **17건 FAIL**, 렌더·액션 14건 중 **8건 FAIL**, RLS 1건 **1건 FAIL** = 26건 / 나머지 **21건은 다른 역할 불변 확인 단언으로 PASS** — 상세 출력은 저장소 밖)
+  - **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** → 수정 후 47건 전부 PASS
 - [x] `npm run build` 성공 · `npm run test:regression` = `Test Files 1 failed | 344 passed | 1 skipped (346)` / **`Tests 2641 passed | 1 expected fail | 44 skipped (2686)` — 단언 실패 0건**(실패 1파일 `task-b360-billing-statements` = 기존 환경 hook timeout 유형) · `npm run check:lrtm` OK(346개 등재) · `check:ds11` OK(**허용 목록 121 → 120**, 신규 미반영 0) · `check:doc-links` OK · `check:evidence` 증적 0건 · `gh pr checks` = 이전 head `2276cb69c` 8/8 PASS, 최종 head 결과는 PR 코멘트로 기재
 - [x] PR 전 R-21 branch 점검 `A=0 / B=7`(3차 검토) · 본 file은 판정 기준 10 변경 확정 반영 후 해소됨/미해소 구조로 재정리
 - [x] 코드 커밋 → task file(TBD 없음) → `check-R17-DoD` → 문서 커밋 → PR [#1681](https://github.com/EdwardKwon89/ZENITH.KR.LMS/pull/1681) → `status:review`
@@ -101,6 +101,6 @@
 - **커밋**: `389d80453`(5계층+마이그레이션+신규 테스트) · `41b6132aa`(거부 가드 옵션 통합) · `c2aa3a91d`(docs) · `a0847d50c`(롤백 스냅샷) · `75c4a362c`(docs) · `93d67c990`(스냅샷 RLS) · `d6640ba82`(docs) · `2276cb69c`(CI 대응) · `6b22aef04`(판정 기준 10 변경 확정 반영) + 문서 커밋(본 파일·회귀 항목)
 - **신규 테스트 4파일**: `tests/unit/auth/task-b422-shipper-role-path-permissions.test.ts`(경로 매트릭스·3계층·카탈로그·소속 없음 계정) · `tests/unit/finance/task-b422-pdf-button-visibility.test.tsx`(판정 기준 10 렌더) · `tests/unit/finance/task-b422-pdf-action-denied.test.tsx`(판정 기준 10 액션 거부) · `tests/integration/task-b422-snapshot-rls.test.ts`(스냅샷 접근 통제)
 - **기존 테스트 갱신 3건**: `task-b417-corporate-statement-permissions`(Q3) · `r10-daily-billing-role-screenshots`(거부 경로 전환) · `imp153-authenticated-grant-check`(스냅샷 테이블 1개 제외 —IMP-153과 의도적 충돌, 근거 주석)
-- **수정 전 FAIL → 수정 후 PASS**: 신규 47건 중 **26건 FAIL(수정 전) → 47건 전부 PASS(수정 후)**, 나머지 21건은 다른 역할 불변 확인 단언(건수만 기재 — 상세 출력은 저장소 밖)
+- **되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2) → 신규 47건 전부 PASS(수정 후)
 - **Ds-11(R-12) 반영**: 거부 옵션 함수의 권한 줄 14건(Ds_11_04 13 · Ds_11_15 1)에 목표 상태(화주 4역할 거부) 기재 + `generateInvoicePdf` 항목 신규 추가 → `check:ds11` 허용 목록 **121 → 120** (함수명 중복 `getOrganizations`은 Ds_11_01 항목이 master 계열 함수를 가리키므로 미갱신 — PR 코멘트에 확인 요청)
 - 회귀·빌드·점검(`check:lrtm`·`check:ds11`·`check:doc-links`·`check:evidence`) 결과 건수는 PR 본문·코멘트에 기재
