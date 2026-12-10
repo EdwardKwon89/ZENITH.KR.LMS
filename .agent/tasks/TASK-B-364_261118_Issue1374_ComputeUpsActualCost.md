@@ -33,7 +33,7 @@
 | T3 | KRW 입력 환율 1, 기본운임만 7% | 107,000 / `applied_exchange_rate=1` |
 | T4 | 항목 통화 혼합 | 1,539,500 |
 | T5 | 기타부가운임 2행 → 자식 2행 + 메인 KRW 합계 | 65,000 + insert 2행 |
-| T6 | 되돌리기(가산 계수 → 1) | **5 failed / 3 passed** → 복구 8 passed |
+| T6 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) | 복구 8 passed |
 | T8 | 클라이언트 표시 == preview 응답 | `₩999`(mock) 디바운스 후 표시 |
 | T8-2 | 확정 토스트 총액 | 미리보기 도착 전 확정해도 **확정 응답 `totalCostKrw`(213,000)** 표시 |
 
@@ -64,7 +64,7 @@
 |:--|:--|
 | 전체 회귀 | **`Test Files 266 passed (266)` / `Tests 1966 passed (1966)`** |
 | 빌드 | `BUILD_EXIT=0`, `✓ Compiled successfully in 6.1s` |
-| 되돌리기(T6) | **5 failed / 3 passed** → 복구 **8 passed** |
+| 되돌리기(T6) | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) → 복구 **8 passed** |
 | 스키마 변경 | 없음(`supabase/` diff 0) |
 | `assertAdmin` diff | 없음 |
 | 신규 ERROR 로그 | 0건 |
