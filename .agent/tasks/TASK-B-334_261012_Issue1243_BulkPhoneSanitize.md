@@ -80,7 +80,7 @@ shipper_contact_phone: stripNonDigits(toStr(orderRow.shipper_contact_phone)) || 
 
 - [x] A. `bulk-orders.ts` 전화 2필드 `stripNonDigits` 적용
 - [x] B. 전수 점검 표 기재(섹션 3) — 실제 입력 경로 누락 1곳(bulk) 수정, 나머지 정상/해당 없음
-- [x] C. 신규 테스트 4건 PASS, 되돌리기 검증(2 FAIL→복원 PASS)
+- [x] C. 신규 테스트 4건 PASS, 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] 부수: 엑셀 UPS HS/품명 거부 단계·메시지 실측 기록(섹션 3.1, 동작 변경 없음)
 - [x] `LIVE_REGRESSION_TEST_MAP.md` §67 신설 (R-09)
 - [x] `npm run test:regression` 전체 PASS (R-08)

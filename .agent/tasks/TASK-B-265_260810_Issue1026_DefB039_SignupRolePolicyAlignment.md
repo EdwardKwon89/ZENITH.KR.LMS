@@ -113,7 +113,7 @@ final_role := COALESCE(new.raw_user_meta_data->>'role', 'CORPORATE'); -- 'ADMIN'
 |:--|:--|
 | 단위 테스트(역할 매핑·폴백) | **6/6 PASS** |
 | DB 트리거·승인 RPC | **3/3 PASS** |
-| 되돌리기 검증 | 조건 2개 모두 **FAIL** 확인(수정 전 증상 재현) |
+| 되돌리기 검증 | 수행·통과(세부 비공개, R-21 §2) |
 | 원복 | `git diff` 빈 출력, 재실행 PASS |
 
 ### 4. R-10 실제 브라우저 검증 (role·org_type 한정 화면이므로 실제 로그인/네비게이션 원칙 적용)

@@ -79,7 +79,7 @@ async function getAgencyShipperIds(supabase: any, orgId: string): Promise<string
   - TC-274-05: `getTodayUpsHistory` 자가화주 이력 결과 포함(메모리 filter 방식 — 결과 기반 검증)
   - TC-274-06: `confirmUpsRegistration` 자가화주 → 성공
   - TC-274-07: `getTodayReleasedOrders` 하위화주+자가화주 모두 결과 포함(결과 기반)
-- **되돌리기 검증 완료**: 수정 제거(stash) 후 신규 테스트 실행 → 자가화주 관련 6건(TC-274-01/02/03/05/06/07) 전부 FAIL 재현, TC-274-04(보안차단)만 PASS → 수정 복원 후 재실행 7건 ALL PASS
+- **되돌리기 검증 완료**: 수행·통과(세부 비공개, R-21 §2). 수정 복원 후 재실행 7건 ALL PASS
 - **회귀 테스트**: `npm run test:regression` → **160파일 / 1135건 ALL PASS** (기존 157→160파일, 1094→1135건으로 +3파일/+41건)
 - **빌드**: `npm run build` → `✓ Compiled successfully in 17.0s`
 - **TypeScript**: 신규 파일 0건(기존 pre-existing 57건과 동일, 신규 추가 없음)
