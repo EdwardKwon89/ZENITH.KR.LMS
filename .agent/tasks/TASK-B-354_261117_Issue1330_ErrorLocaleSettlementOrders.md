@@ -123,8 +123,7 @@ finance 13 / InvoiceTable 3 / orders 15 / ups 2 / tracking 2 = 35
 | 갱신 | `tests/unit/i18n/errors-key-sync.test.ts` | 40 → **58키** |
 | 갱신 | `tests/unit/orders/ups-detail-b301.test.tsx`, `ups-detail-edit-button.test.tsx`, `tests/unit/ups/ups-stepper-b304.test.tsx` | `next-intl` mock 추가(훅 도입 대응) |
 
-### 6-1. 되돌리기 검증 (실측)
-`getOrganizations`의 generic 반환을 DB 원문 반환으로 되돌림 → **1 failed / 2 passed** (`expected '조직 조회 실패: DB_SECRET_ORG_77a' to be '…(코드: ORGANIZATION_LOOKUP)'`) → 복구 후 **3 passed**, `diff` 동일.
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ## 7. 검증 (DoD)
 

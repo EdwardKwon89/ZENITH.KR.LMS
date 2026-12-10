@@ -35,7 +35,7 @@ grep -rcE "toast\.error\(.*(\\.message|\\.error)" src/components/warehouse      
 - [x] 관측성 — 반환 지점 `logger.warn` **6건**(`warehouse.ts:517,560,656,660,667,700`) + throw 지점 현 로깅 유지, 알림4기준 판정표 아래 작업4
 - [x] 기존 테스트 갱신(약화 없이) 3건 + 사유 표 (아래 테스트 §)
 - [x] 신규 테스트 (a)ko·영문 원문 미포함 (b)호출자 계약 (c)4로케일 (d)logger 인자 — `tests/unit/warehouse/task-b353-error-locale.test.ts` **12/12 PASS** (TC-353-1~4)
-- [x] 되돌리기 검증 — confirmPickup throw→반환 전환 시뮬레이션 → **1 failed / 11 passed** → 복구 후 **12/12 PASS**
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) — 복구 후 **12/12 PASS**
 - [x] `npm run test:regression` **Test Files 257 passed (257) / Tests 1891 passed (1891)**(origin/TeamB_Dev rebase 후 재실행) + `npm run build` **EXIT=0** (rebase 전 자체: 255/1,846 PASS)
 - [x] 회귀맵 **§87** 등재 — 근거 `LIVE_REGRESSION_TEST_MAP.md:1323` + 헤더 갱신(1,891/257). (지시 지정 §87 준수 — rebase 후 §85/§86 존재 확인)
 - [x] diff 범위 — `components/orders/**`·`lib/shxk/*`·`wrapper.ts`·타 액션 파일 **0건** (PR 직전 diff 재확인 예정)
@@ -135,7 +135,7 @@ grep -rcE "toast\.error\(.*(\\.message|\\.error)" src/components/warehouse      
 
 **신규 `tests/unit/warehouse/task-b353-error-locale.test.ts` — 12/12 PASS**: TC-353-1(a)·TC-353-2(b 계약)·TC-353-3(c 4로케일)·TC-353-4(d logger) — 상세는 DoD·회귀맵 §87.
 
-**되돌리기 검증**: `confirmPickup`의 throw를 반환으로 임시 전환(B-352 회귀 시뮬레이션) → **1 failed / 11 passed**("expected the action to reject but it resolved") → 복구 후 **12/12 PASS**.
+**되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 복구 후 **12/12 PASS**.
 
 ### 회귀·빌드 (R-08)
 

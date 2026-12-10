@@ -20,7 +20,7 @@
 - [x] `client.ts` 패턴 준수(`logger.error(msg, err객체)`) · 예외 객체 폐기 금지 · **인증키·개인정보 미포분**(로그 필드 표 + TC-357-5 sentinel 테스트)
 - [x] 알림 4기준 판정표 — createorder·getnewlabel·pollTracking **알림 필요** → **IMP-196** 등록(`scratch/post_launch_improvements.md:2222`, 최대195+1)
 - [x] 신규 테스트 **23/23 PASS** — (a)warn 인자 (b)error+객체 (c)반환 불변 (d)성공 시 미호출 (e)민감정보 미포함
-- [x] 되돌리기 검증: createorder warn 임시 제거 → **1 failed/22 passed** → 복구 **23/23 PASS**
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) 복구 **23/23 PASS**
 - [x] 기존 SHXK 테스트 약화 없이 통과 — `tests/unit/shxk`+`tests/unit/ups` **51 files/518 tests PASS**
 - [x] `npm run test:regression` **Test Files 262 passed (262) / Tests 1946 passed (1946)** + `npm run build` **EXIT=0**
 - [x] 회귀맵 **§91** 등재 — 근거 `LIVE_REGRESSION_TEST_MAP.md:1398` + 헤더(1,946/262)
@@ -104,7 +104,7 @@ grep -nE "success|throw|return null|catch" ...                     # → 아래 
 - TC-357-5(e) 민감정보 — 수취인명/전화/주소·APP_KEY/TOKEN sentinel `not.toContain`, 식별자 `toContain`
 
 **기존 테스트**: `tests/unit/shxk`+`tests/unit/ups` **51 files/518 tests 전부 PASS**(단언 약화0).
-**되돌리기 검증**: `createorder` warn 분기 임시 제거 → **1 failed/22 passed**(TC-357-1 createorder) → 복구 **23/23 PASS**, logger8 복원 확인.
+**되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 복구 **23/23 PASS**, logger8 복원 확인.
 
 ### 회귀·빌드 (R-08)
 
