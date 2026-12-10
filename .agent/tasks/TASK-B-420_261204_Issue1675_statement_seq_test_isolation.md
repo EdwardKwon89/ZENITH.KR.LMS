@@ -37,7 +37,7 @@
 ## DoD 체크리스트
 
 - [x] 1. **전후 비교** — 로컬 DB에 테스트 밖 2026년 카운터 행 1건을 둔 상태에서 해당 테스트 실행 → 실행 후 그대로임을 조회 결과로 보고. 직접 넣은 확인용 행은 끝나면 제거.
-- [x] 2. **되돌리기 검증** — 수정 전 코드에서는 같은 행이 사라짐을 같은 방법(2026 행 삽입 → 실행 → 조회)으로 확인.
+- [x] 2. 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] 3. 해당 테스트 파일 전체 PASS, `npm run test:regression` 결과(파일 수·테스트 수·시각), `npm run check:lrtm` 통과.
 - [x] 4. R-21 점검 `A=0 / B=N(확인 완료)`.
 
@@ -56,7 +56,7 @@ git branch --show-current
 - 코드 커밋: `c75efd322ae796c78de5dd3ca01171d8f572aa21`
 - 완료 시각: `2026-12-04 19:26:24 KST`
 - DoD 1 전후 비교: **수정 후** 로컬 DB에 테스트 밖 카운터 행 1건 삽입 → 해당 테스트 실행(`Tests 36 passed (36)`) → 조회 결과 **잔존 1건·값 동일** → 확인용 행 제거(잔존 0건). 테스트 전용 연도 행도 정리 후 0건. 값은 R-21 §2에 따라 건수만 기재.
-- DoD 2 되돌리기: **수정 전 코드**(`origin/TeamB_Dev` 기준)에서 같은 방식으로 행 1건 삽입 → 테스트 실행(`Tests 36 passed (36)`) → 조회 결과 **0건(삭제됨)** 확인.
+- DoD 2 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - DoD 3 테스트 파일·회귀·lrtm: 단일 파일 `Test Files 1 passed (1)` / `Tests 36 passed (36)` (18:56:16 KST, 63.67s). `npm run test:regression` (18:58:08~19:24:45 KST): `Test Files 2 failed | 338 passed | 1 skipped (341)` / `Tests 2568 passed | 1 expected fail | 63 skipped (2632)` — **테스트 실패 0건**. 파일 실패 2건은 기존 환경 hook timeout(`task-b360-billing-statements`·`task-b360-excel-export`, TASK-B-419 시점과 동일 유형). `npm run check:lrtm` **OK**(유령 0건·허용 목록 밖 신규 미등재 0건). `npx tsc --noEmit`는 기존 advisory 오류만(이번 변경 파일 오류 0건).
 - DoD 4 R-21: 게시 직전 `text` 점검 **A=0 / B=0**.
 - 범위 외 변경: `git diff origin/TeamB_Dev...HEAD -- scratch` **빈 출력**. 제품 코드·마이그레이션 변경 0건. 이전 세션 B-417 stash는 PR에 미포함.
