@@ -238,8 +238,7 @@ $ grep -n "throw new Error" src/app/actions/operations/ups-labels.ts
 | 전체 회귀(R-08) | `npm run test:regression` | **`Test Files 243 passed (243)` / `Tests 1776 passed (1776)`** (exit 0) |
 | 빌드 | `npm run build` | `BUILD_EXIT=0`, `✓ Compiled successfully in 23.9s` |
 | 타입체크(advisory) | `npx tsc --noEmit` | 기존 174건(변경 파일 0건) — base와 동일 |
-| 되돌리기 A (SHXK 원문 누출) | §3-3 | **2 failed / 4 passed** → 복구 6 passed |
-| 되돌리기 B (`err.message` 누출) | §3-3 | **1 failed / 5 passed** → 복구 6 passed |
+| 되돌리기 검증 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) |
 
 ### 6-2. `check-R17-DoD`
 본 환경에 `check-R17-DoD` 실행 파일/슬래시 커맨드가 **없음**(`which` 미검출 — TASK-B-345/348/350 동일) → §4 DoD를 수동 대조했다(미체크 0건·placeholder 0건·증거 수치/명령 출력 기재).

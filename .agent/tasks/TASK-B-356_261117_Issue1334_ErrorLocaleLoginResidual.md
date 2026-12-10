@@ -167,7 +167,7 @@ $ git show --stat --oneline HEAD | tail -3
 | 전체 회귀(R-08) | **`Test Files 261 passed (261)` / `Tests 1923 passed (1923)`** (exit 0) |
 | 빌드 | `BUILD_EXIT=0`, `✓ Compiled successfully in 12.0s` |
 | 타입체크(advisory) | 변경 파일 오류 **0건** (기존 212건 — base와 동일) |
-| 되돌리기 | **4 failed / 2 passed** → 복구 6 passed, `diff` 동일 |
+| 되돌리기 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) → 복구 6 passed, `diff` 동일 |
 
 ### 11-2. `check-R17-DoD`
 본 환경에 `check-R17-DoD` 실행 파일/슬래시 커맨드가 **없음**(`which` 미검출 — B-345/348/350/351/352/354 동일) → §9 DoD 수동 대조(미체크 0·placeholder 0).

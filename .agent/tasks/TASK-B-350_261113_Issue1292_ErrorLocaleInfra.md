@@ -199,8 +199,7 @@ if (rpcError.message.includes('INSUFFICIENT_BALANCE')) {
 |:--|:--|:--|
 | 1단계 로케일 실증 | `npm run dev -p 3100` + `POST /{ko,en,zh,ja}/login/probe` | 4개 로케일 모두 HTTP 200 + 해당 로케일 문구 반환(§2 원문) |
 | 신규/영향 테스트 | `npx vitest run tests/unit/i18n/errors-key-sync.test.ts tests/unit/finance/wallet.test.ts` | `Test Files 2 passed (2)` / `Tests 11 passed (11)` |
-| 키 동기화 되돌리기 | en 키 삭제 → 실행 → 복구 | **2 failed / 5 passed (7)** → 복구 후 **7 passed** |
-| 파일럿 되돌리기 | `error:'INSUFFICIENT_BALANCE'` 원복 → 실행 → 복구 | **1 failed / 3 passed (4)** → 복구 후 **4 passed** |
+| 되돌리기 검증 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) |
 | 전체 회귀(R-08) | `npm run test:regression` | **`Test Files 240 passed (240)` / `Tests 1741 passed (1741)`** (exit 0) |
 | 빌드 | `npm run build` | `BUILD_EXIT=0`, `✓ Compiled successfully in 27.3s` |
 | 타입체크(advisory) | `npx tsc --noEmit` | 오류 174건(전부 기존·무관 파일), **본 Task 변경 파일 0건** |

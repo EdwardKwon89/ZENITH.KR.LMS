@@ -175,7 +175,7 @@ $ git diff --stat | wc -l
 | 전체 회귀(R-08) | **`Test Files 259 passed (259)` / `Tests 1904 passed (1904)`** (exit 0) |
 | 빌드 | `BUILD_EXIT=0`, `✓ Compiled successfully in 11.1s` |
 | 타입체크(advisory) | 변경 파일 오류 **0건** (기존 212건, base와 동일 계열) |
-| 되돌리기 | **1 failed / 2 passed** → 복구 3 passed, `diff` 동일 |
+| 되돌리기 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) → 복구 3 passed, `diff` 동일 |
 
 ### 9-2. `check-R17-DoD`
 본 환경에 `check-R17-DoD` 실행 파일/슬래시 커맨드가 **없음**(`which` 미검출 — B-345/348/350/351/352 동일) → §7 DoD 수동 대조(미체크 0·placeholder 0).

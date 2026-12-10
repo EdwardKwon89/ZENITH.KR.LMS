@@ -120,9 +120,7 @@ JSJung 확정(2026-11-12): 하우스 입력 "회사명" 1개 → `consignee_comp
 - **표적 테스트:** 단위 4파일 **88 passed**, 통합 `task-b346-recipient-company.test.ts` **5 passed**
 - **회귀 테스트:** `npm run test:regression` → **Test Files 241 passed (241) / Tests 1758 passed (1758)**, Duration 485.61s (`origin/TeamB_Dev` rebase 후 최종 head 기준)
 - **빌드:** `npm run build` → **EXIT=0**
-- **되돌리기 검증 (테스트 유효성):**
-  - (A) RPC v7에서 `recipient_company` insert 컬럼·값 2줄 주석 처리 + `npx supabase db reset` → **TC-346-01 FAIL** (`AssertionError: expected null to be 'Acme Trading Co'`) → 복구 후 **5/5 PASS**
-  - (B) `orders.ts` `headerData`의 `recipient_company` 제거 → **TC-346-03 FAIL** (`AssertionError: expected 'First Co' to be 'Second Co'`) → 복구 후 PASS
+  - **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 - **vacuous 단언 점검:** 신규 테스트는 `toEqual`/`toBe`/`toHaveProperty`/`not.toHaveProperty`만 사용 — `toContain`·`typeof`·`.toBeDefined()` 단독 단언 없음
 
 ## R-17 체크리스트 (PR②)
@@ -220,9 +218,7 @@ SHXK `createorder`의 `consignee.*` 전체 명세(`docs/80_RawData/Phase8_UPS_AP
   - 단위 3파일 신규 케이스(TC-346-12~22), `docs/08_Self_Audit/Checklists/LIVE_REGRESSION_TEST_MAP.md` 회귀맵 **§86**
 - **함수 길이 준수(ZEN_A4 / GOV_COMMON.md:307, 50줄 엄격)**: 이번 변경으로 50줄을 초과하게 된 두 함수를 리팩터링 — `validateShxkPayload` **52→35줄**(invoice 루프를 `checkInvoiceItems()`로 분리), `buildCreateOrderPayload` **55→39줄**(consignee 리터럴을 `buildConsigneePayload()`로 분리). 변경 파일(`validate-payload.ts`·`label-mapping.ts`·`order.ts`·`shxk-limits.ts`)의 모든 top-level 함수 ≤50줄 확인(`^}` 종료 스캔). ※ `order.ts`의 `superRefine` 콜백(127줄)은 **기존 코드로 본 PR에서 미변경**(Advisory, 별도 리팩터링 대상).
 - **UI 변경 없음** (컴포넌트 파일 무변경)
-- **되돌리기 검증 (테스트 유효성):**
-  - (A) `validate-payload.ts` `checkConsigneeMaxLengths(...)` 호출 주석 처리 → `tests/unit/shxk/validate-payload-limits.test.ts` **7 failed / 15 passed** → 복구 후 **22 passed**
-  - (B) `label-mapping.ts` 회사명 공백 정규화 원복(truthiness 스프레드) → `tests/unit/ups/ups-labels-mapping.test.ts` **1 failed / 47 passed** → 복구 후 **48 passed**
+  - **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 - **표적 테스트:** 3파일 **98 passed**
 - **회귀 테스트:** `npm run test:regression` → **Test Files 256 passed (256) / Tests 1879 passed (1879)**, Duration 484.72s (rebase(#1326 머지) 후 재실행 — Dave §85 테스트 포함)
 - **빌드:** `npm run build` → **EXIT=0** (TypeScript 오류 0건, 라우트 테이블 정상 출력)
