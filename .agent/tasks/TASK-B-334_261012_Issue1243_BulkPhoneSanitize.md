@@ -65,7 +65,7 @@ shipper_contact_phone: stripNonDigits(toStr(orderRow.shipper_contact_phone)) || 
 | **TC-BULKPH-03** | `-- () --` (정제 후 빈 값) | `전화번호는 숫자만` 거부 + createOrder 미호출 |
 | **TC-BULKPH-04** | 16자리 | `15자리` 거부 + createOrder 미호출 |
 
-- **되돌리기 검증**: `bulk-orders.ts`의 `stripNonDigits` 원복 시 신규 테스트 **2건 FAIL**, 복원 시 12/12 PASS → vacuous 아님.
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 복원 시 12/12 PASS → vacuous 아님.
 
 ## 5. 함께 확인·회신 (Jaison/JSJung)
 

@@ -35,7 +35,7 @@ SHXK·UPS 규격을 사전검증(폼 zod + 서버 payload)에 반영해 외부 �
 - [x] `npm run build` 성공
 - [x] R-04 LIVE 체크리스트 자가 점검
 - [x] R-15 해당 없음 근거 기재
-- [x] 되돌리기 검증 (검증 로직 원복 시 신규 테스트 FAIL 확인) — task file 기재
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) — task file 기재
 
 ## 전제조건
 
@@ -58,7 +58,7 @@ SHXK·UPS 규격을 사전검증(폼 zod + 서버 payload)에 반영해 외부 �
   - D. `src/lib/shxk/validate-payload.ts`: `checkPhone` 헬퍼(숫자만+15자리) 발송인/수취인 적용, invoice `hs_code` 누락/30자 초과·`invoice_enname` 35자 초과 검사. `src/lib/ups/label-mapping.ts`: 전화 전송 전 `stripNonDigits`.
   - E. `createOrder`(operations/orders.ts:92)·`updateOrder`(:192)·`bulk-orders.ts:107` 모두 `orderRegistrationSchema.parse` 경유 → 스키마 자동 적용(추가 배선 불요).
 - **신규 테스트**: `tests/unit/orders/shxk-field-limits.test.ts`(13), `tests/unit/shxk/validate-payload-limits.test.ts`(5) — 18/18 PASS.
-- **되돌리기 검증**: 신규 검증 로직 비활성화 시 신규 테스트 7건 FAIL, 복원 시 18/18 PASS → 비-vacuous 확인.
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 복원 시 18/18 PASS → 비-vacuous 확인.
 - **회귀 대응(픽스처 정합)**: 신규 검증 강화로 기존 테스트 픽스처가 미준수(하이픈 전화·HS 누락) → 19개+ 파일의 전화 리터럴을 숫자만 형식으로, UPS items/invoice 픽스처에 `hs_code` 추가. (⚠️ 일괄 sed가 UUID를 손상시킨 건은 `git checkout`으로 원복 후 정확 리터럴 치환으로 재작업)
 - **검증 결과**: `npm run test:regression` = **217 files / 1528 tests PASS** (R-08), `npm run build` = SUCCESS, `LIVE_REGRESSION_TEST_MAP.md` §65 신설(R-09).
 - **R-04 LIVE 자가점검**: 폼(`isUps` 조건부 HS `*`/품명 maxLength/전화 numeric)·서버(`superRefine`/`validateShxkPayload`)·매핑(`stripNonDigits`) 3계층 반영 확인.

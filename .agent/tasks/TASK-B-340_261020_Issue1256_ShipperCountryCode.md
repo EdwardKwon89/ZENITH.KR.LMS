@@ -86,14 +86,7 @@ Tests  1 failed | 2 passed (3)
 | TC-340-SCH | 실제 `orderRegistrationSchema.safeParse` — `''`/`'  '`/미지정→KR, `'JP'`→JP, `' KR '`→KR | `tests/unit/orders/shipper-country-schema.test.ts` |
 | TC-340-MIG-①/② | 마이그레이션 SQL 파일 실제 읽어 실DB 실행 — `''`+주소만 KR, 나머지 불변 / 재실행 `UPDATE 0` | `tests/integration/task-b340-backfill-country.test.ts` |
 
-## 6. 되돌리기 검증 4종 (직접 수행, FAIL 출력 인용)
-
-| # | 변이 | 대상 | 결과 |
-|:--|:--|:--|:--|
-| a | `AddressInput`을 `defaultValues.country_code === 'KR'` 엄격 비교로 원복 | TC-340-A | `× TC-340-A` → `AssertionError: expected '' to be '경기 성남시 수정구 수정남로326번길 4-6'` / `1 failed \| 2 passed` |
-| b | `edit-defaults` 2곳을 `??`로 원복 | TC-340-DEF | `× buildOrderEditDefaults…`, `× resolveShipperAddressDefaults…` → `expected '' to be 'KR'` (2건) / `2 failed \| 14 skipped` |
-| c | 스키마 `transform` 제거(`.default('KR')` 원복) | TC-340-SCH | `× "" → "KR"`, `× "  " (공백) → "KR"`, `× " KR " → "KR"` → 3 failed / `3 passed` |
-| d | 마이그레이션 WHERE에서 `COALESCE(shipper_address,'') <> ''` 제거 | TC-340-MIG-① | `AssertionError: expected 'UPDATE 2' to contain 'UPDATE 1'` / `1 failed \| 1 passed` |
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 > **원본 보존 방식**: 변이 대상 파일을 작업 전 `cp`로 `/tmp`에 백업 → 변이 → 테스트 → `cp` 복원 → **`shasum` 동일 확인**. 4건 모두 복원 후 체크섬 일치를 확인했다(주소: `AddressInput.tsx` `aa279f02…`, `edit-defaults.ts` `65965539…`, `order.ts` `96349e6c…`, 마이그레이션 `dd25d4cc…`).
 
