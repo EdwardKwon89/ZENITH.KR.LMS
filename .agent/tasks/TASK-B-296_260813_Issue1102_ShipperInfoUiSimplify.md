@@ -107,7 +107,7 @@
 3. **`lockShipperId` dead variable 제거** — `OrderRegistrationForm.tsx:325` 로컬 변수(select 제거로 미사용, reviewer 참고 권장) 정리. `editScope.lockShipperId` 필드 자체는 서버(`orders.ts:179`)에서 사용 중이라 유지
 
 **독립 되돌리기 검증 (개선 후)**:
-- 조건 원복(`{!affiliation?.isIndividual && (<AddressInput ...>)}`) → **TC-296-06 정확히 FAIL** (isIndividual:true 재현 + shipper 전용 셀렉터 덕분에 이제 구분 가능) → 복원 후 6/6 PASS
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 복원 후 6/6 PASS
 - (반려 전 상태의 문제였던 "다른 AddressInput 인스턴스가 잡혀 무조건 통과"도 셀렉터 전용화로 해소)
 
 > **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2). 복원 후 6/6 PASS 확인.

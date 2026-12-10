@@ -62,7 +62,7 @@ UPS/SHXK로 나가는 `shipper_street`·`consignee_street`가 UPS AddressLine �
 
 - `check-db-freshness.sh` → `OK — pending 마이그레이션 없음` (R-08-2)
 - `npm run test:regression` → **Test Files 239 passed (239) / Tests 1734 passed (1734)** (2026-11-13, 487초)
-- 되돌리기: **4 failed / 11 passed** → 복구 후 **15/15 PASS**
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 복구 후 **15/15 PASS**
 
 ### check-R17-DoD 실행 결과
 

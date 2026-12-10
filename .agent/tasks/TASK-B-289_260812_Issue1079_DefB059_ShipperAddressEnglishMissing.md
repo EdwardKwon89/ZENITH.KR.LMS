@@ -87,7 +87,7 @@ Mike가 배정 파일 대신 별도 파일(`TASK-B-289_260812_Issue1079_ShipperA
 
 ## [Jaison 최종 검토]
 
-`/tmp/review-pr1081-v2` 신규 격리 워크트리에서 v2 재검증 — `npx supabase db reset --yes` exit 0 완주. **`create_order_atomic()` RPC 직접 재호출로 확정**: payload에 `shipper_address_english`를 넣고 호출한 결과 반환 row에 정확히 저장됨(v1 때는 null이었던 것과 대비) — DEF-B-059 핵심 재현 시나리오(신규 오더 등록) 해결 확인. 신규 테스트 10/10 PASS. **독립 되돌리기 검증**: RPC 함수를 구버전으로 직접 되돌린 뒤 재실행 → TC-DEF-B059-02 정확히 FAIL 재현, 신버전 복원 후 10/10 PASS 재확인. 전체 회귀 176/176·1240/1240 PASS, build SUCCESS. CI 미트리거(26분+ 경과, R-08-1 기준 충족) → 로컬 검증 대체.
+`/tmp/review-pr1081-v2` 신규 격리 워크트리에서 v2 재검증 — `npx supabase db reset --yes` exit 0 완주. **`create_order_atomic()` RPC 직접 재호출로 확정**: payload에 `shipper_address_english`를 넣고 호출한 결과 반환 row에 정확히 저장됨(v1 때는 null이었던 것과 대비) — DEF-B-059 핵심 재현 시나리오(신규 오더 등록) 해결 확인. 신규 테스트 10/10 PASS. **독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2), 신버전 복원 후 10/10 PASS 재확인. 전체 회귀 176/176·1240/1240 PASS, build SUCCESS. CI 미트리거(26분+ 경과, R-08-1 기준 충족) → 로컬 검증 대체.
 
 **잔존 부차 사항(비차단)**: 중복 task file(`_Mike.md`)이 diff에 남아있던 것은 Jaison이 병합 전 직접 삭제 정리(커밋 `2f0a1961`). TC-DEF-B059-03 되돌리기 검증 1건은 여전히 구 로직 하드코딩 비교지만, Jaison이 RPC 함수 자체를 되돌리는 진짜 되돌리기 검증을 별도 수행해 핵심 기능은 충분히 검증됨. PR 본문에 전체 회귀/build 결과 미기재는 Jaison이 직접 실행해 확인.
 
