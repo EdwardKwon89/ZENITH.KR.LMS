@@ -91,7 +91,7 @@ if (historyError) {
   - RELEASED 전환·revalidatePath 보존, `pkgsWithoutIntlRef` 계산 보존
   - WAREHOUSED/PACKED 아닌 오더 거부 유지, 빈 packages/빈 레코드에서도 success
 - 기존 `outbound-ups.test.ts`·`warehouse-actions.test.ts`·`defb046` 등은 history insert를 assert하지 않아 무변경으로 통과
-- **독립 되돌리기 검증**: insert 블록 복원 시 신규 테스트 **2건 FAIL**(history 호출 0건 검증 2건) → 삭제 상태 복원 후 **20건 PASS**
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 삭제 상태 복원 후 **20건 PASS**
 - `npm run test:regression` — **210 files / 1,480 tests 전부 PASS** (Duration 약 5.7분)
 
 ### 환경 이슈 (Baker 해소, 본 Task 범위 밖)

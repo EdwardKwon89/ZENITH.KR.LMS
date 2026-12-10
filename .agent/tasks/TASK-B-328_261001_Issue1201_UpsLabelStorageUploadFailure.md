@@ -58,7 +58,7 @@ Storage 실패로 `fetchAndSaveLabel`이 실패값을 반환하는 상황을 실
 - [x] `fetchShxkTradeDocument()`·`fetchAndIssueUpsLabel()`(docType 있음)는 손대지 않음 — TASK-B-327 스코프 중복 방지
 - [x] 회귀 테스트 신설(R-09): `tests/unit/ups/defb148-ups-label-storage-upload-retry.test.ts` 7건 — 실제 `downloadAndStoreLabelDoc`/`fetchAndIssueUpsLabel` 호출 기반 behavioral, `readFileSync`+`toContain` 없음
 - [x] `LIVE_REGRESSION_TEST_MAP.md` 갱신 (§60, TC-UPS-STG-01~07)
-- [x] **독립 되돌리기 검증**: TeamB_Dev 원본으로 복원 시 신규 테스트 4건 FAIL(재시도 부재·빈 메시지·오진단성 메시지·마킹 스킵) → 수정본 복원 시 7/7 PASS 확인
+- [x] **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 수정본 복원 시 7/7 PASS 확인
 - [x] `npm run test:regression` 직접 실행: **210 files / 1482 tests ALL PASS**
 - [x] `npm run build` SUCCESS (Next.js 16.2.4, TypeScript 통과)
 - [x] (R-10) behavioral mock 기반 검증 — 서버 액션 `fetchAndIssueUpsLabel` 실제 경로에서 Storage upload 실패 mock → 정확한 오류 메시지 + 재시도 로그(logger.error 구조화 payload) + `markAllPackagesIssued` 호출 확인. **운영 UI 실측 스크린샷은 미수행**(로컬에서 Storage를 인위 실패시킬 환경 부재 — 테스트가 서버 액션 전체 경로를 mock 검증한 것으로 대체)
@@ -123,7 +123,7 @@ Promise<{ signedUrl: string | null; getNewLabelFailed: boolean }>
 | 신규 회귀 테스트 | **7/7 PASS** (behavioral, 실제 서버 액션 호출) |
 | 전체 회귀 테스트 | **210 files / 1482 tests ALL PASS** (`npm run test:regression`) |
 | 빌드 | **SUCCESS** (`npm run build`, Next.js 16.2.4 + TypeScript 통과) |
-| 독립 되돌리기 검증 | TeamB_Dev 원본 복원 시 신규 테스트 **4건 FAIL**(재시도 upload 1회 호출·빈 메시지 `"PDF 업로드 실패: "`·오진단성 `"라벨 발급 실패 (getnewlabel)"`·마킹 미수행) → 수정본 복원 시 7/7 PASS. 테스트가 실제 수정 대상을 검증함을 확인 |
+| 독립 되돌리기 검증 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) — 수정본 복원 시 7/7 PASS |
 | 기존 UPS 래블 관련 테스트 | `ups-labels-download-store` / `ups-labels-split` / `ups-labels-combined-doctype` / `ups-labels-agency-permission` 전건 PASS(31건) |
 
 ### 테스트 설계 (위양성 방지)
