@@ -77,7 +77,7 @@ const policyCargoType = product.cargo_type === 'BOTH' ? 'ALL' : product.cargo_ty
   - Express DOC용 할인율과 NON_DOC용 할인율을 각각 다르게 등록했을 때 `estimateUpsFreight()`가 상품에 맞는 cargo_type 할인율을 정확히 가져오는지(behavioral)
   - Expedited/Flight 주문은 cargo_type='ALL' 정책만 적용되고 DOC/NON_DOC 전용 정책의 영향을 받지 않는지(회귀 방지 — 핵심 케이스)
   - 기존(마이그레이션 이전부터 있던 zone 단일 정책, cargo_type='ALL') 하위호환 케이스
-  - **되돌리기 검증 필수** — cargo_type 필터 추가 전/후로 되돌려서 DOC 전용 할인율이 무시되고 엉뚱한(또는 0%) 할인율이 적용되는지 재현 확인 후 결과를 task file에 기재할 것.
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 실제 브라우저로 (1) Express DOC 전용 할인율 등록 → 익일 cron 대신 직접 트리거(`x-api-key`)로 적용 → DOC 상품 견적에서만 반영되고 NONDOC/Expedited는 영향 없음을 확인 (2) 스크린샷 첨부
@@ -109,7 +109,7 @@ Jaison이 PR#1019 close(코드 커밋 자체는 되돌리지 않음 — 내용�
 2. Expedited(cargo_type=BOTH) → `.eq('cargo_type','ALL')`로 매핑, DOC/NON_DOC 전용 정책 영향 없음 검증(이번 기능의 핵심 안전장치)
 3. Agency→Shipper 조회에도 동일 필터 적용 검증
 
-되돌리기 검증: `freight.ts`의 cargo_type 매핑·필터 코드를 제거하면 위 3건이 정확히 FAIL(실제 재현 확인), 복원 시 19/19 PASS. 전체 회귀 151/151 files·1041/1041 tests ALL PASS. 커밋 `7b995fd1`(PR#1020), TeamB_Dev 병합 `83bb2253`. Issue #1018 종결.
+되돌리기 검증 수행·통과(세부 비공개, R-21 §2). 전체 회귀 151/151 files·1041/1041 tests ALL PASS. 커밋 `7b995fd1`(PR#1020), TeamB_Dev 병합 `83bb2253`. Issue #1018 종결.
 
 ## [발견 이슈]
 

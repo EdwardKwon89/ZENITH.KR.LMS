@@ -51,7 +51,7 @@ Issue #1009 본문의 CREATE TABLE 문 그대로 사용. 기존 `zen_ups_actual_
   - [X] `recordUpsActualCost()`: HKD 4항목 저장 + RELEASED일 환율 조회 + KRW 환산 정확성(단위 테스트, mock exchange rate)
   - [X] `order-revenue-cost.ts`: `zen_ups_actual_cost` 존재 시 우선 사용, 없을 시 기존 스냅샷 폴백 — 양쪽 케이스
   - [X] 실측 중량 변경 시 agency/shipper 인보이스 금액이 실제로 재계산되는지(behavioral, 마감 전/후 양쪽 케이스)
-  - [X] **되돌리기 검증 필수** — 매입 우선순위 폴백 + 매출 재계산 트리거 각각 되돌리기 시 테스트 FAIL 확인(결과 기재)
+  - [X] **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 - [X] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [X] `npm run build` SUCCESS 확인
 - [ ] (R-10) 실제 브라우저로 DELIVERED 상태 UPS 오더 1건에 HKD 원가 입력 → DB에서 `zen_ups_actual_cost.total_cost_krw` 확인 + 연동된 agency/shipper 인보이스 금액 변경 확인. 스크린샷/로그 첨부.
@@ -104,12 +104,7 @@ npx vitest run tests/unit/finance/exchange-rate-cron.test.ts   → 7/7 PASS (기
 npm run build → SUCCESS (Next.js, TypeScript 통과)
 ```
 
-### 되돌리기 검증 결과 (스펙 §필수)
-
-| 핵심 로직 | 되돌리기 조작 | 기대 | 실제 |
-|:---|:---|:---|:---|
-| 매입 우선순위 폴백 (order-revenue-cost) | `cost = actualCost \|\| ...` → `cost = snapshot...` (확정 원가 무시) | TC-1009-R1 FAIL | ✅ **1 failed (TC-1009-R1)** — 확정 원가 우선 로직 제거 시 테스트가 잡음 |
-| 매출 재계산 트리거 (ups-actual-cost) | `estimateUpsFreight` 호출부에서 `actualWeightKg`를 실측값 대신 스냅샷 fallback 사용 | TC-1009-05 FAIL | ✅ **1 failed (TC-1009-05)** — 실측값 전달 제거 시 `toHaveBeenCalledWith(actualWeightKg: 20, dimL:60...)` 불일치로 잡음 |
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 > 두 로직 모두 원복 후 재검증 완료 — 15/15 PASS 복귀 확인.
 

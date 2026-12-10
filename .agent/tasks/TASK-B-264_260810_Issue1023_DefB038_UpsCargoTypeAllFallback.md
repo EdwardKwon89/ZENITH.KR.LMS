@@ -34,7 +34,7 @@
 
 ## 회귀 테스트 (R-09)
 
-**Part 1 (freight.ts, 핵심)**: ALL/DOC/NON_DOC 단독 + NON_DOC+ALL 동시(폴백 우선순위) 케이스, SHIPPER_DISCOUNT 동일, 되돌리기 검증(폴백 제거 시 ALL→Express/Saver 0% 재현)
+**Part 1 (freight.ts, 핵심)**: ALL/DOC/NON_DOC 단독 + NON_DOC+ALL 동시(폴백 우선순위) 케이스, SHIPPER_DISCOUNT 동일, 되돌리기 검증 수행 예정(세부 비공개, R-21 §2)
 **Part 2 (UI)**: pivot 그룹핑, cargo_type 행 분리, 적용서비스 매핑, openEdit cargo_type 필터 되돌리기 검증
 
 ## 완료 보고 절차 (R-17)

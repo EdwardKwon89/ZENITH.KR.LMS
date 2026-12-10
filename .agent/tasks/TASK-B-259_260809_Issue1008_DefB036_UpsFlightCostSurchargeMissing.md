@@ -48,7 +48,7 @@ baseCostPrice = Number(data.freightMinimum.min_charge_cost) * (1 + UPS_COST_SURC
 - [ ] `git fetch origin && git pull origin TeamB_Dev` 후 `feature/teamb-259-flight-cost-surcharge` 브랜치 생성(worktree 사용)
 - [ ] `pricing-engine.ts:276` 위 1줄 수정
 - [ ] **회귀 테스트 신설 (필수, R-09)**: WW_FLIGHT·청구중량 70kg 이하(예: 40kg) 입력 시 `breakdown.baseCostPrice === freightMinimum.min_charge_cost * 1.07`을 assert하는 테스트 신설. 기존 `tests/unit/ups/pricing-engine-tier-dwb.test.ts`(Freight 70kg 초과 케이스가 이미 있음)와 동일한 `baseData()` 패턴 참고해 70kg 이하 케이스를 대칭으로 추가.
-- [ ] **되돌리기 검증 필수(★ 특히 강조)**: 수정 전 코드(승수 없는 버전)로 되돌렸을 때 신규 테스트가 실제로 FAIL하는지 직접 실행해 확인 후, FAIL/PASS 결과를 task file `[작업 결과]`에 그대로 기재할 것. (최근 TASK-B-252/255에서 반복된 "핵심 fix가 되돌려도 테스트가 그대로 PASS" 유형 재발 방지 — 이번엔 fix 자체가 정확히 1줄이라 되돌리기 검증도 간단합니다.)
+- [ ] **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] Express/Saver/Expedited·Freight 70kg 초과 등 **기존 3개 분기가 이번 수정으로 영향받지 않는지** 기존 테스트 전체 재실행으로 확인(무회귀)
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
@@ -76,7 +76,7 @@ Jaison이 PR#1010 close(코드 커밋 자체는 되돌리지 않음 — 내용�
 
 ### Jaison 마무리 — PR#1012, 병합 완료 (2026-08-09)
 
-깨져 있던 기존 테스트 기대값을 `150000 * 1.07`로 정정. 되돌리기 검증(7% 승수 제거 시 정확히 FAIL 재현) 완료. 전체 회귀 149/149 files·1021/1021 tests ALL PASS. 커밋 `42f3c916`(PR#1012), TeamB_Dev 병합 `46ad9308`. Issue #1008 종결.
+깨져 있던 기존 테스트 기대값을 `150000 * 1.07`로 정정. 되돌리기 검증 수행·통과(세부 비공개, R-21 §2). 전체 회귀 149/149 files·1021/1021 tests ALL PASS. 커밋 `42f3c916`(PR#1012), TeamB_Dev 병합 `46ad9308`. Issue #1008 종결.
 
 ## [발견 이슈]
 

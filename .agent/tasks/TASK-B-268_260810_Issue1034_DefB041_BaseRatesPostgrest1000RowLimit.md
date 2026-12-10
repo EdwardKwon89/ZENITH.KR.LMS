@@ -54,7 +54,7 @@ async function fetchAllRows(buildQuery: (from: number, to: number) => PromiseLik
 - [ ] **회귀 테스트 신설 (필수, R-09)**:
   - mock에서 1,000행 초과(예: 1,200행, 2페이지 분량)를 반환하도록 설정 시 함수가 전체 병합해 반환하는지(behavioral, `.range()` 호출 인자 캡처로 페이지네이션 동작 검증 — 실제 함수 import해서 검증, 그림자 테스트 금지)
   - 1,000행 이하인 경우 기존과 동일하게 동작하는지(회귀 방지, `.range()` 1회만 호출되는지)
-  - **되돌리기 검증 필수** — 페이지네이션 로직 제거 시 1,000행 초과분 누락 증상이 실제로 재현되는지 확인 후 결과를 task file에 기재
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
   - (권장) 현재 로컬 DB(1,560행 실존)로 Playwright 실측 — Express NON_DOC 선택 후 20.0kg 행이 실제로 렌더링되는지 확인. 임시 테스트 스크립트는 커밋하지 말고 결과만 task file에 기재.
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
@@ -83,7 +83,7 @@ async function fetchAllRows(buildQuery: (from: number, to: number) => PromiseLik
 - `tests/unit/ups/rates-actions.test.ts` — TC-UPS-R-03 `.range()` 기반으로 갱신 + **TC-UPS-R-PAG-01~05 신설**: 1,200행 2회 병합(`.range` 인자 0-999/1000-1999 캡처), 1,000행 이하 1회 호출, 정확히 1,000행(빈 응답으로 종료), productId/zoneId 필터 유지, 에러 전파
 - `tests/unit/ups/rates-public-pagination.test.ts` (신규) — **TC-UPS-R-PUBLIC-PAG-01~04**: 1,560행 2회 병합, 1,000행 이하 1회, 에러 전파, 필터 유지
 
-**되돌리기 검증 (vacuous test 방지)**: 페이지네이션 로직 제거(수정 전 코드) 후 실행 → **8건 FAIL**(TC-UPS-R-PAG-01 포함, 1,560행 mock에서 `[]` 반환으로 잘림 재현) 확인 후 복원 → 14/14 PASS 재확인.
+**되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 14/14 PASS 재확인.
 
 ### 검증 수치
 
@@ -104,7 +104,7 @@ async function fetchAllRows(buildQuery: (from: number, to: number) => PromiseLik
 - [x] 문서 커밋 (R-10 증적)
 - [x] 회귀 1096/1096 PASS / build SUCCESS
 - [x] R-10 실브라우저 (Express NON_DOC 20kg 행 + 총 1,560건 표시 확인)
-- [x] 되돌리기 검증 (페이지네이션 제거 시 8건 FAIL 재현)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 
 ## [발견 이슈]
 
