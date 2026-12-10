@@ -93,7 +93,7 @@ if (profile.role === USER_ROLES.AGENCY_SHIPPER && validated.ups_product_code) {
 | TC-258-04 | role=AGENCY_SHIPPER(기존 케이스) → UPS 오더 | 회귀 방지 — agency_org_id + 스냅샷 동작 불변 |
 | TC-258-05 | role=CORPORATE → AIR 오더 | 비-UPS는 스냅샷 미생성 (UPS 전용 조건 유지) |
 
-**되돌리기 검증 (vacuous test 방지, R-09)**: 수정 전 코드로 되돌린 뒤 신규 테스트 실행 결과 **TC-258-01/02/03 3건 FAIL** 확인, TC-258-04(AGENCY_SHIPPER 회귀)·TC-258-05(non-UPS)는 정상 PASS 유지 → 테스트가 수정 내용을 실제로 검증함을 확인. 이후 수정 복원 시 5/5 PASS 재확인.
+**되돌리기 검증 (vacuous test 방지, R-09)**: 수행·통과(세부 비공개, R-21 §2). 수정 복원 후 5/5 PASS 재확인.
 
 기존 테스트 3파일(`order-actions.test.ts`·`delivery-method.test.ts`·`tracking-configs-provider-type.test.ts`)은 `agency_org_id` 조회가 모든 프로필에 적용됨에 따라 `mockSupabase.maybeSingle` 기본 해석(`{data:null,error:null}`) 추가로 보정.
 
@@ -118,7 +118,7 @@ if (profile.role === USER_ROLES.AGENCY_SHIPPER && validated.ups_product_code) {
 - [x] 회귀 테스트 직접 실행 1026/1026 PASS
 - [x] `npm run build` SUCCESS
 - [x] R-10 실브라우저 검증 (ZEN-2026-000012 스냅샷 생성 DB 확인 + 스크린샷)
-- [x] 되돌리기 검증 — 수정 전 코드에서 신규 테스트 3건 FAIL 확인
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 
 ## [발견 이슈]
 
