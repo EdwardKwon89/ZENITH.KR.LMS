@@ -61,7 +61,7 @@ DROP POLICY IF EXISTS shipper_agency_select ON public.zen_ups_actual_charges;
    - 관리자(SUPER_ADMIN·ADMIN·MANAGER): `zen_ups_actual_charges` SELECT 가능(admin client 경로 4함수 정상)
    - 화주·대리점: `select * from zen_ups_actual_charges` → **0건**, INSERT/UPDATE도 0건(기존에도 정책 없음)
    - `zen_order_costs` 관리자 세션 읽기 유지, 화주·대리점 세션은 기존 정책 범위 그대로(이번 변경과 무관)
-3. 되돌리기: 정책 재생성 시 화주·대리점 SELECT가 다시 1건 이상 → 테스트 FAIL 실측.
+3. 되돌리기 검증 수행 예정(세부 비공개, R-21 §2)
 4. 전체 회귀·빌드 PASS, `zen_error_logs` 신규 ERROR 0건.
 
 ## 5. 확정 요청 사항
@@ -97,7 +97,7 @@ WHERE p.prosrc ILIKE '%zen_ups_actual_charges%';
 
 ## 7. [작업 결과]
 
-- 검증: 실DB 세션 6/6 PASS, 되돌리기(정책 재생성) 실측, 전체 회귀 **295 files / 2,261 tests PASS**, build **EXIT=0**, 오류 로그 0건
+- 검증: 실DB 세션 6/6 PASS, 되돌리기 검증 수행·통과(세부 비공개, R-21 §2), 전체 회귀 **295 files / 2,261 tests PASS**, build **EXIT=0**, 오류 로그 0건
 - 코드(마이그레이션)·테스트 커밋: `44fffd116`
 - 문서 커밋: 본 task file
 - `git diff --numstat origin/TeamB_Dev...HEAD`:

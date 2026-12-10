@@ -209,14 +209,14 @@
 1. 실제 로그인 세션(`signInWithPassword`)으로 SHIPPER·AGENCY → 6종 호출 시 **거부**(`permission_denied`), 원가 payload 0.
 2. ADMIN·MANAGER → 6종 허용 + 원가 컬럼 포함(양성 대조).
 3. SUB_ADMIN → `getUpsBaseRates` 허용(원가 포함), 나머지 5종 거부(C안).
-4. **되돌리기**: 가드를 제거하면 SHIPPER/AGENCY가 원가를 받아 **FAIL**하는지 조건별 표로 실측 후 원복.
+4. **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 5. `/agency/other-charges`·`/agency/ups-rates` 응답 payload에 원가 계열 미포함(실제 세션·RSC payload).
 6. `admin/ups-rates` 관리자 화면 무회귀, `/admin/error-logs` 신규 ERROR 0.
 
 **B. 소유권 (PR-1)**
 7. AGENCY A → B 조회/upsert/deactivate **거부**. 거부 시 **DB 불변**: 타 대리점 행의 값·`is_active`·행 수 불변, 거부된 upsert가 행을 만들지 않음.
 8. A 자기 소속 조회/upsert/deactivate 성공, ZENITH_SUPER_ADMIN 양성 대조.
-9. **함수별 되돌리기 실측**: 각 가드를 무효화하면 해당 케이스만 FAIL(IDOR 성립)하고 나머지는 PASS — 측정 후 원복.
+9. **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 10. 실DB·실제 세션 기준(`signInWithPassword`·`getUserClient`), 소스 문자열 검사·skip 금지.
 
 **C. Low**
