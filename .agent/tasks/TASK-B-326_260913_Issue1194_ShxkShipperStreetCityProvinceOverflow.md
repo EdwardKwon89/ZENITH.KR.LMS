@@ -57,7 +57,7 @@ resolveShipperStreet(): road = shipperAddr.split(',')[0]?.trim() (첫 세그먼�
 - [ ] (확정 후) `resolveShipperStreet()`/`resolveConsigneeStreet()`/`buildCreateOrderPayload()` 수정
 - [ ] 회귀 테스트 신설/갱신(R-09) — 실제 함수 호출·반환값 검증, `toContain` 소스 문자열 검사·존재 확인 패턴 금지
 - [ ] `LIVE_REGRESSION_TEST_MAP.md` 갱신
-- [ ] **독립 되돌리기 검증**: 수정 원복 시 신규 테스트가 정확히 FAIL하는지 확인 후 복원
+- [ ] **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 실제 오더 `ZEN-2026-000015`로 UPS 등록 재시도 — **성공 시 실 화물이 생성되므로**, 이 최종 확인은 신중히 진행하고 성공하더라도 실사용 목적이 아니면 즉시 `removeorder`로 정리할 것(Phase 8 Sandbox 없음 제약)
@@ -146,7 +146,7 @@ _(Jaison 작성 예정)_
 
 - **신규** `tests/unit/ups/defb146-street-city-province-overflow.test.ts` (7건) — Jaison 실검증 2값 fixture(49자 성공형), AddressLine ≤70자 길이 검증, shipper/consignee + city/province 별도 전달 확인, 단일 세그먼트 `it venture tower`
 - **갱신** `tests/unit/ups/defb145-street-country-dedup.test.ts` — 시/구/도 "유지" 검증 → "제거" 검증으로 의도된 방향 전환(주석 명시, 삭제 아님) + 과거 성공 사례(61자) → 도로명만 남김 + country_code 무관 검증
-- **독립 되돌리기 검증**: `label-mapping.ts` 원복 시 신규 테스트 5건 FAIL 확인 → 패치 복원 후 20건 PASS (baker 기록)
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 패치 복원 후 20건 PASS (baker 기록)
 - `npm run test:regression` — **204 files / 1,445 tests 전부 PASS** (Duration 328.49s)
 - `npm run build` — **SUCCESS** (Proxy Middleware 포함 정상)
 

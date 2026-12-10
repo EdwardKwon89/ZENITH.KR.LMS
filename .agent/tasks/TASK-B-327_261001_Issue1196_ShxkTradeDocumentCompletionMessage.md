@@ -58,7 +58,7 @@ DEF 원문의 "가능하면" 문구는 필수 아님 — 시간이 부족하면 
 - [x] ② INVOICE 실제 PDF 확인(SHXK_TEST_MOCK=false 실제 호출) 후 조치 방향 결정 — **결과: 문서유형 매핑 문제로 확정, 스코프 확대 필요 → Jaison 판단 대기** (아래 [작업 결과] ② 참조)
 - [x] 회귀 테스트 신설(R-09): RTL(컴포넌트 실제 렌더·상호작용) + 서버 액션 실제 호출 기반, `toContain` 미사용
 - [x] `LIVE_REGRESSION_TEST_MAP.md` 갱신 (§62 TC-TRDOC-01~06)
-- [x] **독립 되돌리기 검증**: 수정 원복 시 신규 테스트 4건 정확히 FAIL(6건 중 4 FAIL/2 PASS) → 복원 후 6/6 PASS
+- [x] **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 복원 후 6/6 PASS
 - [x] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재 — **213 files / 1493 tests ALL PASS**
 - [x] `npm run build` SUCCESS 확인 (TypeScript 0 errors)
 - [x] (R-10) 실제 UI에서 WAYBILL/INVOICE/CUSTOMS 각각 클릭 → 완료 토스트 확인, INVOICE 실제 PDF 내용 확인 스크린샷 첨부 — `docs/99_Manual/E2E_327_Result/`
@@ -112,7 +112,7 @@ DEF 원문의 "가능하면" 문구는 필수 아님 — 시간이 부족하면 
 | 항목 | 결과 |
 | :--- | :--- |
 | 신규 회귀 테스트 | 6건 — **6/6 PASS** (RTL 컴포넌트 상호작용 4 + 서버 액션 revalidatePath 2) |
-| 독립 되돌리기 검증 | 수정 원복 시 4건 FAIL(6건 중 4 FAIL/2 PASS), 복원 후 6/6 PASS |
+| 독립 되돌리기 검증 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) — 복원 후 6/6 PASS |
 | 전체 회귀 | `npm run test:regression` — **Test Files 213 passed / Tests 1493 passed** |
 | 빌드 | `npm run build` SUCCESS (TypeScript 0 errors) |
 | R-10 (실제 UI) | 오더 `ZEN-2026-000007`에서 운송장/INVOICE/세관신고서 버튼 클릭 → 결과 확인. WAYBILL 성공 시 완료 토스트 + "문서 열기" 링크 표시 확인. INVOICE 버튼 결과 팝업(`SHXK Response — INVOICE`) 및 실물 PDF(운송장) 확인 |

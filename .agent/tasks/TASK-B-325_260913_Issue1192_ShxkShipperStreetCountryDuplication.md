@@ -60,7 +60,7 @@ Jaison이 실제 오더 데이터로 시뮬레이션해 아래와 같이 확정:
 - [ ] (확정 후) `resolveShipperStreet()` 수정, `resolveConsigneeStreet()` 동일 위험 확인
 - [ ] 회귀 테스트 신설(R-09): 실제 재현된 DEF-B-145 request_params를 fixture로 삼아 수정 전/후 `shipper_street` 결과에 국가명이 중복 포함되지 않는지 검증. mock 기반 실제 함수 호출 검증 — `toContain` 소스 문자열 검사·존재 확인 패턴 금지
 - [ ] `LIVE_REGRESSION_TEST_MAP.md` 갱신
-- [ ] **독립 되돌리기 검증**: 수정 원복 시 신규 테스트가 정확히 FAIL하는지 확인 후 복원
+- [ ] **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 실제 UPS 등록 시도로 "Invalid ShipFrom AddressLine3"가 더 이상 발생하지 않는지 확인 — **Sandbox 없음, 테스트 후 `removeorder`로 오더 삭제 의무**(Phase 8 제약)
@@ -146,7 +146,7 @@ _(담당자 작성 예정)_
 | :--- | :--- |
 | **신규 회귀 테스트** | `tests/unit/ups/defb145-street-country-dedup.test.ts` 9건 — 실제 재현 오더 `ZEN-2026-000015` 전송값 shape fixture 사용, `resolveShipperStreet`/`resolveConsigneeStreet`/`buildCreateOrderPayload` **실제 호출 + 반환값 정확 일치 검증**(`toContain` 소스 문자열 검사·함수 존재 확인 패턴 미사용) |
 | **기존 테스트 기대값 갱신** | 순서/구분자 변경(공백→`, `, 상세주소 앞)에 맞춰 4개 파일 갱신: `address-english-display.test.ts`·`ups-labels-mapping.test.ts`·`ups-labels-shipper-address.test.ts`·`shipper-address-english.test.ts`·`ups-detail-b300.test.tsx`(표시 화면 자동 추종 — 설계 확정 반영) |
-| **독립 되돌리기 검증** | 소스 수정 원복 시 신규 테스트 **8건 FAIL** 확인 → 복원 후 9건 PASS (결과 기록) |
+| **독립 되돌리기 검증** | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) — 복원 후 9건 PASS (결과 기록) |
 | **전체 회귀 (R-08)** | `npm run test:regression` → **203 test files / 1,434 tests / 전부 PASS** |
 | **빌드** | `npm run build` SUCCESS |
 

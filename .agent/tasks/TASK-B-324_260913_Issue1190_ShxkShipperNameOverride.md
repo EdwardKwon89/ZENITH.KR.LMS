@@ -51,7 +51,7 @@ TASK-B-295가 4개 문서 빌더에 적용한 `order.shipper_name || order.shipp
 - [x] `label-mapping.ts` `shipper_company` 폴백 수정(①)
 - [x] 회귀 테스트 신설(②) — `tests/unit/ups/task-b324-shxk-shipper-name-override.test.ts` (실제 함수 호출/mock SHXK 호출 기반, `toContain`·함수 존재 확인 없음)
 - [x] `LIVE_REGRESSION_TEST_MAP.md` 갱신(③) — §55 TC-SHXK-OVR-01~04
-- [x] **독립 되돌리기 검증**: 폴백을 원복하자 override 케이스 4건 정확히 FAIL(3 passed / 4 failed), 복원 후 7/7 PASS
+- [x] **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 복원 후 7/7 PASS
 - [x] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재 — **202 files / 1425 tests ALL PASS**
 - [x] `npm run build` SUCCESS 확인 (TypeScript 오류 0)
 - [x] (R-10) `/ko/warehouse/ups-receive`에서 실제 오더(`ZEN-2026-000007`, 수기 화주명 "Test Shipper XYZ", 조직명 "Master Air") UPS 등록 확정 → `zen_shxk_api_logs` createorder payload에서 `shipper.shipper_company = "Test Shipper XYZ"` 확인. 증적: `docs/99_Manual/E2E_324_Result/`
@@ -97,7 +97,7 @@ shipper_company: (order.shipper_name as string) || (order.shipper_org as Record<
 | 항목 | 결과 |
 | :--- | :--- |
 | 회귀 테스트 | `tests/unit/ups/task-b324-shxk-shipper-name-override.test.ts` 신규 7건 — **7/7 PASS** |
-| 독립 되돌리기 검증 | 폴백 원복 시 override 케이스 4건 FAIL(3 passed/4 failed), 수정 복원 후 7/7 PASS — 테스트가 실제로 수정 대상을 검증함을 확인 |
+| 독립 되돌리기 검증 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) — 수정 복원 후 7/7 PASS, 테스트가 실제로 수정 대상을 검증함을 확인 |
 | 전체 회귀 | `npm run test:regression` — **Test Files 202 passed (202) / Tests 1425 passed (1425)** |
 | 빌드 | `npm run build` SUCCESS (TypeScript 컴파일 오류 0) |
 | R-10 (실제 UI) | `/ko/warehouse/ups-receive` → `ZEN-2026-000007` UPS 등록 확정 → `zen_shxk_api_logs`(createorder, `reference_no=ZEN2026000007`) `request_params.shipper.shipper_company = "Test Shipper XYZ"` (조직명 "Master Air" 아님). 담당자명 `shipper_name=James` 유지. 스크린샷·payload 전문: `docs/99_Manual/E2E_324_Result/` |

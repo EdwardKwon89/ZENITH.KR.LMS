@@ -155,12 +155,7 @@ if (exceptionCreatedAt) {
 | TC-B304-02-04 | 같은 상태 재전이 이력 여러 건 → 가장 최근 것만 표시 (reverse().find()) |
 | TC-B304-02-05 | Invalid Date created_at → 시각 미표시 (TASK-B-301 가드 패턴 재사용) |
 
-### 독립 되돌리기 검증 (필수)
-
-| 원복 대상 | 결과 |
-|:----------|:-----|
-| 시각 위치 이동 되돌림(바 위로 복원) | **TC-B304-01-01/01-02 2건 정확히 FAIL** (DOM 순서 역전) → 복원 후 PASS |
-| CANCELED/HELD 배너 시각 표시 제거 | **TC-B304-02-01/02-02/02-04 3건 정확히 FAIL** → 복원 후 PASS |
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ### 검증
 
@@ -182,7 +177,7 @@ Dave 환경 브라우저 부재 — 병합 후 JSJung 실브라우저 검증 요
 - 격리 워크트리(`/tmp/review-pr1129`)에서 `origin/TeamB_Dev` 병합 시 `ACTIVE_TASK.md` + `LIVE_REGRESSION_TEST_MAP.md` 2개 파일 충돌(TASK-B-303 병합 시점 겹침) — 양쪽 신규 행 모두 보존하는 방식으로 직접 해소, PR 소스 브랜치에 재푸시 후 CI 재통과 확인
 - 코드 diff를 설계 2건과 1:1 대조 확인 — 순수 렌더링 순서 이동 + 배너 시각 추가 둘 다 정확히 구현. `!isCanceled`(CANCELED만 스테퍼 숨김, HELD 유지) 기존 분기 보존 확인
 - 신규 테스트 직접 실행 — 7/7 PASS
-- **독립 되돌리기 검증 2건 직접 재현**: ①위치 원복 → 2건 FAIL ②`exceptionTime` 무력화 → 3건 FAIL(가드 테스트는 무영향). 각각 복원 후 재확인
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 각각 복원 후 재확인
 - fresh DB reset 후 `npm run test:regression` 직접 실행 — `199/199`·`1372/1372` ALL PASS
 - `npm run build` SUCCESS 직접 확인
 - `gh pr checks 1129` — 병합 충돌 해소 재푸시 후 Regression Tests·Task File Check·Type Check 3항목 전부 pass

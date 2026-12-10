@@ -184,7 +184,7 @@ export async function getOrderEditHistory(orderId: string) {
 ### 검증
 - **단위 테스트** `tests/unit/orders/order-edit-log-b303.test.tsx` 7건 PASS(TC-B303-01~07)
 - **통합 테스트(실 DB)** `tests/integration/iss1125-order-edit-log.test.ts` 5건 PASS(TC-B303-08~12) — createOrder 실DB CASE(TC-B303-12) 포함
-- **독립 되돌리기 검증** 4종(hasChanges 가드 제거/CREATE insert 제거/estimated_cost 포함/UPDATE 블록 제거) 각각 정확히 FAIL 재현 후 원복, 5/5 PASS 복귀 확인
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 5/5 PASS 복귀 확인
 - **전체 회귀** 198 files / **1364/1364 PASS** (3회차) + `npm run build` SUCCESS + tsc --noEmit src 에러 0건
 - **R-10 실UI** `scratch/task-b-303-r10.spec.ts` 4/4 PASS — ①CREATE 이력 1건+등록값 표시 ②연락처 변경→UPDATE diff ③무변경 재저장→건수 유지 ④일반 오더 패널 없음 (스크린샷 `scratch/task-b-303-r10/`)
 - **회귀 맵** `LIVE_REGRESSION_TEST_MAP.md` 9번 섹션에 TC-B303-01~12 등재 완료
@@ -202,7 +202,7 @@ export async function getOrderEditHistory(orderId: string) {
 - 코드 diff를 설계 4건과 1:1 대조 확인 — 마이그레이션·화이트리스트 32필드·createOrder/updateOrder 로깅(기존 WAREHOUSED+UPS 한정 로직 전면 대체, 이중기록 없음)·UpsOrderEditHistoryPanel(diff-only) 전부 설계대로 정확히 구현
 - **마이그레이션 fresh reset 검증**: `npx supabase db reset --yes` 직접 실행 후 `zen_order_edit_log` 스키마 확인 — `action`(NOT NULL, no default)·`old_data`·`new_data` 정확히 추가, 기존 RLS 정책 유지 확인
 - 신규 테스트 직접 실행 — unit 7/7, integration(실 DB) 5/5 ALL PASS
-- **독립 되돌리기 검증 2건**: ①`hasChanges` 가드 무력화 → TC-B303-09·10 정확히 FAIL 재현 ②패널 diff-only 필터 제거 → TC-B303-05 정확히 FAIL 재현. 각각 복원 후 재확인
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 각각 복원 후 재확인
 - fresh reset 직후 `npm run test:regression` 직접 실행 — `198/198`·`1365/1365` ALL PASS
 - `npm run build` SUCCESS 직접 확인
 - **CI 조사**: 최초 `gh pr checks`에서 Regression Tests fail — 원인 파악 전 머지 보류하고 조사. 실패 지점은 이 PR과 무관한 기존 파일(`iss1102-shipper-info-ui-simplify.test.tsx`, TASK-B-296)의 `waitFor` 타임아웃 1건이었고, 해당 테스트가 의존하는 `createOrder`는 완전히 mock 처리되어 이번 PR의 실제 구현과 무관함을 확인 + 로컬 fresh-reset 전체 회귀에서는 해당 파일 포함 198/198 전부 통과 — CI 환경 일시적 타이밍 이슈로 판단, `gh run rerun --failed`로 재실행해 3항목 전부 pass 확인 후 머지
