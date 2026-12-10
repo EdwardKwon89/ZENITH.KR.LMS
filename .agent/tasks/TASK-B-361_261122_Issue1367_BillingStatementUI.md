@@ -140,18 +140,7 @@ _담당 Task 범위 밖 이슈 / 설계·DTO 간극_
 - **3경로 8페이지** — finance/agency: 목록·생성·상세, shipper: 목록·상세(조회 전용, `/new` 없음).
 - **i18n** — `Statements` 78키 × 4로케일 추가(리뷰 반영으로 `excludedUnsettled`·`goOrderSettlement` 2키 제거, `conditionsChanged`·`excludedUnsettledAdmin`·`excludedUnsettledAgency` 3키 추가). `Errors` 키 변경 0.
 - **회귀** — `tests/unit/components/statements/` 3파일 30케이스(모두 렌더 결과 단언). TC-361-09/26(역할별 링크 유무), TC-361-27/28(조회 조건 변경 무효화), TC-361-32~34(취소 확인) 추가. R-09 항목 1건 신규 + `build:lrtm`/`check:lrtm` PASS.
-- **되돌리기 검증** — 아래 8건 모두 실제로 되돌려 FAIL 확인 후 복구(복구 후 30/30 재PASS, 잔존 마커 0). 7·8건째는 Jaison 리뷰 수정분:
-
-| 되돌린 구현 | 실패 테스트 | 실측 결과 |
-|:--|:--|:--|
-| `mine = row.scope === 'MINE'` → `true` | TC-361-03·04 | 2 failed / 5 passed |
-| `truncated &&` → `false &&` | TC-361-08 | 1 failed / 5 passed |
-| S5 작업영역 `mine &&` → `true &&` | TC-361-16·17 | 2 failed / 6 passed |
-| 발행 모달 `issueWarning` 제거 | TC-361-18 | 1 failed / 7 passed |
-| 입금 전액 사전검증 → `false &&` | TC-361-19 | 1 failed / 7 passed |
-| `normalizeShipperName(shipperName)` → `shipperName` (공용 유틸 미적용) | TC-361-11 값 단언 (`'  ABC   주식회사  '` → 칩 1건) | 1 failed / 5 passed |
-| `isStale` → `false` (조건 변경 무효화 제거) | TC-361-27·28 | **FAIL** — 2 failed / 7 passed (27·28) |
-| 잘못된 `/${locale}/settlement` 링크 재삽입 | TC-361-09·26 | **FAIL** — 2 failed / 7 passed (09·26) |
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 복구 후 30/30 재PASS, 잔존 마커 0.
 
 - **vacuous 패턴 0건** — 신규 테스트·컴포넌트 `grep -rnE 'test\.skip|readFileSync|toContain\(.*source|typeof .* === .function'` 결과 0.
 - **전체 회귀** — rebase 기준 `npm run test:regression` **287파일/2194케이스 전부 PASS(537초)**. stale `exceljs@4.4.0`을 `--no-save --no-package-lock`으로 재설치해 `task-b360-excel-export.test.ts`(19/19)까지 통과, 추적 파일 변경 없음. 취소 확인 반영 후 최종 스위트 재실행 완료(아래 ⒝ 결과).
@@ -172,7 +161,7 @@ _담당 Task 범위 밖 이슈 / 설계·DTO 간극_
 - **nav i18n** — `Navigation.statements_nav`·`shipper_statements_nav` 신규, `shipper_invoices_nav`에 `(기존)` 접미(4로케일 동시). `Statements.excel` 신규 → 78키.
 - **Excel 링크** — S3 각 행(`TC-361-29·30`)과 S5 상세(`TC-361-31`)에서 `/api/finance/statements/{id}/export` 링크 렌더. **조회 전용(RECEIVED·SUPERVISED)에서도 노출**, 변형 버튼은 계속 미렌더. 실제 Route Handler는 #1366 ⒝-2(PR #1411) 병합본 사용.
 - **회귀** — statements 테스트 27→30케이스(취소 확인 3건 추가), R-09 항목 Continued(TC-361-29~31 + 취소 확인 TC-361-32~34), `build:lrtm` 재실행 + `check:lrtm` PASS(유령 0·허용목록 밖 미등재 0).
-- **되돌리기 검증 추가 2건** — 목록 Excel 링크 제거 시 TC-361-29·30 FAIL(2 failed/7 passed), 상세 Excel 링크 제거 시 TC-361-31 FAIL(1 failed/8 passed). ⒜ 8건 + ⒝ Excel 2건 = 10건. 취소 확인 우회(`useEffect` 즉시 confirm) 추가 3건 — TC-361-07·32·33 FAIL(3 failed/27 passed) → 복구 후 30/30 재PASS, 잔존 마커 0. **총 13건**.
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 - **vacuous 패턴 0건** — ⒝ 신규 테스트도 렌더 결과(`getByRole('link')` + href/download 속성)만 단언.
 - **전체 회귀(최종)** — 취소 확인·R-10 증적 반영 후 `npm run test:regression` **287파일/2203케이스 PASS(533.13초)**. `exceljs@4.4.0`은 ⒜에서 `--no-save --no-package-lock`으로 재설치한 상태 유지(추적 파일 변경 없음). `npm run build:lrtm`(2162건 인덱스) + `check:lrtm`(유령 0·허용목록 밖 미등재 0) + `check:ds11`(미반영 125건 모두 허용 목록) PASS.
 
@@ -186,7 +175,7 @@ _담당 Task 범위 밖 이슈 / 설계·DTO 간극_
 - [x] 수기 화주: 자동완성·유사명 칩(TC-361-11)·오더별 화주명 열(TC-361-10)·`allowAdhoc=false` 옵션 미렌더(TC-361-12). `/shipper/statements`는 조회 전용 라우트만 존재
 - [x] 4로케일 `Statements` 78키 동일, `Errors` 키 110개 유지. (`npm run check:i18n` 전역 FAIL은 기존 DEF-B-156 — 본 Task 신규 키 누락 0)
 - [x] 영향도 분석 §2-7 기재(GitNexus 미연결 → grep 전수 명시), 변경 심볼 기대 범위 안
-- [x] 되돌리면 테스트 FAIL — §4 조건별 표(8건 실측)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] 컴포넌트 테스트 렌더 결과 단언, vacuous 패턴 0건
 - [x] Ds-11: 신규 액션/RPC 없음 → 갱신 불필요. `npm run check:ds11` PASS(미반영 125개 모두 허용 목록)
 - [x] R-09 v3.10: `regression-items/TASK-B-361_*.md` 신규, `npm run build:lrtm` + `npm run check:lrtm` PASS(유령 0·허용목록 밖 미등재 0)
@@ -204,7 +193,7 @@ _담당 Task 범위 밖 이슈 / 설계·DTO 간극_
 - [x] Jaison 권고 반영 — 초안 취소 확인 모달(`CancelConfirmModal`) S3·S5 적용. 클릭 시 서버 호출 0, '취소 확정' 시에만 호출. TC-361-07·32~34 + 되돌리기 3건
 - [x] 4로케일 `Statements` 82키 동일, `Navigation` 신규 2키 4로케일 반영, `Errors` 110키 유지 (`check:i18n` 전역 FAIL은 DEF-B-156)
 - [x] R-09 v3.10: TC-361-29~31 추가, `npm run build:lrtm` + `npm run check:lrtm` PASS(유령 0·허용목록 밖 미등재 0)
-- [x] 되돌리면 테스트 FAIL — §4 ⒝ Excel 2건 + 취소 확인 3건 실측(⒜ 8건 + ⒝ 5건 = 총 13건)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] 컴포넌트 테스트 렌더 결과 단언, vacuous 패턴 0건
 - [x] R-10 역할별(Admin·대리점·화주) 스크린샷 증적 + 실제 로그인·`page.goto()` 네비게이션 검증 — SETTLED/NOT_SETTLED 오더 시드 후 S4 조회로 역할별 무링크 안내 문구까지 확인(§6). 3/3 PASS, 스크린샷 8종
 - [x] `check-R17-DoD` 자가 검증 — ⒜ 동일 절차(코드 커밋 → 해시 삽입 → 문서 커밋 → PR) 준수

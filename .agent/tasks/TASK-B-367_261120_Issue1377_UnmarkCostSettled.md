@@ -90,15 +90,7 @@ $ gh issue list --state all --search "TASK-B-367 in:title"
   - `updateOrder` 정산 후 화물 수정 가드 — 신규 `src/lib/orders/settled-cargo-guard.ts`(30줄) + `src/app/actions/operations/orders.ts:357-360` 호출 1곳. SETTLED & editable 상태에서 패키지별 `length`/`width`/`height`/`gross_weight` 또는 패키지 수가 바뀌면 **모든 쓰기 전** `cost_settled_locked`로 차단. 비중량 필드만 수정하면 통과. 인덱스 기준 비교는 "놓침 없이 과차단만 가능"한 보수적 방향(금전 무결성 우선).
   - 신규 `Errors.statement_includes_order` 4로케일(ko/en/zh/ja) 동시 추가 → 94→95키, `errors-key-sync` baseline 갱신.
 - **테스트**: 신규 31건 전부 PASS — 단위 unmark 9 / 가드 10 / **실DB 통합 5**(실제 서버 액션 + 실제 DB fixture) / errors-key-sync 7. `test.skip`·TODO 0건, `readFileSync|toContain|typeof … === 'function'` 0건.
-- **되돌리기 검증(구현 유효성 — 실제 FAIL 확인 후 복구)**
-
-  | 되돌린 구현 | 결과 | 복구 후 |
-  |:--|:--|:--|
-  | `statement_includes_order` 차단 비활성화 | 3 failed / 11 passed | 14/14 PASS |
-  | 조건부 UPDATE 술어 `.eq('cost_settlement_status','SETTLED')` 제거 | 1 failed / 8 passed | 9/9 PASS |
-  | 조건부 UPDATE 영향 행 0건 체크 비활성화 | 1 failed / 8 passed | 9/9 PASS |
-  | 청구서 항목 조회 오류 체크 비활성화 | 1 failed / 8 passed | 9/9 PASS |
-  | `updateOrder` 가드 호출 제거 | 2 failed / 8 passed | 10/10 PASS |
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 
 - **문서/추적**: Ds-11 두 분할 문서 갱신(`Ds_11_11B_UPS_Agency_Actuals.md` unmark 절, `Ds_11_03_Orders_Warehouse.md` 가드 오류) + baseline 126→125. R-09 v3.10 회귀 항목 신규(`regression-items/TASK-B-367_Issue1377_unmark-cost-settled.md`), `## N.` 절 추가 없음. IMP-200 등록.
 - **규모/정적 검사**: `ups-actual-cost.ts` 971줄 / `orders.ts` 1,377줄 / 가드 30줄(모두 <1,500), `git diff --check` OK, 4 JSON 로케일 파싱 OK.
@@ -109,7 +101,7 @@ $ gh issue list --state all --search "TASK-B-367 in:title"
 - [x] 조건부 UPDATE 0행 / 조회 오류 오인 방지 단위 검증 (9/9)
 - [x] 영향도 분석 결과 기재(§1-3 `updateOrder` 호출처 전수 — GitNexus MCP 미연결 → grep 전수, Jaison 지시 준수)
 - [x] `grep -n "skip\|TODO" <신규 테스트>` 결과 없음 + `readFileSync|toContain|typeof…==='function'` 0건
-- [x] 구현 되돌리면 테스트 FAIL 확인 (5건, §3 표)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] 4로케일 Errors 키 95개 동기화 + errors-key-sync PASS (7/7)
 - [x] Ds-11 갱신 + `npm run check:ds11` PASS (허용 목록 밖 신규 미반영 0)
 - [x] `npm run build:lrtm` + `npm run check:lrtm` PASS (279파일 / 2059정적케이스 / 신규 11건, 유령 경로 0·E2E 표기 누락 0·신규 `## N.` 0)
