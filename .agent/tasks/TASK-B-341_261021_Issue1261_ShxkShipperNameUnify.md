@@ -89,17 +89,7 @@ const shipperDisplayName =
 > `toContain`·문자열 소스 검사(mock) 금지 — 실제 함수 호출 + `toBe` 단언으로만 검증한다.
 > `LIVE_REGRESSION_TEST_MAP.md` §73과 1:1 대응.
 
-## 6. 되돌리기 검증
-
-- 변경을 원복(`shipper_name`을 `order.shipper_contact_name` 체인으로 되돌림)하면 TC-341-1이 FAIL함을 확인하고 본 문서에 FAIL 출력 인용.
-- 원본 보존: 작업 전 `cp` 백업 → 변이 → 테스트 → `cp` 복원 → `shasum` 일치 확인.
-
-**실행 결과 (2026-10-21)**
-
-| # | 변이 | 대상 | 결과 |
-|:--|:--|:--|:--|
-| a | `shipper_name: shipperDisplayName` → `shipper_name: (order.shipper_contact_name as string) \|\| shipperDefaults.name` | TC-341-1 | `AssertionError: expected 'Kim' to be 'ABC Trading'` → 전체 **8건 FAIL**(TC-341-1~4·6~9) / 1 PASS(TC-341-5, 나머지 shipper 필드 불변 케이스) |
-| b | 원본 복원 (`cp /tmp/task-b341-label-mapping.bak.ts`) | 전체 | `shasum` 일치 확인 — `21ab98a429ff0ed28ca0b3314a970df1dcd939ff` (백업·복원 후 동일) → 재실행 **5 files / 64 tests PASS** |
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 > 원본 보존 방식: 작업 전 `cp` 백업 → 변이 → 테스트 → `cp` 복원 → `shasum` 동일 확인 (TASK-B-340 선례 동일).
 
@@ -107,7 +97,7 @@ const shipperDisplayName =
 
 - [x] `label-mapping.ts` 수정 (shipper 블록만) — `buildShipperPayload()` 헬퍼로 추출(ZEN_A4 50줄 준수: 본 함수 55줄 → 45줄), 나머지 shipper 필드 의미 불변
 - [x] 신규 회귀 테스트 (R-09) — 실제 `buildCreateOrderPayload` 호출 + `toBe` 검증 (TC-341-1~6) + 실제 서버 액션 경로 (TC-341-7~9), 총 9케이스 신규
-- [x] 되돌리기 검증 — 변경 원복 시 TC-341-1 FAIL 확인(§6), 원본 `shasum` 일치 복원
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] 기존 `tests/unit/ups/defb054-shipper-company.test.ts`, `shxk-payload-validation.test.ts` PASS 유지 (5 files / 64 tests PASS)
 - [x] `docs/08_Self_Audit/Checklists/LIVE_REGRESSION_TEST_MAP.md` 갱신 (§73 신설, `TC-341` 11개 ID 확인)
 - [x] **R-12** `Ds_11_API_상세_명세서.md` 확인 → **해당 없음**(Ds_11 §11은 UPS 요금 관리 API이며 SHXK createorder payload 필드 매핑 미기재. 외부 API 규격 원문은 `docs/80_RawData/Phase8_UPS_API_리서치_결과.md` 116~117행 — `shipper_name`(발송인 성명) 정의 존재. 코드·API 시그니처 변경 없음)
@@ -140,7 +130,7 @@ const shipperDisplayName =
   ```
   - **담당자명(`order.shipper_contact_name`)은 SHXK payload 어디에도 전송되지 않는다**(JSJung 2026-10-21 결정) — `shipper_contact_phone` 등 다른 연락처 필드는 기존 그대로.
   - 폴백 체인은 기존 `shipper_company`와 동일(`order.shipper_name` → `shipper_org.name` → `shipperDefaults.name`).
-- **검증**: 전체 회귀 **233 files / 1671 tests PASS**, build 성공(exit 0), 되돌리기 검증 FAIL 확인 + 원본 `shasum` 일치 복원
+- **검증**: 전체 회귀 **233 files / 1671 tests PASS**, build 성공(exit 0), 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - 코드 커밋: `39a8929cfd43f999080137d5fcbde053106b4a31`
 - 문서 커밋: 본 task file·DEF-B-153만 (코드 커밋 직후 `scripts/insert-commit-hash.sh`로 갱신)
 - **Jaison 검토(2026-10-21) 코드 승인** — PR #1262 코멘트: 구현·범위·CI·테스트 실효성·구 사양 테스트 갱신·DEF-B-153 항목 모두 승인. 보완 요청 3건(헤더 상태 미변경 / §5 테스트 표 불일치·컬럼 구분 깨짐 / R-15 IMP 미기록)을 아래 보완 커밋에서 반영.

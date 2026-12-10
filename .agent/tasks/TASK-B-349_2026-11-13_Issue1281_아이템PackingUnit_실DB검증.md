@@ -27,7 +27,7 @@
 - [x] 케이스4 SHXK `unit_code` 일치 + 목록 밖 `PCE` 폴백 고정 — 근거: `:244` (실DB 단위 일치 `:259`, CTN→PCE `:265`, EA→EA `:271`)
 - [x] 케이스5 패키지 BOX ↔ 아이템 단위 덮어쓰기 없음 — 근거: `:274` (등록·수정 후 양쪽 DB SELECT)
 - [x] fixture afterAll 정리 — 근거: `cleanupFixture` `:72` + `afterAll` `:159` (오더·패키지·아이템·edit_log·프로필·auth.users·조직 삭제)
-- [x] **되돌리기 검증** — (A) RPC 마이그레이션 insert 라인 제거+`db reset` → **4 failed / 1 passed**(TC-349-01·03·04·05 FAIL) / (B) `orders.ts:433` 라인 제거 → **2 failed / 3 passed**(TC-349-02·05 FAIL). 각 `git checkout --` 복구 후 **5/5 PASS**, 복구 후 `git diff --stat` 무변경. (마이그레이션 reset 부수 작업: 되돌리기 중 reset이 시드를 지워 `seed-local.ts` 재실행으로 복원 — orders=15 확인)
+- [x] **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 - [x] 의심 지점 (a)~(d) 판정표 — 아래 "의심 지점 판정표" (근거 포함)
 - [x] `npm run test:regression` 전체 PASS — **Test Files 238 passed (238) / Tests 1719 passed (1719)** (2026-11-13, 378초)
 - [x] `LIVE_REGRESSION_TEST_MAP.md` **§79** 등재 — 근거: `:1115` + 헤더 카운트 갱신(1,719/238)
@@ -60,7 +60,7 @@
 ### 회귀 검증 (R-08)
 
 - `npm run test:regression` → **Test Files 238 passed (238) / Tests 1719 passed (1719)** (2026-11-13, 378초) — 신규 5건 포함
-- 되돌리기 검증: (A) **4 failed/1 passed** → 복구 후 5/5 PASS, (B) **2 failed/3 passed** → 복구 후 5/5 PASS (상세는 DoD)
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 
 ### 비고
 

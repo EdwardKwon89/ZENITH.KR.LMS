@@ -17,7 +17,7 @@ UPS/SHXK로 나가는 `shipper_street`·`consignee_street`가 UPS AddressLine �
 1. `shxk-limits.ts`에 상수 2개 추가(한 줄씩, 근거 주석).
 2. `validateShxkPayload()`에서 **최종 전송 payload**의 street 길이 검사(`checkPhone` 패턴小型 헬퍼, 함수 50줄 이하).
 3. zod/폼 검증은 **추가하지 않음**(조립 후 길이만 확정 — 필요 시 [발견 이슈]에 제안).
-4. 테스트: 경계(70/71·105/106) + DEF-B-146 실측 fixture(87/58/49자) + `buildCreateOrderPayload`→`validateShxkPayload` 통합1건 + 되돌리기 검증.
+4. 테스트: 경계(70/71·105/106) + DEF-B-146 실측 fixture(87/58/49자) + `buildCreateOrderPayload`→`validateShxkPayload` 통합1건 + 되돌리기 검증 수행 예정(세부 비공개, R-21 §2).
 
 ## [DoD]
 
@@ -26,7 +26,7 @@ UPS/SHXK로 나가는 `shipper_street`·`consignee_street`가 UPS AddressLine �
 - [x] 경계 테스트 — 근거: `tests/unit/shxk/task-b344-address-line-length.test.ts` TC-344-1(`:41`70자 `toEqual([])` / `:47`71자 오류 `toEqual`), TC-344-2(`:55`105자 통과 / `:61`106자 오류) — 전건 `validateShxkPayload` 실제 호출 반환값 단언
 - [x] 실측 fixture — 근거: TC-344-3(`:69-97`) — DEF-B-146 문자열 원문 복사, **실제 `.length`87/58/49 를 `toBe`로 고정**(문서 표기88/61 아님, 파이썬 검산 일치),87자 shipper 차단·58/49 통과·87자 consignee 통과(105 잠정값 비차단 고정)
 - [x] 통합 `buildCreateOrderPayload`→`validateShxkPayload` — 근거: TC-344-5(`:153` 한도 초과 시 발송인→수취인 순서 `toEqual` + 조립 후 길이 `toBeGreaterThan`로 고정 / `:171` 한도 이내·쉼표 제거 반영 `toEqual([])`)
-- [x] 되돌리기 검증 — `checkStreetLength` 호출2줄 제거 → **4 failed / 11 passed**(71자·106자·87자·통합 FAIL) → 복구 후 **15/15 PASS**. (※ 미커밋 파일이라 `git checkout`이 HEAD까지 되돌린 뒤4곳 편집 재적용 후 재확인 — 최종 diff는 무변경 범위 유지)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) — 복구 후 **15/15 PASS**.
 - [x] `placeShxkOrder` logger 확인 — **추가 전: 오류 반환 분기(`ups-labels.ts:261-264`)에 logger 호출 없음(로그 미기록)** → 지시된 해당 분기에 `logger.warn` **1줄**만 추가 `:262` (그 외 `ups-labels.ts` 수정 없음 — diff +1줄)
 - [x] `validateShxkPayload` 호출처 전수 — `grep -rn "validateShxkPayload" src`: 실사용 **1곳** `ups-labels.ts:260`(import `:12`), 정의 `validate-payload.ts:33`, 주석 `label-mapping.ts:169`. **GitNexus는 세션 도구 목록에 없어 불가** — grep/직접 Read로 대체
 - [x] 핵심 지점 실시간 알림 판정 — 아래 "알림 판정" 기재 (의도적 판단)

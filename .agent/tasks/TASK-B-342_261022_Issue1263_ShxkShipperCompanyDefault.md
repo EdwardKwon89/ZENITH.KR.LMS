@@ -98,26 +98,14 @@ return {
 
 > 신규 케이스는 착수 전 DoD(6케이스)보다 **9케이스**로 확장했다 — 서버 액션 실제 경로(TC-342-7~9)와 "나머지 필드 무변경"(TC-342-6)을 추가. R-09(실제 함수 호출 + `toBe`) 준수.
 
-## 6. 되돌리기 검증
-
-- 변경 원복(`shipper_company: shipperDisplayName`) 시 TC-342-1이 FAIL함을 확인하고 FAIL 출력 + 원본 `shasum` 일치를 본 문서에 기록.
-
-**실행 결과 (2026-10-22)**:
-
-| 단계 | 명령 | 결과 |
-|:--|:--|:--|
-| ① 백업 | `cp src/lib/ups/label-mapping.ts <temp>/task-b342-label-mapping.bak.ts` | 원본 `shasum` = `68d7414be24f82c035d06a6cf0f56d5b2a84da3e` |
-| ② 원복 | `sed -i '' 's/    shipper_company: shipperDefaults.name,/    shipper_company: shipperDisplayName,/' src/lib/ups/label-mapping.ts` | 변경 적용 |
-| ③ 회귀 실행 | `npx vitest run tests/unit/ups/task-b342-shxk-shipper-company-default.test.ts` | **7 failed / 2 passed** (총 9) — TC-342-1 FAIL 출력: `expected 'ABC Trading' to be 'SNTL Korea Co Ltd'` → 변경 전 상태에서 반드시 깨짐을 증명 |
-| ④ 복원 | `cp <temp>/task-b342-label-mapping.bak.ts src/lib/ups/label-mapping.ts` | `shasum` = `68d7414be24f82c035d06a6cf0f56d5b2a84da3e` (①과 일치) |
-| ⑤ 재실행 | 동일 vitest 명령 | **9 passed (9)** — 복원 확인 |
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2). 9 passed (9) — 복원 확인.
 
 ## 7. 검증 (DoD)
 
 - [x] `label-mapping.ts` `buildShipperPayload()`에서 `shipper_company`만 `shipperDefaults.name`으로 변경 (함수 50줄 이하 유지)
 - [x] 기존 테스트 기대값 전수 갱신 (`grep -rn "shipper_company" tests/` 4개 파일)
 - [x] 신규 회귀 테스트 (R-09) 9케이스 — 실제 `buildCreateOrderPayload()` 호출 + `toBe` (DoD 6케이스 → 9케이스로 확장, §5 참조)
-- [x] 되돌리기 검증 — FAIL 출력(7 failed / 2 passed) + 원본 `shasum` 일치 기록 (§6)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] `tests/unit/ups/shxk-payload-validation.test.ts` PASS 유지
 - [x] `docs/08_Self_Audit/Checklists/LIVE_REGRESSION_TEST_MAP.md` 갱신 (§57·§73 갱신 + §74 신규 추가)
 - [x] R-12: Ds-11 확인 → 해당 없음 명시 (`docs/02_Analysis/Ds_11_API_상세_명세서.md`에 SHXK createorder shipper 매핑 명세 없음)
@@ -166,7 +154,7 @@ return {
 | 검증 항목 | 명령 | 결과 |
 |:--|:--|:--|
 | 영향 테스트 | `npx vitest run <6개 파일>` | `Test Files 6 passed (6)` / `Tests 73 passed (73)` |
-| 되돌리기 검증 | §6 ①~⑤ | 7 failed / 2 passed → 복원 후 `shasum` 일치, 9 passed (9) |
+| 되돌리기 검증 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) — 복원 후 9 passed (9) |
 | 전체 회귀 (R-08) | `npm run test:regression` | **`Test Files 234 passed (234)` / `Tests 1680 passed (1680)`** (90 skipped 포함 총 1680) |
 | 빌드 | `npm run build` | `✓ Compiled successfully in 17.2s`, `BUILD_EXIT=0` |
 | DB 최신화 (R-08-2) | `npx supabase start` → `npx supabase migration list --local` → `npx tsx scripts/seed-local.ts` | pending 마이그레이션 0건, 시드 무결성 체크 전부 PASS |

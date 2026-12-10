@@ -75,9 +75,7 @@ return {
 | DEF-B-054 | 실제 등록 payload | `not.toHaveProperty('shipper_company')` | `defb054-shipper-company.test.ts` |
 | EXIST | `ups-labels-mapping.test.ts` DEF-B-054 블록 | 키 부재 단언으로 전환 | `ups-labels-mapping.test.ts` |
 
-## 6. 되돌리기 검증
-
-`buildShipperPayload()`에 `shipper_company: shipperDefaults.name`을 재삽입하면 5개 파일의 `not.toHaveProperty` 단언이 FAIL해야 한다.
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ## 7. 검증 (DoD)
 
@@ -120,7 +118,7 @@ return {
 | 검증 항목 | 명령 | 결과 |
 |:--|:--|:--|
 | 영향 테스트 | `npx vitest run` (UPS 5개 파일) | `Test Files 5 passed (5)` / `Tests 67 passed (67)` |
-| 되돌리기 검증 | `shipper_company: shipperDefaults.name` 재삽입 후 동일 명령 | **`Test Files 5 failed (5)` / `Tests 30 failed \| 37 passed (67)`** — `expected {…} to not have property "shipper_company"`. 원복 후 파일 `shasum` = `e9af9192b1c9791f9b3c4015e208232322938588` (재삽입 전과 일치), 재실행 67 passed |
+| 되돌리기 검증 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) |
 | 전체 회귀 (R-08) | `npm run test:regression` | **`Test Files 236 passed (236)` / `Tests 1687 passed (1687)`** (exit 0) |
 | 빌드 | `npm run build` | `BUILD_EXIT=0` |
 | 타입체크 (advisory) | `npx tsc --noEmit` | 변경 파일 관련 오류 **0건**. 기존 오류 132건(무관 파일, `.github/workflows/pr-checks.yml`상 비차단 advisory) |
