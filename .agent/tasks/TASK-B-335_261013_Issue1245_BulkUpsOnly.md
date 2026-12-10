@@ -52,12 +52,7 @@ TASK-B-334(PR #1244)에서 발견: 엑셀 대량 등록 템플릿 샘플 자체�
 | **TC-BULKPH-02** (수정) | UPS 행 `+86 393 8302 0288` / `010 1234 5678` | 정제되어 성공, `createOrder`에 `8639383020288`/`01012345678` |
 
 - **TC-BULKPH-02 변경 사유**: 원래 "AIR 행 전화 정제"였으나 AIR가 이제 사전 거부되어 **전제 소멸**. 삭제·약화 아니라 UPS 행 정제 케이스로 수정.
-- **되돌리기 검증(4종 직접 수행)**:
-  - (a) 모드 검사 제거 → TC-BULKUPS-01 FAIL
-  - (b) 템플릿 샘플 `AIR`로 되돌림 → TC-BULKUPS-04 FAIL
-  - (c) `normalizeUpsContentType` 제거(원 `|| 'GENERAL'`) → TC-BULKUPS-03 FAIL
-  - (d) **보완**: 샘플 `ups_product_code`를 `'WWE'`로 되돌림 → TC-BULKUPS-04 FAIL(`toBe('WW_SAVER_NONDOC')`)
-  - 각각 단독 FAIL 확인 후 복원 → 17/17 PASS. vacuous 아님.
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 복원 후 17/17 PASS.
 - **DEF-B-151 보완**: 샘플 `ups_product_code`가 DB(`zen_ups_products`) 실존 코드인지 라운드트립 테스트가 `toBe('WW_SAVER_NONDOC')`로 고정. DB 실측(인용): `docker exec supabase_db_ZENITH_LMS_001 psql -U postgres -Atc "select product_code from zen_ups_products where product_code='WW_SAVER_NONDOC'"` → `WW_SAVER_NONDOC`. 정본 상수(전체 실존 코드 집합)는 코드베이스에 **부재**(`pricing-engine.ts`의 `PRODUCT_FAMILY_MAP`은 prefix→family 매핑이라 정본 집합이 아님) → **(나) 방식 생략, DB 실측으로 대체**.
 
 ## 5. 검증 (DoD)

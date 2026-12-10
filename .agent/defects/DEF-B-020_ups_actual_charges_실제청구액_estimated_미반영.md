@@ -50,4 +50,4 @@ const variance = reconciliation?.variance ?? 0;
 
 ## 해소 확인
 
-PR#909(TASK-B-228, 커밋 `d3195375`)에서 조치안대로 수정 완료, TeamB_Dev 병합 완료(`bcebb28f`). Jaison이 격리 워크트리에서 버그 재현(수정 전 코드로 되돌려 재실행) → 신규 테스트 2건 모두 정확히 FAIL 확인 → 원복 후 전체 회귀 137 files/913 tests ALL PASS 재검증. R-10은 JSJung 직접 화면 확인으로 대체.
+PR#909(TASK-B-228, 커밋 `d3195375`)에서 조치안대로 수정 완료, TeamB_Dev 병합 완료(`bcebb28f`). Jaison이 격리 워크트리에서 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) → 전체 회귀 137 files/913 tests ALL PASS 재검증. R-10은 JSJung 직접 화면 확인으로 대체.

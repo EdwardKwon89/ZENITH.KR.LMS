@@ -139,10 +139,7 @@ shipper_name: z.string().optional(),
 - **스코프 검증**: `grep -rn "shipper?\.name\|shipper\.name" src`로 전체 사용처 재확인 — PR이 건드린 4개 파일 외 32곳은 무변경 확인
 - 신규 테스트 9건 전부 실제 동작 기반(실 DB `createOrder`/`updateOrder`/`getOrderDocumentData` 또는 RTL 실제 컴포넌트 렌더링) — 그림자 패턴 없음. 9/9 PASS
 
-**독립 되돌리기 검증(3곳 개별)**:
-- `updateOrder`의 `shipper_name` 배선 라인 제거 → TC-295-02만 정확히 FAIL
-- 토글 초기화/자동동기화 `useEffect` 제거 → TC-295-04·TC-295-07만 정확히 FAIL(TC-295-05/06은 클릭 경로만 사용해 영향 없음, 예상과 일치)
-- 각각 복원 후 재확인 PASS
+**되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 각각 복원 후 재확인 PASS.
 
 전체 회귀 **187/187·1298/1298 ALL PASS**(PR claim 1297은 브랜치 분기 시점 기준 — 그 사이 병합된 PR#1099 신규 테스트 1건 포함 시 1298로 정확히 일치) · `npm run build` SUCCESS · 실제 CI(`gh pr checks 1101`) 3개 항목 전부 pass.
 
