@@ -79,9 +79,7 @@
 | `defb054-shipper-company.test.ts` | 2건 | ① `registerUpsOrder` 경유 `zen_orders` select 문자열에 `shipper_org:zen_organizations!shipper_id` + `name` 포함 확인 ② 실제 `buildCreateOrderPayload` 호출 결과 createorder payload의 `shipper_company`가 조직명('MASTER AIR')으로 전달·`shipping_method='FXUPS'` 확인 |
 | `ups-labels-mapping.test.ts` | 4건 | ① `shipper_org.name` → `shipper_company` 전달 ② `shipper_org=null` → `shipperDefaults.name` 폴백 ③ `name=''` → 폴백 ④ `shipperDefaults.name=''` → 빈 문자열(undefined 아님) |
 
-### 되돌리기 검증
-
-`name`(select) + `shipper_company`(payload) 모두 일시 제거 후 재실행 → **6건 FAIL** 재현(원래 DEF-B-054 버그 상태) → 복원 후 6건 ALL PASS 확인.
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2). 복원 후 6건 ALL PASS 확인.
 
 ### 검증
 
@@ -95,4 +93,4 @@
 
 ## [Jaison 최종 검토]
 
-되돌리기 검증 직접 재현 — 두 수정(select `name` + `shipper_company` 배선) 모두 제거 후 재실행하니 신규 6건 정확히 FAIL, 복원 후 40/40 PASS. 회귀 167/167·1191/1191 ALL PASS(재검증 일치), build SUCCESS, CI 전체 pass. R-10(실제 FXUPS 재시도) 기재는 없었으나 함수 레벨 되돌리기 검증이 실질적으로 더 강한 증거라 승인 — PR#1068 Jaison 승인·머지, Issue #1067 종결.
+되돌리기 검증 수행·통과(세부 비공개, R-21 §2) — 복원 후 40/40 PASS. 회귀 167/167·1191/1191 ALL PASS(재검증 일치), build SUCCESS, CI 전체 pass. R-10(실제 FXUPS 재시도) 기재는 없었으나 함수 레벨 되돌리기 검증이 실질적으로 더 강한 증거라 승인 — PR#1068 Jaison 승인·머지, Issue #1067 종결.

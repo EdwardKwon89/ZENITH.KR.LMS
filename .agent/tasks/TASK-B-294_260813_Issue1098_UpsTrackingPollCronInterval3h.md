@@ -40,7 +40,7 @@
 - [ ] `vercel.json` schedule 변경
 - [ ] `route.ts` JSDoc + `GET` 응답 `schedule` 문자열 갱신
 - [ ] **회귀 테스트**: 기존 `tests/unit/ups/ups-tracking-poll-cron.test.ts`에 `GET` 핸들러 응답의 `schedule` 필드가 새 크론식(`*/3` 포함)을 반환하는지 검증하는 케이스 1건 추가(실제 라우트 `GET()` 호출 기반 — 그림자/toContain 금지, `import { GET } from '@/app/api/cron/ups-tracking-poll/route'` 후 실제 호출·응답 검증)
-- [ ] **독립 되돌리기 검증**: `route.ts`의 `schedule` 문자열만 원복해서 신규 테스트가 정확히 FAIL하는지 확인 후 복원
+- [ ] **독립 되돌리기 검증**: 수행 예정(세부 비공개, R-21 §2)
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 로컬에서 `GET /api/cron/ups-tracking-poll` 호출해 응답 `schedule` 필드가 새 값으로 나오는지 확인 — 실제 Vercel 배포 후 크론 반영 여부는 배포 담당(Aiden/JSJung) 확인 사항이므로 이 Task 범위에서는 로컬 확인으로 충분
@@ -62,7 +62,7 @@
 | vercel.json | `ups-tracking-poll` cron `"30 15 * * *"` → `"30 */3 * * *"`(매 3시간 :30분, 하루 8회 — 기존 UTC 15:30/KST 00:30 포함) |
 | route.ts | JSDoc "매일 실행" → "3시간마다 실행" + GET 응답 `schedule` → `'30 */3 * * * (3시간마다, UTC 00:30/03:30/06:30/09:30/12:30/15:30/18:30/21:30)'` |
 | 회귀 테스트 신설 | `tests/unit/ups/ups-tracking-poll-cron.test.ts`에 `TC-ISS1098` 추가 — 실제 `GET()` 호출로 응답 `schedule` 필드가 `*/3` 포함하는지 검증(그림자/toContain-아닌 실제 라우트 호출 기반) |
-| 독립 되돌리기 검증 | schedule 문자열만 원복(`30 15 * * * daily`) 시 신규 테스트 **1건 FAIL** 재현 → 복원 후 5/5 PASS |
+| 독립 되돌리기 검증 | 수행·통과(세부 비공개, R-21 §2) — 복원 후 5/5 PASS |
 | 전체 회귀 | `npm run test:regression` — **1289/1289 PASS** |
 | 빌드 | `npm run build` — **SUCCESS**(`/api/cron/ups-tracking-poll` 포함) |
 | R-10 브라우저 검증 | 로컬 dev 서버 `GET /api/cron/ups-tracking-poll` → 응답 `schedule`이 `30 */3 * * * (3시간마다, …)`로 확인됨. 실제 Vercel 크론 반영은 배포 담당(Aiden/JSJung) 확인 사항(Task 범위 외) |
@@ -71,7 +71,7 @@
 
 `/tmp/review-pr1099` 격리 워크트리에서 재검증. `vercel.json`·`route.ts` 변경이 설계 그대로 정확히 반영됐고 폴링 로직은 무변경. 신규 테스트(`TC-ISS1098`)는 실제 `GET()` import+호출 기반으로 그림자 패턴 없음 — 5/5 PASS.
 
-**독립 되돌리기 검증**: `route.ts`의 `schedule` 문자열만 직접 원복 → 신규 테스트 정확히 FAIL(`expected '30 15 * * *...' to contain '*/3'`) → 복원 후 5/5 재확인.
+**독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2) → 복원 후 5/5 재확인.
 
 최초 로컬 전체 회귀에서 이 PR과 무관한 4개 파일·3개 테스트가 실패했으나(Jaison이 이전에 로컬 DB에 수동 복구해둔 데이터로 인한 상태 오염 — R-08-2), fresh `supabase db reset` 후 재실행하니 **184/184·1289/1289 ALL PASS**로 PR claim과 정확히 일치, 이 PR과 무관한 로컬 환경 이슈였음을 확인. `npm run build` SUCCESS. 실제 CI(`gh pr checks 1099`) 3개 항목 전부 pass.
 

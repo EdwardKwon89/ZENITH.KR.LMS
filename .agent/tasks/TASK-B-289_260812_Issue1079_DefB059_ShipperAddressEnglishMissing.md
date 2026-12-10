@@ -35,7 +35,7 @@
 - [ ] **회귀 테스트 신설 (필수, R-09)**:
   - 오더 등록/수정 시 `shipper_address_english`/`shipper_address_detail_english`가 실제로 DB에 저장되는지(실 DB 기반)
   - `resolveShipperStreet()` 단위 테스트 — order-level english 값이 있을 때 그것이 사용되는지, 없을 때 기존 폴백(shipperOrg → order 한글)이 그대로 동작하는지(회귀 방지)
-  - **되돌리기 검증 필수** — 스키마/DB 컬럼 추가 되돌릴 시 영문 주소가 다시 소실되는 회귀 재현
+  - **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] `supabase db reset --yes` fresh 상태에서 재검증(R-08-2 — GRANT/타임스탬프 충돌 등 최근 반복된 패턴 재발 방지, 마이그레이션 파일명 채번 시 `./scripts/next-task-number.sh` 확인 후 최신 마이그레이션 이후 시점으로 정확히 채번)
