@@ -152,7 +152,7 @@ _(2026-08-12 재배정 이력: 최초 Baker 배정 → Baker 사정으로 착수
 
 **v1 반려** — `translateShxkText()` 완전일치 조회가 이번 Task 근거가 된 실측 응답(`1ZJ443D30403088388`)의 실제 문장과 불일치해 번역이 항상 실패함을 vitest로 실제 함수 직접 호출해 확인(`null` 반환 재현), PR 코멘트로 반려 및 Issue `status:rework` 전환.
 
-**v2 재검증** — 부분일치 매칭으로 수정 확인. 동일한 방식으로 실측 두 문장을 직접 재호출해 정상 번역 확인. **독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2), 복원 후 15/15 재확인. `storeTrackingEvents()` dedup 로직도 별도로 구버전(`event_time`만 비교)으로 되돌려 TC-290-01 FAIL(`expected length 1 but got 2`) 재현 → 복원 후 7/7 재확인. 전체 회귀 **179/179·1268/1268 ALL PASS**(재검증 일치) · `npm run build` SUCCESS · 실제 CI(`gh pr checks 1086`) 3개 항목 전부 pass. PR#1086 승인·머지(TeamB_Dev `61a2fd07`), Issue #1085 종결.
+**v2 재검증** — 부분일치 매칭으로 수정 확인. 동일한 방식으로 실측 두 문장을 직접 재호출해 정상 번역 확인. **독립 되돌리기 검증**: 수행·통과(세부 비공개, R-21 §2), 복원 후 15/15 재확인. `storeTrackingEvents()` dedup 로직도 별도로 수행·통과(세부 비공개, R-21 §2), 복원 후 7/7 재확인. 전체 회귀 **179/179·1268/1268 ALL PASS**(재검증 일치) · `npm run build` SUCCESS · 실제 CI(`gh pr checks 1086`) 3개 항목 전부 pass. PR#1086 승인·머지(TeamB_Dev `61a2fd07`), Issue #1085 종결.
 
 ## [발견 이슈]
 
