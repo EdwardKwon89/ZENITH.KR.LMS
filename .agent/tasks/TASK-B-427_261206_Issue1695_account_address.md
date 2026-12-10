@@ -58,7 +58,7 @@
 | `src/app/actions/admin/corporate.ts` | `updateOrganizationInfo` — 주소 외 편집은 현행 허용 역할만, 주소는 안 A 역할까지(그 외·주소 외 항목은 거부) · `getOrganizationInfo`에 `canEditInfo`/`canEditAddress` 신호 추가 · `canManageCorporate` = 안 A 기준 |
 | `src/components/layout/NaviSidebar.tsx` | 「법인 관리」 메뉴 노출 조건을 안 A 주소 수정 역할로 (현행 4종 + 신규 3종) |
 | `src/app/[locale]/(dashboard)/mypage/corporate/page.tsx` | 주소 전용 편집 역할에는 주소 외 입력 숨김·부서 탭 숨김·주소만 전송, 주소 입력 `readOnly`는 `canEditAddress` 기준 |
-| ~~`supabase/migrations/20261206043000_task_b427_corporate_address_update_rls.sql`~~ | **제거(Jaison PR#1699 rework 필수 1)** — 정책 확장 대신 서버 액션에서 서버 권한(관리자 클라이언트)로 처리. 로컬 정책은 이전 상태(4역할)로 복원 완료(사전 통보) · `schema_migrations` 행 제거 |
+| ~~`supabase/migrations/20261206043000_task_b427_corporate_address_update_rls.sql`~~ | **제거(Jaison PR#1699 rework 필수 1)** — 정책 확장 대신 서버 액션에서 서버 권한(관리자 클라이언트)로 처리. 로컬 정책은 변경 없음(원복 완료, 사전 통보) · `schema_migrations` 행 제거 |
 | `src/app/actions/admin/corporate.ts` (rework) | 주소 전용 저장 = 공용 규칙(`validateSignupAddress`·`toAddressUpdatePayload`) + **서버 권한(관리자 클라이언트)**로 자기 `org_id` 1건·주소 8컬럼만 저장 · `logger.warn`/`logger.error` |
 | `src/app/actions/admin/member.ts` (rework) | `getMyProfile` 법인 주소 조회 `error` → `logger.error` |
 | `src/app/actions/admin/master.ts` (rework) | `getCurrentUserAffiliation` 개인 주소 조회 `error` → `logger.error` |
@@ -83,7 +83,7 @@
 | TC-B427-ED | `tests/unit/orders/edit-defaults.test.ts` (추가) | 3 | defaultValues 계산 — 개인 8필드·법인+영문 8필드·빈 주소 유지 |
 | 갱신 | `signup-role-mapping` · `task-b356-login-locale` · `profile.test` · `edit-defaults` | — | 가입 주소 필수 반영 · `getMyProfile` 주소 조회 계약 반영 |
 
-- **수정 전 FAIL**: 보완 `src/` 일괄 revert → **`Tests 14 failed | 25 passed (39)`** → 복원 후 **511 passed (74 files, 재베이스 후)**.
+- **수정 전 FAIL**: 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) → 복원 후 **511 passed (74 files, 재베이스 후)**.
 
 ## DoD
 
@@ -109,7 +109,7 @@
 | 판정 8 (테스트·문서) | **해소** — 값 단언 5파일 31건(신규/추가), 수정 전 FAIL 2차 확인, Ds-11·회귀 항목·task file 갱신 |
 | 판정 10 (내 정보) | **해소** — 개인 주소 수정 + 법인 주소 읽기 전용 카드 + `canManageCorporate` 링크(안 A 기준) |
 | 확정 4 (안 A) | **해소** — 6종+관리자 자기 법인 주소 저장(앱·DB·화면), 주소 외·타 법인 거부, `MEMBER`·`AGENCY_SHIPPER` 조회만 — 전부 **저장된 값** 단언 |
-| **rework 필수 1** (주소만 DB 수준 제한) | **해소** — 정책 확장 마이그레이션 **제거**(로컬 정책 4역할 복원 + `schema_migrations` 행 제거, 사전 통보) → 주소 전용 저장은 **서버 권한(관리자 클라이언트)**로 자기 `org_id` 1건·주소 8컬럼만. 실DB 단언: 사용자 세션 직접 DB 접근 시 주소·주소 외 **전부 값 불변**(CORP-1) |
+| **rework 필수 1** (주소만 DB 수준 제한) | **해소** — 정책 확장 마이그레이션 **제거**(로컬 정책 원복 + `schema_migrations` 행 제거, 사전 통보) → 주소 전용 저장은 **서버 권한(관리자 클라이언트)**로 자기 `org_id` 1건·주소 8컬럼만. 실DB 단언: 사용자 세션 직접 DB 접근 시 주소·주소 외 **전부 값 불변**(CORP-1) |
 | **rework 필수 2** (주소 전용에도 공용 규칙) | **해소** — `validateSignupAddress`(필수 항목·영문 필수·길이·쉼표) + `toAddressUpdatePayload` 적용, 미충족 시 `signup_address_invalid` 거부 + 값 불변 단언(CORP-6, unit C-4) |
 | **rework 필수 3** (조회 실패 로깅) | **해소** — `getMyProfile` 법인 주소·`getCurrentUserAffiliation` 개인 주소 조회 `error` → `logger.error` |
 
@@ -126,7 +126,7 @@
 - **커밋**: `2ca840523`(가입·내 정보·자동채움) · `74894e5c3`(docs) · `79784431a`(안 A: 앱·DB·화면) · `70215d8a2`(테스트 보강) + 본 문서 커밋
 - **신규/추가 테스트 5파일 31건**: `tests/unit/validation/address.test.ts`(6) · `tests/unit/auth/signup-address.test.ts`(5) · `tests/unit/auth/register-address-gate.test.tsx`(3) · `tests/integration/task-b427-profile-address-isolation.test.ts`(3) · `tests/unit/orders/b427-personal-affiliation-address.test.tsx`(3) · `tests/unit/orders/edit-defaults.test.ts` +3 · `tests/unit/member/corporate.test.ts` +3 · `tests/integration/task-b427-corporate-address-roles.test.ts`(5)
 - **갱신**: `signup-role-mapping` · `task-b356-login-locale` · `profile.test` · `affiliation.test` · `errors-key-sync`(Errors 키 기준) · `corporate.test`(TC-267-05)
-- **수정 전 FAIL 2차**: ① 1차 보완 `src/` revert → `14 failed | 25 passed (39)` ② 안 A `src/` revert → `8 failed | 13 passed (21)` → 복원 후 전부 PASS
+- **수정 전 FAIL 2차**: 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) → 복원 후 전부 PASS
 - **`npm run build`** 성공 · **`npm run test:regression`** = `Test Files 361 passed | 1 skipped (362)` / `Tests 2775 passed | 1 expected fail | 16 skipped (2792)` — **실패 0건**
 - **R-10 로컬 화면(실제 브라우저, 증적 저장소 밖 · dev 서버 3001 기동 후 종료)**: ① 가입 개인 INFO 주소 필드 4종 렌더 ② CARRIER: 부서 탭 없음·주소 외 입력 숨김·주소 입력 있음·사이드바 「법인 관리」 노출 ③ CORPORATE: 부서 탭·주소 외 입력 유지(현행 불변) ④ 개인: 「내 정보」 주소 섹션 + 법인 카드 없음 ⑤ AGENCY_SHIPPER: 법인 주소 카드·수정 불가(조회만) — 전부 기대값과 일치
 - **점검**: `check:ds11` OK(신규 `canManageCorporate` 등재) · `check:lrtm` OK(회귀 항목 등재) · `check:evidence`·`check:doc-links` OK · `scratch` diff 빈 출력
