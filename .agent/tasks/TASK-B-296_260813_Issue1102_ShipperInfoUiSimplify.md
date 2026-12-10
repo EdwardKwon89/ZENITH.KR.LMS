@@ -50,7 +50,7 @@
   - 수정 모드 진입 시(저장값이 조직명과 다름) 필드가 초기화되지 않고 기존 저장값 그대로 유지되는지(자동판정 manual 시작과 사용자 클릭 manual 전환의 차이 검증)
   - 수기입력 후 폼 제출 시 입력한 값이 그대로 `createOrder`/`updateOrder` payload에 매핑되는지(mock 호출 인자 검증)
   - 개인 화주(`isIndividual`)도 주소 입력란이 렌더되는지(회귀 방지 — 기존 법인 전용 조건 제거 확인)
-- [ ] **독립 되돌리기 검증**: 초기화/복원 로직을 원복해서 신규 테스트가 정확히 FAIL하는지 확인 후 복원
+- [ ] **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 - [ ] `npm run test:regression` 직접 실행, 정확한 PASS 수치 기재
 - [ ] `npm run build` SUCCESS 확인
 - [ ] (R-10) 브라우저에서 실제로: 오더 등록 화면에서 화주 select가 안 보이는지 확인 → "수기입력" 클릭 시 이름/담당자/연락처/주소/사업자번호 전부 빈칸+편집 가능 확인 → 임의 값 입력 후 제출 → 등록된 오더에 입력한 값이 정확히 저장됐는지 확인 → "내 정보 사용"으로 되돌리면 전부 원래 정보로 복원되는지 확인 스크린샷 첨부
@@ -110,9 +110,7 @@
 - 조건 원복(`{!affiliation?.isIndividual && (<AddressInput ...>)}`) → **TC-296-06 정확히 FAIL** (isIndividual:true 재현 + shipper 전용 셀렉터 덕분에 이제 구분 가능) → 복원 후 6/6 PASS
 - (반려 전 상태의 문제였던 "다른 AddressInput 인스턴스가 잡혀 무조건 통과"도 셀렉터 전용화로 해소)
 
-### 독립 되돌리기 검증
-
-`clearShipperInfoFields` 호출 제거(수기입력 클릭 시 초기화 없음) → **TC-296-02 정확히 FAIL** → 복원 후 6/6 PASS 확인.
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2). 복원 후 6/6 PASS 확인.
 
 ### 검증 (재작업 후 재실행)
 
@@ -128,7 +126,7 @@
 
 **v2 재검증**: `getCurrentUserAffiliation`을 hoisted mock으로 전환해 TC-296-06 전용 `mockResolvedValueOnce({isIndividual: true, ...})` 오버라이드 추가 + `AddressInput` mock을 `prefix` 기반 testid로 분리(폼 내 shipper/recipient/pickup 3개 인스턴스 중 shipper만 특정) — Dave가 반려 코멘트에서 지적한 것보다 한 단계 더 정확한 추가 근본 원인(동일 testid로 다른 AddressInput 인스턴스가 잡혔던 문제)까지 자체 발견해 함께 수정.
 
-**독립 되돌리기 검증(v2)**: `AddressInput` 렌더 조건을 다시 원복 → 이번엔 **TC-296-06만 정확히 FAIL**(`expected null to be truthy`), 나머지 5건은 영향 없이 PASS — 반려 사유가 정확히 해소됐음을 확인. 복원 후 10/10(TASK-B-295 기존 4건 포함) 재확인. `lockShipperId` dead variable 제거도 확인.
+**독립 되돌리기 검증(v2)**: 되돌리기 검증 수행·통과(세부 비공개, R-21 §2), 복원 후 10/10(TASK-B-295 기존 4건 포함) 재확인. `lockShipperId` dead variable 제거도 확인.
 
 전체 회귀 **188/188·1304/1304 ALL PASS**(재검증 일치) · `npm run build` SUCCESS · 실제 CI(`gh pr checks 1103`) 3개 항목 전부 pass. PR#1103 v2 승인·머지(TeamB_Dev `0d4bbab7`), Issue #1102 종결.
 

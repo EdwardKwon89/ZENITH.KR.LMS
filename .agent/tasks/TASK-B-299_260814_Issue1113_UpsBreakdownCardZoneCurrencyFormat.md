@@ -67,7 +67,7 @@ const zoneId =
 | ① Zone 표시 수정 | `UpsOrderBreakdownCard.tsx:26` — `snapshotMeta?.platform?.breakdown?.zone?.zone_name ?? zone_code ?? (기존 최상위 fallback) ?? '-'`로 수정. 하드코딩 `'Zone 5'` 기본값 완전 제거(ZEN_2026-000073 실제 구조 `platform.breakdown.zone` 우선 참조) |
 | ② 통화 쉼표 | L107/111/116/122/127 5개 지점(기본/유류/급증/기타/총액) `.toFixed(2)` → `.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })` — 프로젝트 기존 컨벤션(`OrderFinanceSummary`·`ShipperDailyBillingClient`)과 통일 |
 | 회귀 테스트 | `tests/unit/components/ups-order-breakdown-card.test.tsx` — 기존 3건 금액 포맷 갱신(쉼표 반영) + 신규 `DEF-B-065` 3건(Zone 7 표시 / zone 미존재 시 `-`·"Zone 5" 미출현 / 5개 항목 쉼표) — **6/6 PASS** |
-| 독립 되돌리기 검증 | ①Zone 원복(`'Zone 5'`) 시 신규 2건 FAIL(Zone 7·`-` 케이스) 재현 → 복원 ②쉼표 원복(`toFixed`) 시 2건 FAIL(KRW·쉼표 케이스) 재현 → 복원, 복원 후 6/6 PASS |
+| 독립 되돌리기 검증 | 수행·통과(세부 비공개, R-21 §2) |
 | 전체 회귀 | `npm run test:regression` — **1318/1318 PASS** |
 | 빌드 | `npm run build` — **SUCCESS** |
 | R-10 실UI 검증 | 로컬 dev 서버에서 ZEN-2026-000073 `ups-detail` 실제 화면(admin 로그인 + `page.goto`) — `Zone: Zone 7` · `₩355,100.00` · `₩526,392.25 KRW` 표시 + `Zone 5` 미표시 확인, 스크린샷 `scratch/task-b-299-r10/01_ups-detail_zone7_currency.png` |
@@ -78,7 +78,7 @@ const zoneId =
 - 격리 워크트리(`/tmp/review-pr1114`)에서 `origin/TeamB_Dev` 병합 — 충돌 없음
 - 코드 diff를 DEF-B-065 설계와 1:1 대조 확인 — `zoneId` 경로 수정·하드코딩 `'Zone 5'` 제거·5개 지점 `toLocaleString` 전환 전부 설계대로 정확히 구현됨
 - 신규 테스트 `ups-order-breakdown-card.test.tsx` 직접 실행 — 6/6 PASS
-- **독립 되돌리기 검증**: ① `zoneId` 로직만 원복 → 신규 2건(Zone 7 표시·`-` 표시) 정확히 FAIL 재현 ② 쉼표 포맷만 원복(`toLocaleString`→`toFixed`) → 기존 KRW 테스트 1건 + 신규 쉼표 테스트 1건, 정확히 2건 FAIL 재현. 각각 복원 후 6/6 PASS 재확인
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 각각 복원 후 6/6 PASS 재확인
 - 전체 회귀 `npm run test:regression` 직접 실행 — `191/191` test files·`1318/1318` tests ALL PASS(PR 주장과 정확히 일치)
 - `npm run build` SUCCESS 직접 확인
 - `gh pr checks 1114` — Regression Tests·Task File Check·Type Check 3항목 전부 pass

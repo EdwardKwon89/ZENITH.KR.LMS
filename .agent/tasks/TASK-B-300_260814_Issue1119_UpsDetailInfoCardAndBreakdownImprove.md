@@ -28,7 +28,7 @@
 - 격리 워크트리(`/tmp/review-pr1120`)에서 `origin/TeamB_Dev` 병합 — 충돌 없음
 - 코드 diff를 4건 설계와 1:1 대조 확인 — 전부 설계대로 정확히 구현됨
 - 신규/보강 테스트 3개 파일 직접 실행 — 18/18 PASS (mock 최소화, 실제 컴포넌트/서버 컴포넌트 렌더링)
-- **독립 되돌리기 검증 4건 전부 수행**: ①productCode 로직 원복 → 2건 FAIL 재현 ②billingWeightKg 로직 원복 → 구분표시 검증 1건 FAIL 재현 ③배송기본정보 확장 원복 → 2건 FAIL 재현(스코프 분리 확인 — 빈값숨김·Settlement 제거 테스트는 무영향) ④Settlement Preview 제거를 임시 원복(플레이스홀더 재삽입) → 미출현 검증 1건 FAIL 재현. 각각 복원 후 18/18 PASS 재확인
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 각각 복원 후 18/18 PASS 재확인
 - 전체 회귀 `npm run test:regression` 직접 실행 — `193/193` test files·`1330/1330` tests ALL PASS(PR 주장과 정확히 일치)
 - `npm run build` SUCCESS 직접 확인
 - `gh pr checks 1120` — Regression Tests·Task File Check·Type Check 3항목 전부 pass

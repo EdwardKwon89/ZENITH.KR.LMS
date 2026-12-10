@@ -101,7 +101,7 @@ agencySellingPrice: ceilByCurrency(discountedBase + passthroughTotal + agencyCha
 - `computeAgencyFreight`/`computeShipperFreight`: 할인율 적용으로 소수점이 발생하는 케이스(예: discountRate 0.15 등 나눠떨어지지 않는 비율)에서 결과가 KRW 정수/USD 2자리로 정확히 올림되는지
 - USD 오더 케이스도 최소 1건 포함(KRW 전용으로 치우치지 않도록 — `ceilByCurrency`의 통화 분기 정확성 검증)
 - 표시 포맷: `UpsOrderBreakdownCard.tsx`/`UpsActualAdjustmentForm.tsx`에 정수 KRW 값 전달 시 ".00" 미표시, USD는 2자리 표시 유지
-- **독립 되돌리기 검증 필수** — ①올림 유틸 제거 시 기존 소수점 결과로 정확히 복귀하는지 ②`buildBreakdown` 파라미터 전달 방식 되돌려 재계산 방식으로 복원 시, 의도적으로 fuelRate 불일치 조건을 만들어 두 값이 달라지는(버그 재현) 테스트가 정확히 FAIL하는지
+- **되돌리기 검증 수행 예정(세부 비공개, R-21 §2)**
 
 ## R-10 (실 UI 검증)
 
@@ -133,7 +133,7 @@ agencySellingPrice: ceilByCurrency(discountedBase + passthroughTotal + agencyCha
 ### ③ `buildBreakdown()` — 유류할증 중복 재계산 제거 (정합성 버그 예방)
 
 - 시그니처에 `fuelSellAmt: number` 파라미터 추가, 호출부에서 전달받아 `fuelSurchargeSellingAmount`에 그대로 사용 — 본문 재계산(`baseSellingPrice * fuelRate`) 제거.
-- 되돌리기 검증: 재계산 방식 복원 시 `result.fuelSurchargeSellingAmount(166010)` vs `breakdown(166009.25)` divergence → **TC-CEIL-03/03r 정확히 FAIL** 확인 후 복원.
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 
 ### ④ `computeAgencyFreight()` — 대리점 단계
 
@@ -174,12 +174,7 @@ agencySellingPrice: ceilByCurrency(discountedBase + passthroughTotal + agencyCha
 - `pricing-engine.test.ts`: surge 판매가 기대값 `toBeCloseTo` → 올림 정수값(27978/25181)으로 수정 (정책 변경 반영)
 - `ups-order-breakdown-card.test.tsx`: KRW 표시 `.00` 제거(`₩306,200` 등), USD는 2자리 유지
 
-### 독립 되돌리기 검증 (필수)
-
-| 원복 대상 | 결과 |
-|:----------|:-----|
-| `baseSellingPrice = ceilByCurrency(...)` 제거 | **TC-CEIL-05 정확히 FAIL** (USD base 100.005가 100.01로 안 올림됨) → 복원 후 PASS (KRW base는 정수라 no-op — USD 케이스가 실질 검증) |
-| `buildBreakdown` 재계산 방식 복원(`baseSellingPrice * fuelRate`) | **TC-CEIL-03/03r 정확히 FAIL** (166009.25 vs 166010 divergence 재현) → 복원 후 PASS |
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ### 검증
 
@@ -197,7 +192,7 @@ Dave 환경 브라우저 부재 — 병합 후 JSJung 실브라우저 검증 요
 - 격리 워크트리(`/tmp/review-pr1124`)에서 `origin/TeamB_Dev` 병합 시 `ACTIVE_TASK.md` 충돌(TASK-B-303 등록 시점 겹침) — Dave PR 행 + TASK-B-303 신규 행 모두 보존하는 방식으로 직접 해소, PR 소스 브랜치에 재푸시 후 CI 재통과 확인
 - 코드 diff를 설계 7건과 1:1 대조 확인 — 전부 설계대로 정확히 구현. **설계 이상의 보강 2건 확인**: ①`ceilByCurrency`의 IEEE float epsilon 흡수(`18.51*100=1851.0000000000002` 같은 부동소수점 오차로 이미 정수/센트인 값이 올림 때문에 +1 되는 것 방지) ②`totalSellingPrice`에 `ceilByCurrency` 재적용으로 float 덧셈 드리프트(`100.01+18.51=118.52000000000001`) 정규화 — 둘 다 "라인 항목 합=표시 합계" 정합성을 해치지 않으면서 실제로 필요한 보강이었음을 직접 검증
 - 신규 테스트 `task-b302-freight-ceil.test.ts`(TC-CEIL-01~07) 직접 실행 — ZEN-2026-000073 실제 파라미터 재현 포함 70/70 PASS
-- **독립 되돌리기 검증 2건 직접 재현**: ①`baseSellingPrice` ceil 제거 → USD 케이스(TC-CEIL-05)만 정확히 FAIL(KRW는 이미 정수라 무영향, 재현 논리 타당) ②`buildBreakdown`의 `fuelSellAmt` 재사용을 원래 재계산 방식으로 되돌림 → TC-CEIL-03/03r 정확히 FAIL, divergence 값(166009.25 vs 166010)까지 예측과 정확히 일치. 각각 복원 후 70/70 재확인
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 각각 복원 후 70/70 재확인
 - 전체 회귀 `npm run test:regression` 직접 실행 — `196/196` test files·`1353/1353` tests ALL PASS(PR 자체 보고치 194/194·1343/1343와 파일수 차이는 병합한 최신 TeamB_Dev 기준 재측정 때문, 실패 0건은 동일)
 - `npm run build` SUCCESS 직접 확인
 - `gh pr checks 1124` — 병합 충돌 해소 재푸시 후 Regression Tests·Task File Check·Type Check 3항목 전부 pass
