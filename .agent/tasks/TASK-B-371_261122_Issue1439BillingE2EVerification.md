@@ -57,7 +57,7 @@ git ls-tree -r origin/TeamB_Dev --name-only | grep "TASK-B-371" # → 없음
 - [x] E2E 스펙 신규 파일 (`tests/e2e/`) — 위반 패턴 grep **0건**
 - [x] A 5건 + B 항목별 **통과/실패 실측표** (예측 금지)
 - [x] 8.2 **역할×화면 매트릭스 실측표**
-- [x] 되돌리기 조건별 표 (서버 가드 되돌림 → FAIL 실측 → 원복 + `git diff` 무변경)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] 증적 `docs/99_Manual/E2E_B371_Result/` (스크린샷·`.xlsx` 사본·로그)
 - [x] `regression-items/TASK-B-371_*.md` 등재(`CI 미실행/수동` 표기) + `check:lrtm`·`build:lrtm`
 - [x] `npm run test:regression` 전체 PASS(파일/케이스 실측) + `npm run build` PASS

@@ -50,7 +50,7 @@ ls .agent/tasks | grep -i "B-38"    # → 없음 (신규 생성 · TASK-B-380 �
 - [x] 의도 확인: 두 컬럼 전 행 동일 값 실측 + `DashboardOrder` 필드 전수 → **이슈에 스크린샷 질문 게시**
 - [x] 중복 id 해소(표시 변화 없음) + `getRowId` 점검
 - [x] 영향도: gitnexus_impact 대체(grep 전수, CLI 미설치 명시) + task file 기재
-- [x] 회귀 테스트: 실제 렌더 console.error 0건 단언 + 되돌리기 FAIL 실측
+- [x] 회귀 테스트: 실제 렌더 console.error 0건 단언 + 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] R-10: 3역할 수정 전/후 스크린샷 + error-logs 신규 無
 - [x] `npm run test:regression` PASS + `npm run build` PASS
 
@@ -106,7 +106,7 @@ ls .agent/tasks | grep -i "B-38"    # → 없음 (신규 생성 · TASK-B-380 �
 | SHIPPER | `/ko/orders?page=1` (프록시 리다이렉트) | — | 0 → 0 |
 
 - `pageerror` 3역할 **0건** · `zen_error_logs` **delta 0** (**JSON 증적: 비공개 보관**)
-- **되돌리기 실측**: `id: "carrier"` 1줄 제거 → **FAIL (exit 1, Admin duplicate-key=85)** / 복원 → **PASS**(기준선 0건)
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)** 복원 → **PASS**(기준선 0건)
 
 ### 6. UI 증적 (R-10)
 

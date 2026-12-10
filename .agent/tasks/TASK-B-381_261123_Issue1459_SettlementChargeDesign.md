@@ -327,7 +327,7 @@ zen_ups_settlement_run_charges
 
 - **자기완결형**: `beforeAll`에서 조직·GoTrue 계정(런타임 난수)·오더를 만들고 `afterAll`에서 정리한다. `skipIf`/전용 환경변수 없이 **CI에서 실행**된다(12/12).
 - 신규 DB 통합 **9/9 PASS** — RPC 성공·멱등·불변 트리거·RLS tier·MANAGER 양성·비관리자 거부·인보이스 방어·run 전용 금액·원자성
-- 되돌리기: 불변 트리거 비활성 → 1 failed(복구 PASS), M1~M3 롤백 블록 실행 → 객체 0 확인 후 재적용 PASS
+- 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - 기존 회귀 갱신: b360 청구서 28/28, b360 Excel 19/19, b359 스키마 36/36
 - 전체: **306 passed · 2 skipped / 2,345 passed · 25 skipped**, build SUCCESS
 
@@ -382,7 +382,7 @@ zen_ups_settlement_run_charges
 | 7 | **RLS 음성 대조**(비소속 대리점·타 조직 화주 0건) + 오류 `not_ups_order`·`already_settled`(다른 입력)·`paid_invoice_exists` 테스트 | 동일 테스트 파일 |
 
 - 신규 DB 통합 **12/12 PASS**(자기완결형, CI 실행), 전체 **307 passed · 1 skipped / 2,357 passed · 16 skipped**, build SUCCESS. (PR-1 재검토에서 멱등 정규화 1건 추가되어 최종 **13/13**)
-- 되돌리기: 불변 트리거 비활성 1 failed, GRANT 회수 시 호출 실패, M1~M3 롤백 블록 검증.
+- 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 
 ## 9. [구현 작업 결과] PR-2 — 서버 액션·정산마감 경로 (2026-11-26)
 
