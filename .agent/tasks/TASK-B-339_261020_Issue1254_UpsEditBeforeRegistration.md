@@ -90,24 +90,7 @@
 
 > `b301 파일 수정 금지` 지시와 충돌한다. 위 변경은 **assertion을 건드리지 않는 mock 인프라 보강**이며, 새 사양(A-2/C-2)이 페이지↔lib 모듈 그래프를 필연적으로 확장해 발생한 것이다. 대안(페이지에서 `getUpsEditAvailability` 미사용)은 사양 위반이므로 택하지 않았다. **JSJung/Aiden 확인 요청.**
 
-## 4. 되돌리기 검증 8종 (직접 수행, 단독 FAIL 확인 후 복원)
-
-| # | 파괴한 메커니즘 | 대상 테스트 | 결과(FAIL 인용) |
-|:--|:--|:--|:--|
-| a | 판정의 `hasActiveUpsLabel` 우선 분기 제거 | `ups-edit-availability.test.ts` | `× TC-AVL-05 · TC-AVL-06 · TC-AVL-07 · TC-AVL-08` → `Tests 6 failed \| 10 passed` |
-| b | `updateOrder` 라벨 가드 제거 | `order-update-b339.test.ts` TC-339-① | `× TC-339-①: UPS + 활성 라벨 → throw + updateHeader 0회` → `1 failed \| 8 skipped` |
-| b′ | 〃 (통합 8-(ii)) | `ups-edit-before-registration.test.ts` TC-339-INT-③ | `× TC-339-INT-③: 활성 라벨 삽입 후 → 저장 거부 + DB 불변` → `1 failed \| 5 skipped` |
-| c | `measured_at` 변경 감지 제거(항상 이월) | `order-update-b339.test.ts` TC-339-④ | `× TC-339-④: 실측 패키지 값 변경 → measured_at 없음` → `1 failed \| 8 skipped` |
-| c′ | 〃 (통합 8-(i)) | `ups-edit-before-registration.test.ts` TC-339-INT-① | `× TC-339-INT-①: … DB measured_at이 NULL` → `1 failed \| 5 skipped` |
-| d | 낙관적 동시성 비교 제거 | `order-update-b339.test.ts` TC-339-⑤ | `× TC-339-⑤: 페이로드 measured_at ≠ DB measured_at → throw + 삭제/삽입 0회` → `1 failed \| 8 skipped` |
-| d′ | 〃 (통합 8-(iii)) | `ups-edit-before-registration.test.ts` TC-339-INT-④ | `× TC-339-INT-④: 폼 로드 후 창고가 measured_at을 갱신한 상태 → 저장 거부` → `1 failed \| 5 skipped` |
-| e | 스냅샷 `is_manual` 분기 제거 | `rate-snapshot-refresh.test.ts` | `× TC-SNAP-03: is_manual=true(관리자 수동 확정)면 update·insert 0회 + warn` → `1 failed \| 8 passed` |
-| f | 버튼 비활성 분기 제거 | `ups-detail-edit-button.test.tsx` | `× TC-BTN-01~05 (5건)` → `5 failed` |
-| g | `getOrderEditScope` WAREHOUSED+UPS 잠금 복원 | `edit-form-warehoused-unlocked.test.tsx` | `× TC-FRM-01~04 (4건)` → `4 failed` |
-| g′ | 〃 (단위 4-②) | `order-update-b339.test.ts` TC-339-② | `× TC-339-②: … shipper_id·transport_mode 변경값이 updateHeader에 반영` → `1 failed \| 8 skipped` |
-| h | `detail-path` UPS 분기 제거 | `detail-path.test.ts` | `× TC-PATH-01: UPS → /orders/{id}/ups-detail` → `1 failed \| 4 passed` |
-| i | **보완 1** — `normalizePackageNumber`를 `null`≠`0`으로 원복 | `order-update-b339.test.ts` ⑨-b·⑨-d / `ups-edit-before-registration.test.ts` INT-② | `× TC-339-⑨-b`, `× TC-339-⑨-d` → `Tests 2 failed \| 12 skipped`; `× TC-339-INT-②` (`expected null to be '2026-10-20 11:05:23…'`) → `1 failed \| 5 skipped` |
-| j | **보완 2** — 스냅샷 조건을 수정 전 `order.transport_mode`로 원복 | `order-update-b339.test.ts` ⑦-b·⑦-c | `× TC-339-⑦-b`, `× TC-339-⑦-c` → `Tests 2 failed \| 12 skipped` |
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 > **되돌리기 방법(보완 (i)(j))**: 리뷰 지시대로 원본을 보존한 채 수행했다. 작업 전 `cp src/app/actions/operations/orders.ts /tmp/b339_orders_orig.ts`로 백업하고, 변이→테스트→`cp` 복원 후 **`shasum`이 원본과 동일함(`053de1d2…`)** 을 확인했다. untracked 파일은 이번 변이 대상이 아니었다(변이는 tracked `orders.ts` 1개).
 

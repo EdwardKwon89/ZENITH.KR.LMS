@@ -72,7 +72,7 @@ UPS 오더의 품목별 단가 정보를 오더 단위로 집계하여 **통화�
 | 신규 테스트 | **7/7 PASS** (`tests/unit/orders/item-totals.test.ts`) |
 | 전체 회귀 | **214 files / 1502 tests ALL PASS** (`npm run test:regression`, 로컬 Supabase fresh 상태) |
 | 빌드/타입체크 | **SUCCESS** (`npm run build`) |
-| 독립 되돌리기 검증 | 함수가 `{}`만 반환하도록 임시 손상 → 신규 테스트 **5/7 FAIL** (빈값·불변 케이스 제외) 확인 후 원복 → 7/7 PASS. 테스트가 실제 구현을 검증함(비-vacuous) 확인 |
+| 독립 되돌리기 검증 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) — 복원 후 7/7 PASS. 테스트가 실제 구현을 검증함(비-vacuous) 확인 |
 | 실패 관측성(R-15) | **해당 없음** — 순수 계산/표시 코드로 실패 반환값·예외 catch 지점 자체가 없음. 핵심 지점 알림 기준 미충족(표시용 참고값이며 청구·정산 계산에 미사용 → ①금전영향·③침묵성 모두 비해당) |
 | R-04 자가 점검 | `LIVE_REGRESSION_TEST_MAP.md` §63 반영 + 빌드·회귀 PASS로 확인. R-10 스크린샷은 Baker 미요구(2026-07-15 JSJung 결정 — 병합 후 JSJung이 라이브 UI 확인) |
 

@@ -71,7 +71,7 @@
 | 신규 테스트 | **8/8 PASS** (`tests/unit/orders/format-currency-amount.test.ts`) |
 | 전체 회귀 | **215 files / 1510 tests ALL PASS** (`npm run test:regression`) — TASK-B-330 대비 +1 file / +8 tests |
 | 빌드 | **SUCCESS** (`npm run build`) |
-| 독립 되돌리기 검증 | 기존 구현(`.format()`+고정 2자리)으로 임시 원복 → 신규 테스트 **7/8 FAIL** (폴백 케이스 1건만 통과) 확인 후 복원 → 8/8 PASS. 테스트가 실제 수정 대상 검증(비-vacuous) |
+| 독립 되돌리기 검증 | 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) — 복원 후 8/8 PASS. 테스트가 실제 수정 대상 검증(비-vacuous) |
 | 영향 범위 | `formatCurrencyAmount` 사용처 확인 — `UpsPackageItemsModal`(단가/합계/푸터) 3곳 + `ItemsTotalSummary` 내부 1곳. 기존 `item-totals.test.ts`는 이 함수 미사용 → 영향 없음 |
 | 실패 관측성(R-15) | **해당 없음** — 순수 문자열 포맷 함수로 실패 반환값·catch 폐기 패턴이 없음(`catch`는 잘못된 통화코드 폴백이며 에러 객체 미보유). 핵심 지점 알림 기준 미충족 |
 | R-04 자가 점검 | `LIVE_REGRESSION_TEST_MAP.md` §64 반영 + 회귀·빌드 PASS. R-10 스크린샷 미요구(2026-07-15 JSJung 결정) |

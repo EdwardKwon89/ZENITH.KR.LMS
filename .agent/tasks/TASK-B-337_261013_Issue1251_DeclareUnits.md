@@ -82,13 +82,7 @@ PCS|3
 **불변(그대로 통과)**: `SET→SET`, `MTR→MTR`, `''→PCE`, `XYZ→PCE`, `recipient`/fallback 케이스. 신규 케이스 2건 추가(`YDS→YDS`, `KG→KG`) — 삭제·약화 없음, 순증.
 **기본값 단언 케이스 없음**: `grep -rln "'EA'" tests`의 나머지 파일은 모두 단순 fixture 값(`EA`는 유효 선택지로 존속) → **미변경**. 회귀 실행에서 FAIL 0으로 확인.
 
-## 5. 되돌리기 검증 (직접 수행, FAIL 출력 인용, `cp` 백업 → 변이 → 복원 → `shasum`)
-| # | 변이 | 기대 FAIL | 실제 |
-| :-- | :-- | :-- | :-- |
-| a | `label-mapping.ts` — `EA`·`PCS`→`PCE` 매핑 복원 | TC-337-1·2·4 FAIL | `6 failed \| 13 passed` — `expected 'PCE' to be 'EA'`, `expected 'PCE' to be 'PCS'` (각 3건) |
-| b | `packing-units.ts` — `PACKING_UNIT_OPTIONS`에 `ZZZ` 추가 | TC-337-2·3 FAIL | `2 failed \| 17 passed` — `expected 'PCE' to be 'ZZZ'`, `Set{…4} to deeply equal Set{…3}` |
-| c | `validate-payload.ts` — 단위 검사 제거 | TC-337-5 FAIL | `1 failed \| 18 passed` — `expected [] to include '품목 1: 단위 코드 XYZ은(는) SHXK 허용 단위가 아닙니다'` |
-| d | `order.ts` — 스키마 default를 `EA`로 복원 | TC-337-6 FAIL | `1 failed \| 18 passed` — `expected 'EA' to be 'PCE'` |
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 **복원 후 shasum 일치 확인** (원본 = 복원 후):
 ```

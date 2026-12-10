@@ -67,7 +67,7 @@ UPS 오더 수하인/발송인 전화 비숫자(하이픈 등) 포함: 11건 / 1
 
 - [x] 재현 확인 (2.1·2.2, 가설 일치)
 - [x] 신규 테스트 PASS (14/14) + 기존 4종(30/30)
-- [x] 되돌리기 검증: `normalizeUpsContentType` UPS 분기 원복 시 신규 테스트 **2건 FAIL**, 복원 시 14/14 PASS → 비-vacuous
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) 복원 시 14/14 PASS → 비-vacuous
 - [x] `npm run test:regression` 전체 PASS (**218 files / 1542 tests** — 신규 1파일/14건 포함)
 - [x] `npm run build` SUCCESS
 - [x] `npm run tsc --noEmit`: 변경 파일 신규 오류 0
