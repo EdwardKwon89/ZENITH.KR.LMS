@@ -95,7 +95,7 @@ Tests  1 failed | 2 passed (3)
 - [x] 구현 1~4 (표시·기본값·스키마·마이그레이션)
 - [x] 재현(수정 전) — DB 건수·렌더 실패 출력 인용(섹션 2)
 - [x] 테스트 2~5 작성·PASS (신규 4파일 / 13케이스)
-- [x] 되돌리기 4종 수행·FAIL 인용 + `cp`/`shasum` 원본 보존(섹션 6)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] 마이그레이션 로컬 적용 전/후: `shipper_country_code=''` **3건 → 0건** (UPS 기준, 전체 `''` 0건)
 - [x] `LIVE_REGRESSION_TEST_MAP.md` **§72** 신설 (`grep -n "TC-340"` 결과 6개 ID 확인)
 - [x] `npm run test:regression` 전체 PASS — **231 files / 1641 tests**

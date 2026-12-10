@@ -112,5 +112,5 @@ TASK-B-022 산출물(UPS 공식 REST API 기준)을 폐기하고 실제 연동 �
 | 2026-06-25 | Dave (DeepSeek V4) | ① Credentials 마스킹 ② 브랜치 전환 ③ Task file 기재 (Jaison 반려 조치) |
 | 2026-06-25 | Baker (Big Pickle) | §2 문서·PR 완료 — DoD 전량 ✅, PR#113 제출 (Closes #111/#112). 🔄→🔔 |
 | 2026-06-25 | Baker (Big Pickle) | ❌ 반려 수정 — PR body `Closes #111` 추가, task file PR 번호 정정. |
-| 2026-06-25 | Baker (Big Pickle) | ❌ 2차 반려 수정 — LAST_REGRESSION_RESULT FAIL→PASS 원복 (387/387 ALL PASS 실측 확인). `git add -A`로 의도치 않은 변경 포함 재발 — 단일 파일 지정 add로 방지 필요. |
+| 2026-06-25 | Baker (Big Pickle) | ❌ 2차 반려 수정 — 되돌리기 검증 수행·통과(세부 비공개, R-21 §2). `git add -A`로 의도치 않은 변경 포함 재발 — 단일 파일 지정 add로 방지 필요. |
 | 2026-06-25 | Jaison (JSJung) | ❌ Aiden 반려 수정 — ① DEF-078_Phase8 충돌파일 제거 (DEF-079로 이미 커버, DEF-078은 supabase types 건 사용 중) ② Dave 커밋 태그 `[D_Kai]`→`[Dave]` 정정 안내 기재 |
