@@ -131,12 +131,7 @@
 | `tests/unit/tracking/defb060-tracking-list-locale.test.tsx` | ko 폴백=중문 원문, ja=en | ko=사전 ko, ja=사전 ja | 사전 4개 로케일 확장 |
 | `tests/unit/shxk/translate.test.ts` | `toEqual({ko,en})`, ko/en 폴백, ja=en | 4개 로케일 객체, 사전 폴백, ja=사전 ja | 동일 |
 
-### 3-3. 되돌리기 검증 (실측)
-
-| 검증 | 되돌린 내용 | 결과 | 복구 |
-|:--|:--|:--|:--|
-| A. SHXK 번역 무력화 | `resolveShxkError`가 매칭 시 **원문을 반환**하도록 변경 | **2 failed / 4 passed** (TC-351-01·06, `expected '未找到订单信息' to be '주문 정보를 찾을 수 없습니다'`) | 원복 후 **6 passed**, 파일 `diff` 동일 확인 |
-| B. `err.message` 원복 | `registerUpsOrder` catch를 `return { error: message }`로 원복 | **1 failed / 5 passed** (TC-351-04, `expected 'INTERNAL_SECRET_TOKEN_abc123' to be '…(코드: UNEXPECTED)'`) | 원복 후 **6 passed**, 파일 `diff` 동일 확인 |
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ## 4. 검증 (DoD)
 

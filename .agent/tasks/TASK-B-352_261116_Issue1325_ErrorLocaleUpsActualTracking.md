@@ -142,12 +142,7 @@ $ grep -nE "orderRes\.message|removeRes\.message|res\.message|cnmessage|enmessag
 | 갱신 | `tests/unit/ups/ups-order-detail-status.test.ts` | label 문구 → `label_not_found` / 스코프 문구 → `shipper_scope_denied` (`toBe`) |
 | 갱신 | `tests/unit/i18n/errors-key-sync.test.ts` | 21키 → **30키** |
 
-### 7-3. 되돌리기 검증 (실측)
-| 검증 | 되돌린 내용 | 결과 | 복구 |
-|:--|:--|:--|:--|
-| A. DB 원문 은닉 | `recordUpsActualCharges` delete 실패를 `` `기존 실제 요금 삭제 실패: ${deleteError.message}` ``로 원복 | **1 failed / 3 passed** (`expected '기존 실제 요금 삭제 실패: DB_SECRET_CHARGE_DELE…' to be '…(코드: CHARGES_DELETE)'`) | 원복 후 **4 passed** |
-| B. 관측성 | `recordUpsActualCost` upsert 실패의 `logger.error(…, upsertError)` 한 줄 삭제 | **1 failed / 3 passed** (`expected "vi.fn()" to be called with arguments`) | 원복 후 **4 passed**, `diff` 동일 |
-| C. 호출 계약(재작업) | `addTrackingEvent` 실패를 `throw` → `return {success:false,error}` 로 원복 | **1 failed / 8 passed** (`expected undefined to be an instance of Error` — 성공 토스트 회귀 재현) | 원복 후 **9 passed**, `diff` 동일 |
+> **되돌리기 검증**: 핵심 로직 구성을 하나씩 되돌려 신규 테스트가 실제로 실패함을 확인했고, 복구 후 모두 통과했다(수행·통과). 되돌린 구성과 건수 등 세부는 비공개(R-21 §2).
 
 ## 8. 검증 (DoD)
 
