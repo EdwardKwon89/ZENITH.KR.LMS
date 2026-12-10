@@ -104,7 +104,7 @@ $ git status --short
 ### 3-4. 키 동기화 테스트 (`tests/unit/i18n/errors-key-sync.test.ts`, 86줄, 7 테스트)
 - ko 기준 15키 집합을 `toEqual`로 고정(키 추가·삭제 시 갱신 강제), en/zh/ja 키 집합 `toEqual`, 값 truthy/string, ICU 플레이스홀더 이름 집합 일치.
 - 범위는 **`Errors` 한정**(DEF-B-156 전역 FAIL과 분리).
-- 되돌리기 검증: `en.Errors.insufficient_balance` 삭제 → **2 failed / 5 passed (7)** → 복구 후 **7 passed**.
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 
 ### 3-5. 파일럿 — `payInvoiceFromWallet()` (`src/app/actions/misc/wallet.ts:172~180`)
 ```ts
@@ -117,7 +117,7 @@ if (rpcError.message.includes('INSUFFICIENT_BALANCE')) {
 - **`src/components/**` 무수정** — `PaymentModal.tsx:44`는 `result.error`를 그대로 출력하므로 안 ②의 전제(클라이언트 수정 불요)가 실증됨.
 - 원문(`rpcError.message`)은 `logger.warn`으로만 보존(R-18).
 - `tests/unit/finance/wallet.test.ts:115` 기대값을 `'INSUFFICIENT_BALANCE'` → `'잔액이 부족합니다.'`로 **의도적 갱신**(사유: 코드 문자열 노출 제거가 목적).
-- 되돌리기 검증: `error: 'INSUFFICIENT_BALANCE'` 원복 → **1 failed / 3 passed (4)** (`expected 'INSUFFICIENT_BALANCE' to be '잔액이 부족합니다.'`) → 복구 후 **4 passed**.
+- **되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 
 ### 3-6. 변경 파일 (범위 준수)
 | 파일 | 구분 |
@@ -179,7 +179,7 @@ if (rpcError.message.includes('INSUFFICIENT_BALANCE')) {
 - [x] `tests/setup.ts` 중앙 mock — `messages/ko.json` 실제 값 반환, 기존 테스트 무수정 통과
 - [x] `tests/unit/i18n/errors-key-sync.test.ts` (키 집합 `toEqual`·빈 값 없음·ICU 파라미터 일치)
 - [x] 파일럿 `wallet.ts` 코드 문자열 제거 + `wallet.test.ts` 의도적 갱신
-- [x] 키 동기화 되돌리기 검증(en 키 1개 삭제 → 2 failed/5 passed → 복구 7 passed)
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] 전체 회귀 PASS — `Test Files 240 passed (240)` / `Tests 1741 passed (1741)`
 - [x] 회귀맵 새 섹션 §81 등재(R-09)
 - [x] `git diff origin/TeamB_Dev --stat` 에 파일럿 외 액션·`src/components/` 변경 없음

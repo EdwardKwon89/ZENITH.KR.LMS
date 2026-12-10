@@ -43,7 +43,7 @@ SHXK createorder payload의 `consignee.consignee_name`에 남아 있던 테스�
 - **폴백 잔존 점검:** `grep -rn "E2E Consignee" src tests` → 0건 (exit 1)
 - **회귀 테스트 (rebase 후 최종 head 기준):** `npm run test:regression` → **Test Files 236 passed (236) / Tests 1689 passed (1689)**, Duration 411.74s
 - **빌드 (rebase 후):** `npm run build` → **EXIT=0** (TypeScript 오류 0건, 라우트 테이블 정상 출력)
-- **되돌리기 검증:** `consignee_name` 폴백을 `'E2E Consignee'`로 원복 후 해당 테스트 파일 재실행 → **2 failed / 40 passed**
+- **되돌리기 검증:** 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
   - `expected 'E2E Consignee' to be '' // Object.is equality`
   - `expected [] to deeply equal [ '수취인 성명 누락' ]`
   - 원복 후 재적용 → 42 passed 확인
@@ -166,7 +166,7 @@ SHXK `createorder`의 `consignee.*` 전체 명세(`docs/80_RawData/Phase8_UPS_AP
 - [x] 2단계 (b) 명세 상한 있으나 앱 검증 없던 7필드 사전검증 추가 — `shxk-limits.ts` 상수(명세 행 주석) + `validate-payload.ts` 단일 오류 `수취인 … N자 초과` + 6필드 zod max
 - [x] 3단계 미전송 8필드 결정 요청 표(task file + Issue 코멘트) + IMP-191 등록 (구현 안 함)
 - [x] Ds-11 수하인 매핑표 **선갱신**(R-11/R-12) 후 `npm run check:ds11` 기록
-- [x] 되돌리기 검증 2건(A: 사전검증 / B: 회사명 공백) failed/passed 수 기록
+- [x] 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 - [x] `npm run test:regression` 전체 PASS, `npm run build` EXIT=0
 - [x] 회귀맵 §86 추가
 - [x] UI 변경 없음

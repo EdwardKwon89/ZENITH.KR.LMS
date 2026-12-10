@@ -61,4 +61,4 @@ UPS createorder 호출 시 수하인/발송인 주소에 쉼표(,)가 있으면 
 - [x] PR 생성 (Closes #1268)
 - [x] CI 확인 완료 (Regression Tests pass - run 40661204985)
 - [x] 문서/테스트 반영 완료
-- [x] UI 테스트 되돌리기 검증: sanitizeAddressComma 제거 시 UI-01/02 FAIL 확인(실제 단언 동작)
+- [x] UI 테스트 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
