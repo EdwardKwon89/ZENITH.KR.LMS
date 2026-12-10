@@ -68,11 +68,7 @@
 - `rates-actions.test.ts` — **TC-UPS-R-TIE-01/02**: `getUpsBaseRates`가 `weight_kg` 정렬 후 `id` 정렬을 순서대로 호출하는지(behavioral, `.order` 호출 인자 캡처) + productId 필터 시에도 유지
 - `rates-public-pagination.test.ts` — **TC-UPS-R-PUBLIC-TIE-01**: `getPublicBaseRates` 동일 정렬 순서 검증
 
-**되돌리기 검증 (2건)**
-1. **단위**: `id` tiebreaker 제거 시 TC-UPS-R-TIE-01/02 + TC-UPS-R-PUBLIC-TIE-01 **3건 FAIL** 확인 후 복원
-2. **실 REST API 반복 (psql 세션 아님, 체크리스트 요구 준수)**: Supabase REST 엔드포인트로 `.range(0,999)`+`.range(1000,1999)` 별도 HTTP 요청 반복
-   - tiebreaker **없이** 30회 실행 → **16 dup + 16 miss 재현** (브라우저 실측과 동일 수치 16/16) — 비결정적 버그 확인
-   - tiebreaker **적용 후** 30회 실행 → 전부 **0 dup / 0 miss** PASS
+**되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 
 ### 검증 수치
 

@@ -70,9 +70,7 @@
   - SHIPPER 할인 동일 4케이스
 - `ups-rates-client-pivot.test.tsx` (신규) — TC-UPS-RATES-PIVOT-01 pivot 그룹핑/적용서비스 텍스트/Zone 컬럼 3건 + TC-UPS-RATES-PIVOT-02 openEdit cargo_type 필터 1건
 
-**되돌리기 검증 (vacuous test 방지)**
-- Part 1: 폴백 로직 제거 후 `ALL만 등록 → DOC 상품 할인 0.1` 테스트 FAIL (`+0` 수신 — DEF-B-038 정확히 재현) → 15건 FAIL 확인 후 복원
-- Part 2: openEdit cargo_type 필터 제거 후 DOC 수정 폼에 ALL 정책 z2 할인율 `'12'` 혼입 확인(테스트 FAIL) → 복원
+**되돌리기 검증 수행·통과(세부 비공개, R-21 §2)**
 
 ### 검증 수치
 
