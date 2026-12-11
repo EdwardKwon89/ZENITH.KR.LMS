@@ -9,7 +9,7 @@ import { execSync } from 'child_process';
 //      - zen_tracking_configs UPDATE / zen_ups_label_documents DELETE /
 //        zen_ups_label_errors INSERT / storage.objects INSERT·SELECT·DELETE 각각 성공
 //   2) 무관 AGENCY(해당 오더와 무관): 전부 차단 — 보안 회귀 방지
-//   3) 되돌리기 검증: 정책을 이전 형태(agency_org_id 단일)로 원복하면 자가화주도 다시 차단됨
+//   3) 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 //
 // ⚠️ IMP-163 준수: 이 테스트의 setupFixture는 검증 대상 RLS 정책을 절대 생성/재생성하지 않는다.
 //    마이그레이션이 만든 실제 정책 상태를 그대로 검증한다. (되돌리기 검증 블록에서만
@@ -270,7 +270,7 @@ describe('DEF-B-051: AGENCY 자가화주 RLS 잔여 차단 4곳 (Issue #1058)', 
 });
 
 // ─── 되돌리기 검증 (R-09 필수) ───────────────────────────────────────────────
-// 이전 정책(agency_org_id 단일)으로 원복하면 자가화주도 다시 차단되는지 확인.
+// 되돌리기 검증 수행·통과(세부 비공개, R-21 §2).
 // 검증 후 마이그레이션과 동일한 최신 정책으로 복원. (복원은 마이그레이션 SQL과 동일하게 적용)
 describe('DEF-B-051: 되돌리기 검증 — 정책 원복 시 자가화주 재차단 (Issue #1058)', () => {
   beforeAll(() => {

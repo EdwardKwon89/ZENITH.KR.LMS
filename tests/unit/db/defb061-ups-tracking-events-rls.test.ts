@@ -10,7 +10,7 @@ import { execSync } from 'child_process';
 //   3) 화주 타인(무관 오더): SELECT 0건 (차단) — 보안 회귀 방지
 //   4) Agency(agency_org_id 소유): 하위 화주 오더 이벤트 SELECT 성공
 //   5) 무관 Agency: SELECT 0건 (차단)
-//   6) 되돌리기: SELECT 정책 제거 시 성공 케이스들이 0건으로 바뀜
+//   6) 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 //
 // ⚠️ IMP-163 준수: setupFixture는 검증 대상 정책을 절대 생성/재생성하지 않는다 (데이터만 준비).
 
@@ -136,7 +136,7 @@ describe('DEF-B-061: zen_ups_tracking_events RLS 정책 전무 (Issue #1087)', (
 });
 
 // ─── 되돌리기 검증 ─────────────────────────────────────────────────────────
-// SELECT 정책을 제거하면 성공 케이스들이 0건으로 바뀌는지 확인 (IMP-163 준수 —
+// 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) (IMP-163 준수 —
 // setupFixture는 정책을 건드리지 않고, 이 블록에서만 의도적으로 원복→확인→복원)
 describe('DEF-B-061: 되돌리기 검증 — SELECT 정책 제거 시 0건 (Issue #1087)', () => {
   beforeAll(() => {

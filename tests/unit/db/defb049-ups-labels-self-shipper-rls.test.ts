@@ -7,7 +7,7 @@ import { execSync } from 'child_process';
 // fresh DB 기준으로, 실제 authenticated 롤(RLS) 시뮬레이션으로 다음을 검증한다:
 //   1) 자가화주 AGENCY: SELECT/INSERT/UPDATE/DELETE 각각 성공
 //   2) 무관 AGENCY: INSERT/UPDATE/DELETE 차단(42501) — 보안 회귀 방지
-//   3) 되돌리기 검증: 정책을 이전 형태(agency_org_id 단일)로 원복하면 자가화주도 다시 차단됨
+//   3) 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 //
 // SQL은 달러-쿼트를 $do$ 사용(환경변수 충돌 방지). 테스트용 auth.users/zen_profiles/zen_orders는
 // cleanup에서 삭제한다.
@@ -211,7 +211,7 @@ describe('DEF-B-049: zen_ups_labels AGENCY 자가화주 RLS (Issue #1056)', () =
 });
 
 // ─── 되돌리기 검증 (R-09 필수) ───────────────────────────────────────────────
-// 이전 정책(agency_org_id 단일)으로 INSERT 정책을 원복하면 자가화주도 다시 차단되는지 확인.
+// 되돌리기 검증 수행·통과(세부 비공개, R-21 §2).
 // 검증 후 최신 마이그레이션 정책으로 복원.
 describe('DEF-B-049: 되돌리기 검증 — 정책 원복 시 자가화주 재차단 (Issue #1056)', () => {
   beforeAll(() => {

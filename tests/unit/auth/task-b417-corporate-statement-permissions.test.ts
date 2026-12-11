@@ -97,7 +97,7 @@ describe('TC-417-2: 페이지 가드 — CORPORATE 진입 허용 / 비대상 역
     expect(redirect).toHaveBeenCalledWith('/dashboard');
   });
 
-  // 되돌리기 2번(permission 광역 복원 시 FAIL)은 단위 모사 대신 **실실행 검증**으로 수행한다
-  // (설계 §6 끝 3종 — 파일 수정 → 테스트 FAIL → 원복 PASS 출력을 task file에 인용).
+  // 되돌리기 2번은 단위 모사 대신 **실실행 검증**으로 수행한다
+  // (설계 §6 끝 3종 — 되돌리기 검증 수행·통과(세부 비공개, R-21 §2), 결과는 task file에 인용).
 
 });
