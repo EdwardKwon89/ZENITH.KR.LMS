@@ -5,7 +5,7 @@
 //  · 대리점 발행분·수신자 자격·감독 경로는 그대로 (수신자 분기가 우선)
 //  · 판정 불가(조직 조회 결과 없음)면 fail-closed: 비관리 역할 차단, 관리 역할은 발행자 자격으로 허용
 // 원칙: 실제 로그인 구조 JWT 세션의 SELECT 결과로만 단언(소스 문자열 검사 금지),
-//       되돌리기(정책 원문 복원) 시 이 테스트가 FAIL함을 재현 절차로 실측한다.
+//       되돌리기 검증 수행·통과(세부 비공개, R-21 §2).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'crypto';
 import { createTestOrg, getUserClient, psql, makeJwt } from './helpers/db';

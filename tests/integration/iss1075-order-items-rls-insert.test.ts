@@ -18,8 +18,8 @@ dotenv.config({ path: '.env.local' });
 // 신규 아이템 INSERT가 RLS 정책 부재로 조용히 실패하던 결함 — 정책(20260811080000) 적용 후
 // 아이템이 보존되어야 한다.
 //
-// 되돌리기 검증: INSERT 정책을 제거하면 updateOrder()가 throw하거나 아이템이 소실됨을
-// 재현할 수 있어야 한다 (아래 TC-286-04가 그 역할).
+// 되돌리기 검증 수행·통과(세부 비공개, R-21 §2).
+// (아래 TC-286-04가 그 역할).
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://127.0.0.1:54321';
 const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

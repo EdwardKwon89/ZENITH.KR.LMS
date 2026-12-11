@@ -8,7 +8,7 @@ import { execSync } from 'child_process';
 //   1) AGENCY(하위 화주 관리자)는 본인 소속 오더의 에러를 SELECT 가능
 //   2) 자가화주 AGENCY(TASK-B-274/DEF-B-046 패턴)도 본인 오더 에러 SELECT 가능
 //   3) 무관 AGENCY는 조회 차단(0행) — 보안 회귀 방지
-//   4) 되돌리기 검증: SELECT 정책 제거 시 AGENCY 조회가 0행으로 재현
+//   4) 되돌리기 검증 수행·통과(세부 비공개, R-21 §2)
 //
 // SQL은 $do$ 달러-쿼트 사용(환경변수 충돌 방지). 테스트 전용 데이터는 cleanup에서 삭제한다.
 

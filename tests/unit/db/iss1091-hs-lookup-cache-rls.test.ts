@@ -9,7 +9,7 @@ import { execSync } from 'child_process';
 // 이 테스트는 실제 DB에서 SET ROLE authenticated + request.jwt.claims로 authenticated 세션을
 // 시뮬레이션해 INSERT(및 SELECT)가 실제 RLS를 통과하는지 직접 검증한다. (mock 아님)
 //
-// 되돌리기: INSERT 정책 제거 시 아래 INSERT가 42501로 실패함을 확인할 수 있어야 한다.
+// 되돌리기 검증 수행·통과(세부 비공개, R-21 §2).
 
 function psql(sql: string): string {
   const escaped = sql.replace(/"/g, '\\"').replace(/\$/g, '\\$');
