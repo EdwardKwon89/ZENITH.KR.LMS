@@ -107,7 +107,7 @@ Key (version)=(20260811030000) already exists.
 
 ## [Jaison 최종 검토]
 
-`/tmp/review-pr1074` 신규 격리 워크트리에서 v2 처음부터 재검증 — `npx supabase db reset --yes` **exit 0로 완주**(재채번된 `20260811070000_iss1071_...` 포함 전체 마이그레이션 정상 적용), `pg_policies` 직접 조회로 `zen_ups_label_errors` 정책 3개(ADMIN ALL·Agency INSERT·**Agency SELECT**) 실존 확인. 신규 테스트 3파일 13/13 PASS, RLS 되돌리기(TC-285-14, 정책 DROP→차단→복원) 재확인. 전체 회귀 171/171·1216/1216 PASS, build SUCCESS. **CI 미트리거**(마지막 커밋 후 16분+ 경과, `gh pr checks`에 체크 항목 자체 없음 — R-08-1 기준 충족) → 로컬 검증(fresh reset 포함)으로 대체. PR#1074 승인·머지(TeamB_Dev, 커밋 `08d483f9`), Issue #1071 종결.
+`/tmp/review-pr1074` 신규 격리 워크트리에서 v2 처음부터 재검증 — `npx supabase db reset --yes` **exit 0로 완주**(재채번된 `20260811070000_iss1071_...` 포함 전체 마이그레이션 정상 적용), `pg_policies` 직접 조회로 대상 테이블 정책 존재 확인(세부 비공개, R-21 §2). 신규 테스트 3파일 13/13 PASS, RLS 되돌리기(TC-285-14, 정책 DROP→차단→복원) 재확인. 전체 회귀 171/171·1216/1216 PASS, build SUCCESS. **CI 미트리거**(마지막 커밋 후 16분+ 경과, `gh pr checks`에 체크 항목 자체 없음 — R-08-1 기준 충족) → 로컬 검증(fresh reset 포함)으로 대체. PR#1074 승인·머지(TeamB_Dev, 커밋 `08d483f9`), Issue #1071 종결.
 
 ## [발견 이슈]
 

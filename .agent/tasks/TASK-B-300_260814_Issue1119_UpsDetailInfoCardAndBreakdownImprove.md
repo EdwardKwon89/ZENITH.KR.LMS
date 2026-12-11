@@ -15,7 +15,7 @@
 
 | # | 변경 | 검증 |
 |:--|:-----|:-----|
-| ① | `UpsOrderBreakdownCard.tsx` — productCode 하드코딩 `'UPS Express'` 폴백 제거. `cargoDetails.product_code` → `platform.breakdown.product.product_name` → `product_code` → `snapshotMeta.productCode` → `'-'` 순으로 참조 (DEF-B-066) | 단위 테스트 4건(상품명 표시/`-` 폴백/cargoDetails 우선/되돌리기) PASS + 되돌리기 검증 2건 FAIL 재현 |
+| ① | `UpsOrderBreakdownCard.tsx` — productCode 하드코딩 `'UPS Express'` 폴백 제거. `cargoDetails.product_code` → `platform.breakdown.product.product_name` → `product_code` → `snapshotMeta.productCode` → `'-'` 순으로 참조 (DEF-B-066) | 단위 테스트 4건(상품명 표시/`-` 폴백/cargoDetails 우선/되돌리기) PASS + 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) |
 | ② | `ups-detail/page.tsx` — 배송 기본 정보 카드 확장. 화주 연락처(`shipper_contact_phone`)·이메일(`shipper_contact_email`)·주소(`shipper_address`+`_detail` 이어붙임), 수하인 연락처(`recipient_contact ?? recipient_phone`)·이메일(`recipient_email`) 추가. 값 없으면 항목 자체 숨김 | `ups-detail-b300.test.tsx` 3건(값 표시/phone 폴백/값 없음 숨김) PASS + 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) |
 | ③ | `ups-detail/page.tsx` — Settlement Preview(`OrderFinanceSummary`) JSX·import 제거, 죽은 쿼리 `incidentFees` 제거. `costs`/`linkedInvoiceId`/`invoice`는 유지(`ciData.invoice_no` 사용). 일반 오더 상세 화면은 미변경 | `ups-detail-b300.test.tsx` 미출현 검증 + `order-detail-settlement-b300.test.tsx` 일반 화면 유지 검증 PASS + 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) |
 | ④ | `UpsOrderBreakdownCard.tsx` — Weight Grid 3→4칸. "청구중량 (Billing Weight)"=`platform.breakdown.billingWeightKg`(폴백 `billableWeight`) 추가. 기존 3번째 칸 라벨 "과금 기준 중량 (Chargeable)"로 재명명(계산 유지) | 단위 테스트 2건(ZEN-2026-000073 5vs4.8 구분/폴백) PASS + 되돌리기 검증 수행·통과(세부 비공개, R-21 §2) |
