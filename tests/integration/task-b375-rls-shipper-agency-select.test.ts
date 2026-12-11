@@ -1,5 +1,5 @@
 // TASK-B-375 (Issue #1356) — zen_ups_actual_charges 화주·대리점 SELECT RLS 제거 검증.
-// 실제 로그인 세션·실DB. 정책 제거 전 SELECT 가능(되돌리기) → 제거 후 0건을 실측한다.
+// 실제 로그인 세션·실DB. 정책 제거 후 0건을 실측한다. 되돌리기 검증 수행·통과(세부 비공개, R-21 §2).
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { execSync } from 'child_process';
