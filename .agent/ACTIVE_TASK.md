@@ -50,11 +50,12 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 <!-- GH_ISSUES_SYNC:START -->
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
+| [#1765](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1765) | [Aiden] DEF-170: 예약 작업 3개(환율·UPS 추적·요금 예약)가 Vercel 예약 실행에서 처리되지 않음 | b | p1 | open | 미배정 | 2026-12-28 |
 | [#1741](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1741) | [Team B] TASK-B-435: 웹 입고 패키지별 처리 정합·다패키지 청구중량 재계산 오류 정정 (설계 의견부터) | b | p1 | draft | jungjs | 2026-12-09 |
 | [#1740](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1740) | [Team B] TASK-B-434: 패키지별 입고 스캔 라벨 출력 — 오더번호+패키지 순번 코드 (설계 의견부터) | b | p2 | draft | jungjs | 2026-12-09 |
-| [#1737](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1737) | [Aiden → Team B] 테스트 코드 주석 R-21 정리 — tests/ 17파일 26줄 한 줄 치환 (정리 ⑦과 분리) | b | p3 | - | 미배정 | 2026-12-08 |
+| [#1737](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1737) | [Aiden → Team B] 테스트 코드 주석 R-21 정리 — tests/ 17파일 26줄 한 줄 치환 (정리 ⑦과 분리) | b | p3 | - | 미배정 | 2026-12-11 |
 | [#1722](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1722) | [Team B] TASK-B-433: 직접 화주 할인율 정책 — 설계 의견부터 (구역×화물 유형, 별도 부피중량 제수) | b | p2 | draft | jungjs | 2026-12-07 |
-| [#1721](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1721) | [Team B] TASK-B-432: 자기 블록이 없는 오더의 UPS 상세 운임 표시 정합 (규칙 정정) | b | p2 | review | jungjs | 2026-12-08 |
+| [#1721](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1721) | [Team B] TASK-B-432: 자기 블록이 없는 오더의 UPS 상세 운임 표시 정합 (규칙 정정) | b | p2 | review | jungjs | 2026-12-11 |
 | [#1698](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1698) | [Aiden → Team B] 운영자 headless 호출 래퍼 설계안 요청 — dispatch-agent.sh (213 가이드 기준) | b | p3 | open | 미배정 | 2026-12-06 |
 | [#1692](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1692) | [Team B] TASK-B-425: UPS 원가 정보 접근 범위 정렬 (IS #1451 후속) | b | p1 | open | 미배정 | 2026-12-05 |
 | [#1689](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1689) | [Team B] EPIC: TASK-B-424 창고작업자용 안드로이드 모바일 앱 · 앱 지원 웹 기능 · Agency/화주 사용자 매뉴얼 | b | p2 | draft | 미배정 | 2026-12-07 |
