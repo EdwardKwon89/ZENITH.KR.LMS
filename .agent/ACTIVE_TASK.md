@@ -50,6 +50,8 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 <!-- GH_ISSUES_SYNC:START -->
 | # | 제목 | 팀 | 우선순위 | 상태 | 담당 | 갱신일 |
 |:-:|:-----|:--:|:-------:|:----|:-----|:-------|
+| [#1774](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1774) | [Team B] TASK-B-437: AWS 이관 1단계 설계안 작성 | b | p1 | in-progress | jungjs | 2026-12-29 |
+| [#1773](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1773) | [Team B] EPIC: TASK-B-436 AWS 이관 1단계 — 앱 AWS 스테이징 배포·검증·운영 전환 (추적용) | b | p1 | in-progress | jungjs | 2026-12-29 |
 | [#1772](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1772) | [Team B] TASK-B-443: AWS 스테이징 검증 — 회귀·연동·속도·롤백 리허설 | b | p2 | blocked | 미배정 | 2026-12-29 |
 | [#1771](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1771) | [Team B] TASK-B-442: 스테이징 Supabase 구성 — 마이그레이션·가상 시드·Auth 설정 | b | p2 | blocked | 미배정 | 2026-12-29 |
 | [#1770](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1770) | [Team B] TASK-B-441: AWS 스테이징 인프라 구축 (G1·설계 확정 후) | b | p2 | blocked | 미배정 | 2026-12-29 |
