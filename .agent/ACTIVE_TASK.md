@@ -58,7 +58,7 @@ Task 상세(DoD·커밋 해시·작업 결과)는 `.agent/tasks/TASK-XXX_*.md`�
 | [#1769](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1769) | [Team B] TASK-B-440: AWS 배포 파이프라인 — ECR 이미지 빌드·스테이징 서비스 갱신 (G1·설계 확정 후) | b | p2 | blocked | 미배정 | 2026-12-30 |
 | [#1768](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1768) | [Team B] TASK-B-439: 로드밸런서 뒤 요청 제한 IP 판정·다중 인스턴스 대응 (설계 의견부터) | b | p2 | draft | 미배정 | 2026-12-29 |
 | [#1767](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1767) | [Team B] TASK-B-438: AWS 컨테이너 배포 선행 — Dockerfile Node 24 통일·빌드 인자·상태 확인 경로 | b | p2 | review | 미배정 | 2026-12-30 |
-| [#1765](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1765) | [Aiden] DEF-170: 예약 작업 3개(환율·UPS 추적·요금 예약)가 Vercel 예약 실행에서 처리되지 않음 | b | p1 | in-progress | 미배정 | 2026-12-30 |
+| [#1765](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1765) | [Aiden] DEF-170: 예약 작업 3개(환율·UPS 추적·요금 예약)가 Vercel 예약 실행에서 처리되지 않음 | b | p1 | review | 미배정 | 2026-12-30 |
 | [#1741](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1741) | [Team B] TASK-B-435: 웹 입고 패키지별 처리 정합·다패키지 청구중량 재계산 오류 정정 (설계 의견부터) | b | p1 | draft | jungjs | 2026-12-09 |
 | [#1740](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1740) | [Team B] TASK-B-434: 패키지별 입고 스캔 라벨 출력 — 오더번호+패키지 순번 코드 (설계 의견부터) | b | p2 | draft | jungjs | 2026-12-09 |
 | [#1737](https://github.com/EdwardKwon89/ZENITH.KR.LMS/issues/1737) | [Aiden → Team B] 테스트 코드 주석 R-21 정리 — tests/ 17파일 26줄 한 줄 치환 (정리 ⑦과 분리) | b | p3 | - | 미배정 | 2026-12-11 |
