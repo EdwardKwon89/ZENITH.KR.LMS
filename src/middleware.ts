@@ -128,6 +128,7 @@ export const config = {
   matcher: [
     '/',
     '/(ko|en|zh|ja)/:path*',
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    // /api/health는 로드밸런서 헬스체크용으로 세션 확인·요청 제한을 거치지 않는다(TASK-B-438).
+    '/((?!api/health(?:/|$)|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };
