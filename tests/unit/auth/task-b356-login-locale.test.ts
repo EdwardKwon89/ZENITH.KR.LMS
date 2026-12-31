@@ -1,7 +1,11 @@
 // TASK-B-356 (Issue #1334): 로그인/가입 인증 오류의 로케일 문구 + 보안(계정 존재 여부 비구분) 검증.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const hoisted = vi.hoisted(() => ({ locale: 'ko' }));
+const hoisted = vi.hoisted(() => ({
+  locale: 'ko',
+  xForwardedFor: '127.0.0.1' as string | null,
+  realIp: null as string | null,
+}));
 
 vi.mock('next-intl/server', async () => {
   const { readFileSync } = await import('node:fs');
@@ -37,7 +41,14 @@ vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: 
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), unstable_cache: (fn: any) => fn }));
 vi.mock('next/headers', () => ({
-  headers: vi.fn(async () => ({ get: () => '127.0.0.1' })),
+  headers: vi.fn(async () => ({
+    get: (name: string) => {
+      const key = name.toLowerCase();
+      if (key === 'x-forwarded-for') return hoisted.xForwardedFor;
+      if (key === 'x-real-ip') return hoisted.realIp;
+      return null;
+    },
+  })),
   cookies: vi.fn(async () => ({ delete: vi.fn() })),
 }));
 vi.mock('@/lib/notifications/email', () => ({ sendSignupWelcomeEmail: vi.fn() }));
@@ -73,6 +84,8 @@ function signupForm(): FormData {
 beforeEach(() => {
   vi.clearAllMocks();
   hoisted.locale = 'ko';
+  hoisted.xForwardedFor = '127.0.0.1';
+  hoisted.realIp = null;
   mockRpc.mockResolvedValue({ data: { allowed: true, retry_after: 0 }, error: null });
 });
 
@@ -132,5 +145,40 @@ describe('signup — 인증 오류 로케일 (TASK-B-356)', () => {
 
     expect(result.error).toBe('비밀번호가 보안 정책을 충족하지 않습니다.');
     expect(result.error).not.toContain('at least 6');
+  });
+});
+
+describe('login/signup 요청 제한 IP 판정 (TASK-B-439)', () => {
+  it('login 제한은 XFF 맨 오른쪽 값으로 키를 만들고 차단 경고에도 같은 IP를 쓴다', async () => {
+    hoisted.xForwardedFor = '198.51.100.4, 203.0.113.7';
+    mockRpc.mockResolvedValue({ data: { allowed: false, retry_after: 12 }, error: null });
+
+    const result = await login(loginForm());
+
+    expect(mockRpc).toHaveBeenCalledWith('check_rate_limit', {
+      p_key: '203.0.113.7:login',
+      p_window_size_seconds: 60,
+      p_max_requests: 10,
+    });
+    expect(logger.warn).toHaveBeenCalledWith('[RATE_LIMIT] Login blocked for IP: 203.0.113.7');
+    expect(result.error).toBe('요청 횟수가 너무 많습니다. 12초 후에 다시 시도해 주세요.');
+    expect(mockSignIn).not.toHaveBeenCalled();
+  });
+
+  it('signup 제한은 x-real-ip를 무시하고 XFF 누락 시 공유 고정 키를 쓰며 경고에도 같은 키를 쓴다', async () => {
+    hoisted.xForwardedFor = null;
+    hoisted.realIp = '198.51.100.9';
+    mockRpc.mockResolvedValue({ data: { allowed: false, retry_after: 7 }, error: null });
+
+    const result = await signup(signupForm());
+
+    expect(mockRpc).toHaveBeenCalledWith('check_rate_limit', {
+      p_key: 'unknown:signup',
+      p_window_size_seconds: 60,
+      p_max_requests: 10,
+    });
+    expect(logger.warn).toHaveBeenCalledWith('[RATE_LIMIT] Signup blocked for IP: unknown');
+    expect(result.error).toBe('요청 횟수가 너무 많습니다. 7초 후에 다시 시도해 주세요.');
+    expect(mockSignUp).not.toHaveBeenCalled();
   });
 });
