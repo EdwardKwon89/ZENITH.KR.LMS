@@ -7,8 +7,8 @@
 | **착수** | 2026-12-31 KST |
 | **브랜치** | `feature/teamb-task-b439-iss1768-rate_limit_design` (origin/TeamB_Dev `5e135b95b` 기준) |
 | **워크트리** | `agent-worktree-init.sh dave` 전용 워크트리 |
-| **상태** | 🔔 설계 확정 반영 — JSJung 확인 대기 (`status:draft` 유지, 구현 착수 금지) |
-| **단계 범위** | **설계 의견·확정 반영 단계.** 구현 코드 작성 금지, `status:in-progress` 전환 금지 |
+| **상태** | 🔔 검토 요청 — `status:review` (구현 완료, Jaison·JSJung 검토 대기) |
+| **단계 범위** | **구현·검토 요청 단계.** 코드 커밋 완료, 문서 커밋 대기 |
 
 ## 채번 메모
 
@@ -236,6 +236,56 @@ GitNexus CLI `impact` 실행 결과(인덱스 `staleness`: behind 2 commits — 
 
 - JSJung이 반영을 확인하면 `status:draft` 제거·`status:ready` 부여.
 - 구현 착수는 `status:ready` 이후 `TeamB_Dev` 최신에서 R-17 착수·완료 절차대로 진행.
+
+## [작업 결과]
+
+- **코드 커밋**: `0eeb4a9b3` — `[Dave] feat: TASK-B-439 요청 제한 클라이언트 IP 판정 공통화 — ALB 맨 오른쪽 XFF·로그인 포함 (#1768)`
+- **변경 파일(8)**:
+  - `src/lib/security/client-ip.ts` (신규)
+  - `src/middleware.ts`
+  - `src/app/[locale]/(auth)/login/actions.ts`
+  - `tests/unit/security/client-ip.test.ts` (신규)
+  - `tests/unit/security/middleware-rate-limit.test.ts` (신규)
+  - `tests/unit/security/rate-limit.test.ts`
+  - `tests/unit/auth/task-b356-login-locale.test.ts`
+  - `docs/08_Self_Audit/Checklists/regression-items/TASK-B-439_Issue1768_rate_limit_ip.md`
+
+### 목표 상태 4개 항목 결과
+
+| # | 항목 | 해소 여부 | 검증 근거 |
+|:-:|:--|:--|:--|
+| 1 | 클라이언트 IP 판정 | **구현 해소, #1770 확인 대기** | `resolveClientIp`가 XFF 맨 오른쪽 값만 사용, 앞쪽 위조 값·`x-real-ip` 무시, 누락·형식 오류·끝 쉼표 시 공유 고정 키, IPv4·IPv6·포트·대소문자 혼합 IPv6 처리. 미들웨어·로그인·가입 요청 제한이 같은 함수 사용. #1770의 앱 보안그룹(로드밸런서 트래픽만 허용) 확인 전까지는 충족으로 단정하지 않음 |
+| 2 | 제한 횟수 저장 | **조건부 충족(태스크 1개 고정) — 구현 해소** | 인메모리 유지(설계 확정). `태스크 1개 조건: 100번째 허용·101번째 거부·60초 윈도 회복` 값 단언 PASS. 공유 저장소는 설계 확정대로 이 Task 범위 밖 |
+| 3 | 장애 시 동작 | **해소됨** | 외부 저장소 없음. 제한기 예외 시 요청 허용 + `logger.error` 호출 값 단언 PASS |
+| 4 | 비용 | **해소됨** | 추가 고정비 $0, 신규 리소스·유료 계약 없음. 신규 파일은 코드·테스트·회귀 문서뿐 |
+
+### 판정 기준 증거
+
+1. **값 단언 테스트**:
+   - 대상 6파일 `npx vitest run` → **6 files passed / 37 tests passed**
+   - IP 판정(`client-ip.test.ts`): 맨 오른쪽 값 선택, 앞쪽 위조 값 무시, `x-real-ip` 무시, 누락·형식 오류·끝 쉼표 시 `unknown`, 빈 항목 중간 처리, IPv4/IPv6·포트 표기, 대소문자 혼합 IPv6 소문자 정규화.
+   - 미들웨어(`middleware-rate-limit.test.ts`): 제한 키로 맨 오른쪽 XFF 전달, 429 상태·`Retry-After: 30`·한국어 메시지·`retryAfter: 30`·`x-request-id` 유지, 헤더 없는 로컬 요청과 `x-real-ip`만 있는 요청은 `unknown` 키, 제한기 예외 시 비-429(200) 허용 + `logger.error('[RATE_LIMIT] Limiter check failed:', err)` 호출.
+   - 제한 저장(`rate-limit.test.ts`): 테스트 이름에 태스크 1개 조건 명시, 100번째 허용·101번째 거부·다른 키 분리·60초 후 회복.
+   - 로그인·가입(`task-b356-login-locale.test.ts`): 로그인 제한 키 `203.0.113.7:login` 및 차단 경고 IP, 가입 제한 키 `unknown:signup`(x-real-ip 무시) 및 차단 경고 값, 한국어 제한 문구 단언.
+2. **전체 회귀**: `npm run test:regression` → **370 passed | 1 skipped (371 파일)**, **2877 passed | 1 expected fail | 16 skipped (2894 테스트)**, duration 910.87s, exit 0. `npm run build` exit 0. `npm run check:lrtm` OK(유령 경로 0건, 허용 목록 밖 신규 미등재 0건). `npm run check:ds11` OK(신규 서버 액션·RPC 없음, Ds-11 변경 대상 아님). `npm run check:doc-links` OK.
+3. **로컬 개발 무회귀**: 헤더 없는 로컬 요청은 공유 고정 키 1개로 제한되어 기존 단일 버킷 제한 동작 유지. 429 응답 상태·`Retry-After`·메시지 계약 동일. 기존 로그인·가입 테스트 PASS.
+   - 고정 키 선택 근거: 고정 키 값은 `unknown`으로 정함. 적용 전 `tests/unit`에서 제한 키로 `unknown`을 단언하는 기존 테스트가 없음을 확인했고, `127.0.0.1`을 반환하던 인증 테스트 헤더 mock 2곳은 각각 XFF/`x-real-ip` 구분 mock으로 갱신해 기존 기대 결과를 유지했다.
+
+### R-20·R-21·절차 확인
+
+- **GitNexus**: 구현 전 `impact` 실행(`getClientIp` risk HIGH, 직접 3건; `middleware` upstream 0 risk UNKNOWN; 인덱스 staleness behind 2). 구현 후 `detect-changes` 실행했으나 인덱스가 오래되어 무관 문서 심볼 4건만 표시 → 결과를 신뢰하지 않고 `git diff --stat`·`git show --stat`로 실제 변경 8파일이 범위 내임을 재확인.
+- **R-21**: 수동 점검, 공식 점검 도구 미사용. (저장소 밖 패턴 파일 없이 수동 `grep` 점검; 점검 수치는 보고하지 않음.)
+- **R-15**: `git diff origin/TeamB_Dev...HEAD -- scratch` 빈 출력 확인.
+- **`check-R17-DoD`**: 이 환경 PATH에 실행 명령이 없어 실행 불가(동일 환경 선례 TASK-B-345). 아래 R-17 체크리스트를 수동 동치 점검 완료.
+
+### R-17 자가 점검(수동 동치)
+
+- [x] 코드 커밋 `0eeb4a9b3`에 코드·테스트·회귀 항목만 포함(task file 제외)
+- [x] task file `[작업 결과]`에 실제 코드 커밋 해시 기재, `[발견 이슈]` "없음" 기재, 헤더 상태 🔔
+- [x] `status:in-progress` → `status:review` 라벨 전환
+- [x] DoD 체크리스트 전항목 완료·증거 수치 기재, `TBD`/빈 값 없음
+- [x] 문서 커밋은 task file만 포함
+- [x] PR 생성(base `TeamB_Dev`, `Closes #1768`, DoD 체크리스트) 및 PR 최종 head 기준 CI 확인 대상
 
 ## [발견 이슈]
 
