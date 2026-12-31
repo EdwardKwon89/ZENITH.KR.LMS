@@ -12,14 +12,10 @@ import { getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
 // TASK-B-427 (Issue #1695): 가입 주소 검증·저장의 공용 규칙 (화면 게이트와 동일 함수)
 import { validateSignupAddress, toAddressUpdatePayload, type SignupAddressInput } from '@/lib/validation/address';
+import { resolveClientIp } from '@/lib/security/client-ip';
 
 async function getClientIp() {
-  const headerStore = await headers();
-  const forwardedFor = headerStore.get('x-forwarded-for');
-  if (forwardedFor) {
-    return forwardedFor.split(',')[0].trim();
-  }
-  return headerStore.get('x-real-ip') || '127.0.0.1';
+  return resolveClientIp(await headers());
 }
 
 /**

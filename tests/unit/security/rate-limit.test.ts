@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { InMemoryRateLimiter } from '@/lib/security/rate-limit';
 
 describe('InMemoryRateLimiter Unit Tests', () => {
@@ -48,5 +48,34 @@ describe('InMemoryRateLimiter Unit Tests', () => {
     await new Promise((resolve) => setTimeout(resolve, 1050));
 
     expect(limiter.check('ip-address-expire').allowed).toBe(true);
+  });
+
+  it('태스크 1개 조건: 100번째 허용·101번째 거부·키 분리·60초 윈도 회복', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+    try {
+      const standardLimiter = new InMemoryRateLimiter(60000, 100);
+
+      for (let i = 0; i < 100; i++) {
+        const result = standardLimiter.check('client-a');
+        expect(result.allowed).toBe(true);
+        expect(result.current).toBe(i + 1);
+      }
+
+      const blocked = standardLimiter.check('client-a');
+      expect(blocked.allowed).toBe(false);
+      expect(blocked.current).toBe(100);
+      expect(blocked.retryAfter).toBeGreaterThan(0);
+
+      expect(standardLimiter.check('client-b').allowed).toBe(true);
+
+      vi.advanceTimersByTime(60000);
+      const recovered = standardLimiter.check('client-a');
+      expect(recovered.allowed).toBe(true);
+      expect(recovered.current).toBe(1);
+      expect(recovered.retryAfter).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

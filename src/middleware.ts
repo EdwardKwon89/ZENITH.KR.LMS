@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authGuard } from '@/lib/auth/proxy';
 import { logger } from '@/lib/logger';
 import { globalRateLimiter } from '@/lib/security/rate-limit';
+import { resolveClientIp } from '@/lib/security/client-ip';
 import { runWithRequestContext, setRequestContextStore, type RequestContext } from '@/lib/logging/request-context';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import * as Sentry from '@sentry/nextjs';
@@ -44,12 +45,16 @@ export async function middleware(request: NextRequest) {
         (!!request.headers.get('next-action') || !!request.headers.get('x-action-id'));
 
       if (isApi || isAction) {
-        const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
-                   request.headers.get('x-real-ip') ||
-                   '127.0.0.1';
+        const ip = resolveClientIp(request.headers);
 
-        const limitResult = globalRateLimiter.check(ip);
-        if (!limitResult.allowed) {
+        let limitResult;
+        try {
+          limitResult = globalRateLimiter.check(ip);
+        } catch (e) {
+          logger.error('[RATE_LIMIT] Limiter check failed:', e);
+        }
+
+        if (limitResult && !limitResult.allowed) {
           logger.warn(`[RATE_LIMIT] Blocked IP: ${ip}, path: ${pathname}, current: ${limitResult.current}`);
           
           const locale = pathname.split('/').filter(Boolean)[0] || 'ko';
