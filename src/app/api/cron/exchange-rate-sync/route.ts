@@ -2,10 +2,12 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/utils/supabase/server';
 import { logger } from '@/lib/logger';
 import { getKstToday } from '@/lib/utils/date-kst';
+import { verifyCronAuth } from '@/lib/cron/verify-cron-auth';
+import { logClientError } from '@/app/actions/misc/monitoring';
 
 /**
  * 환율 자동 수집 배치 — 매일 KST 11:30 실행
- * POST /api/cron/exchange-rate-sync
+ * GET / POST /api/cron/exchange-rate-sync
  *
  * 소스: 한국수출입은행(Korea Eximbank) Open API 고시환율 (data=AP01)
  * - 매매기준율(`deal_bas_r`)을 USD/KRW + HKD/KRW로 zen_exchange_rates에 upsert
@@ -13,13 +15,19 @@ import { getKstToday } from '@/lib/utils/date-kst';
  * - 키 미설정(KOREAEXIM_API_KEY) 시 스킵(200 + 로그)
  * - 당일 고시 없음(공휴일 등)·API 장애는 에러를 삼키지 않고 로깅(쿼리 시점 `rate_date <= date` fallback으로 공백 보완)
  *
- * Vercel Cron 인증: x-vercel-cron 헤더 검증 (수동 트리거: x-api-key = CRON_SECRET)
+ * 인증 (Issue #1765): Vercel 예약 실행(GET)·수동 실행(POST) 모두
+ * `Authorization: Bearer <CRON_SECRET>` 검증 — verifyCronAuth() 통일.
  */
-export async function POST(req: Request) {
-  const cronHeader = req.headers.get('x-vercel-cron');
-  const apiKey = req.headers.get('x-api-key');
+export async function GET(req: Request) {
+  return handle(req);
+}
 
-  if (cronHeader !== '1' && apiKey !== process.env.CRON_SECRET) {
+export async function POST(req: Request) {
+  return handle(req);
+}
+
+async function handle(req: Request) {
+  if (!verifyCronAuth(req)) {
     logger.warn('[exchange-rate-sync] Unauthorized access attempt');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -67,6 +75,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, date: today, rates });
   } catch (err: any) {
     logger.error('[exchange-rate-sync] Fatal error:', err);
+    await logClientError({
+      message: `[exchange-rate-sync] Fatal error: ${err?.message ?? String(err)}`,
+      stack: err instanceof Error ? err.stack : undefined,
+      url: '/api/cron/exchange-rate-sync',
+      severity: 'CRITICAL',
+      error_type: 'SERVER',
+    });
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
@@ -105,13 +120,4 @@ export async function fetchKoreaEximRates(
   };
 
   return { USD: parse('USD'), HKD: parse('HKD') };
-}
-
-// GET 핸들러 — 상태 확인용
-export async function GET() {
-  return NextResponse.json({
-    status: 'ok',
-    message: 'Exchange rate sync cron endpoint is active',
-    schedule: '30 2 * * * (daily at KST 11:30 / UTC 02:30)',
-  });
 }

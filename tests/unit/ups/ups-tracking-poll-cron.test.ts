@@ -1,7 +1,11 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('@/lib/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
+vi.mock('@/app/actions/misc/monitoring', () => ({
+  logClientError: vi.fn().mockResolvedValue({ data: 1, error: null }),
 }));
 
 const mockTrackData = {
@@ -42,54 +46,135 @@ const labelResult = { data: { id: 'label-1', tracking_number: 'TRACK123' } };
 
 const fromMock = vi.fn();
 vi.mock('@/utils/supabase/server', () => ({
-  createAdminClient: vi.fn().mockResolvedValue({ from: fromMock }),
+  createAdminClient: vi.fn(),
 }));
 
-describe('TC-ISS635-E01: UPS Tracking Poll Cron 인증', () => {
-  it('x-vercel-cron 헤더 없으면 401 반환', async () => {
-    const { POST } = await import('@/app/api/cron/ups-tracking-poll/route');
-    const req = new Request('http://localhost/api/cron/ups-tracking-poll', {
-      method: 'POST',
-      headers: {},
-    });
-    const res = await POST(req);
-    expect(res.status).toBe(401);
+import { createAdminClient } from '@/utils/supabase/server';
+import { GET, POST } from '@/app/api/cron/ups-tracking-poll/route';
+
+const CRON_SECRET = 'test-secret';
+const BEARER = { Authorization: `Bearer ${CRON_SECRET}` };
+const handlers = { GET, POST };
+
+function setupWorkEnv() {
+  vi.stubEnv('CRON_SECRET', CRON_SECRET);
+  (createAdminClient as any).mockResolvedValue({ from: fromMock });
+  fromMock.mockImplementation((table: string) => {
+    if (table === 'zen_orders') return createChainableMock(ordersQueryResult);
+    if (table === 'zen_ups_labels') return createChainableMock(labelResult);
+    if (table === 'zen_ups_tracking_events') return createChainableMock({ data: [], error: null });
+    if (table === 'zen_tracking_configs') return createChainableMock({ error: null });
+    return createChainableMock({ error: null });
+  });
+}
+
+function makeReq(method: string, headers: Record<string, string>) {
+  return new Request('http://localhost/api/cron/ups-tracking-poll', { method, headers });
+}
+
+describe('TASK-B-444: UPS Tracking Poll Cron Bearer 인증 (Issue #1765)', () => {
+  beforeEach(() => {
+    vi.unstubAllEnvs();
+    vi.clearAllMocks();
+    delete process.env.CRON_SECRET;
   });
 
-  it('x-api-key로 CRON_SECRET 대체 가능', async () => {
-    process.env.CRON_SECRET = 'test-secret';
-    fromMock.mockImplementation((table: string) => {
-      if (table === 'zen_orders') return createChainableMock(ordersQueryResult);
-      if (table === 'zen_ups_labels') return createChainableMock(labelResult);
-      if (table === 'zen_ups_tracking_events') return createChainableMock({ data: [], error: null });
-      if (table === 'zen_tracking_configs') return createChainableMock({ error: null });
-      return createChainableMock({ error: null });
-    });
-    const { POST } = await import('@/app/api/cron/ups-tracking-poll/route');
-    const req = new Request('http://localhost/api/cron/ups-tracking-poll', {
-      method: 'POST',
-      headers: { 'x-api-key': 'test-secret' },
-    });
-    const res = await POST(req);
-    expect(res.status).toBe(200);
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    delete process.env.CRON_SECRET;
   });
+
+  it('TC-B444-UPS-01: GET + 올바른 Bearer → 200, 작업 수행(DB 조회 호출)', async () => {
+    setupWorkEnv();
+    const res = await GET(makeReq('GET', BEARER));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect((createAdminClient as any).mock.calls.length).toBe(1);
+    expect(fromMock).toHaveBeenCalledWith('zen_orders');
+  });
+
+  it('TC-B444-UPS-02: POST + 올바른 Bearer → 200, 작업 수행(DB 조회 호출)', async () => {
+    setupWorkEnv();
+    const res = await POST(makeReq('POST', BEARER));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect((createAdminClient as any).mock.calls.length).toBe(1);
+    expect(fromMock).toHaveBeenCalledWith('zen_orders');
+  });
+
+  it.each(['GET', 'POST'] as const)(
+    'TC-B444-UPS-03(%s): 헤더 없음 → 401, 작업 0회',
+    async (m) => {
+      setupWorkEnv();
+      const res = await handlers[m](makeReq(m, {}));
+      expect(res.status).toBe(401);
+      expect((createAdminClient as any).mock.calls.length).toBe(0);
+      expect(fromMock.mock.calls.length).toBe(0);
+    }
+  );
+
+  it.each(['GET', 'POST'] as const)(
+    'TC-B444-UPS-04(%s): 틀린 Bearer → 401, 작업 0회',
+    async (m) => {
+      setupWorkEnv();
+      const res = await handlers[m](makeReq(m, { Authorization: 'Bearer wrong-secret' }));
+      expect(res.status).toBe(401);
+      expect((createAdminClient as any).mock.calls.length).toBe(0);
+      expect(fromMock.mock.calls.length).toBe(0);
+    }
+  );
+
+  it.each(['GET', 'POST'] as const)(
+    'TC-B444-UPS-05(%s): x-vercel-cron 헤더만 → 401, 작업 0회',
+    async (m) => {
+      setupWorkEnv();
+      const res = await handlers[m](makeReq(m, { 'x-vercel-cron': '1' }));
+      expect(res.status).toBe(401);
+      expect((createAdminClient as any).mock.calls.length).toBe(0);
+      expect(fromMock.mock.calls.length).toBe(0);
+    }
+  );
+
+  it.each(['GET', 'POST'] as const)(
+    'TC-B444-UPS-06(%s): x-api-key 헤더만 → 401, 작업 0회',
+    async (m) => {
+      setupWorkEnv();
+      const res = await handlers[m](makeReq(m, { 'x-api-key': CRON_SECRET }));
+      expect(res.status).toBe(401);
+      expect((createAdminClient as any).mock.calls.length).toBe(0);
+      expect(fromMock.mock.calls.length).toBe(0);
+    }
+  );
+
+  it.each(['GET', 'POST'] as const)(
+    'TC-B444-UPS-07(%s): 서버 CRON_SECRET 미설정 + Authorization: Bearer → 401, 작업 0회',
+    async (m) => {
+      setupWorkEnv();
+      delete process.env.CRON_SECRET;
+      const res = await handlers[m](makeReq(m, { Authorization: 'Bearer ' }));
+      expect(res.status).toBe(401);
+      expect((createAdminClient as any).mock.calls.length).toBe(0);
+      expect(fromMock.mock.calls.length).toBe(0);
+    }
+  );
 });
 
 describe('TC-ISS635-E02: UPS Tracking Poll Cron 로직', () => {
+  beforeEach(() => {
+    vi.unstubAllEnvs();
+    vi.clearAllMocks();
+    vi.stubEnv('CRON_SECRET', CRON_SECRET);
+    setupWorkEnv();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('IN_TRANSIT UPS 오더를 폴링하고 결과 반환', async () => {
-    fromMock.mockImplementation((table: string) => {
-      if (table === 'zen_orders') return createChainableMock(ordersQueryResult);
-      if (table === 'zen_ups_labels') return createChainableMock(labelResult);
-      if (table === 'zen_ups_tracking_events') return createChainableMock({ data: [], error: null });
-      if (table === 'zen_tracking_configs') return createChainableMock({ error: null });
-      return createChainableMock({ error: null });
-    });
-    const { POST } = await import('@/app/api/cron/ups-tracking-poll/route');
-    const req = new Request('http://localhost/api/cron/ups-tracking-poll', {
-      method: 'POST',
-      headers: { 'x-vercel-cron': '1' },
-    });
-    const res = await POST(req);
+    const res = await POST(makeReq('POST', BEARER));
     const body = await res.json();
     expect(body.success).toBe(true);
     expect(body.polled).toBeGreaterThanOrEqual(0);
@@ -102,23 +187,9 @@ describe('TC-ISS635-E02: UPS Tracking Poll Cron 로직', () => {
       if (table === 'zen_orders') return createChainableMock(emptyOrdersResult);
       return createChainableMock({ error: null });
     });
-    const { POST } = await import('@/app/api/cron/ups-tracking-poll/route');
-    const req = new Request('http://localhost/api/cron/ups-tracking-poll', {
-      method: 'POST',
-      headers: { 'x-vercel-cron': '1' },
-    });
-    const res = await POST(req);
+    const res = await POST(makeReq('POST', BEARER));
     const body = await res.json();
     expect(body.success).toBe(true);
     expect(body.polled).toBe(0);
-  });
-});
-
-describe('TC-ISS1098: UPS Tracking Poll Cron 스케줄 문구 동기화 (TASK-B-294)', () => {
-  it('GET 응답 schedule 필드가 3시간 간격 새 크론식(*/3)을 반환 — vercel.json과 동기화', async () => {
-    const { GET } = await import('@/app/api/cron/ups-tracking-poll/route');
-    const res = await GET();
-    const body = await res.json();
-    expect(body.schedule).toContain('*/3');
   });
 });

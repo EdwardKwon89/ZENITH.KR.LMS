@@ -3,23 +3,29 @@ import { createAdminClient } from '@/utils/supabase/server';
 import { logger } from '@/lib/logger';
 import { pollTracking, storeTrackingEvents, isDelivered } from '@/lib/shxk/tracking';
 import { OrderStatus } from '@/types/orders';
+import { verifyCronAuth } from '@/lib/cron/verify-cron-auth';
+import { logClientError } from '@/app/actions/misc/monitoring';
 
 /**
  * UPS 트래킹 폴링 배치 — 3시간마다 실행
- * POST /api/cron/ups-tracking-poll
+ * GET / POST /api/cron/ups-tracking-poll
  *
  * IN_TRANSIT 상태 UPS 오더의 트래킹 정보를 조회하고,
  * 배송완료(DL) 시 DELIVERED 상태로 자동 전환합니다.
  *
- * Vercel Cron 인증: x-vercel-cron 헤더 검증
- * 수동 트리거: x-api-key 헤더로 CRON_SECRET 대체 가능
+ * 인증 (Issue #1765): Vercel 예약 실행(GET)·수동 실행(POST) 모두
+ * `Authorization: Bearer <CRON_SECRET>` 검증 — verifyCronAuth() 통일.
  */
-export async function POST(req: Request) {
-  const authHeader = req.headers.get('authorization');
-  const cronHeader = req.headers.get('x-vercel-cron');
-  const apiKey = req.headers.get('x-api-key');
+export async function GET(req: Request) {
+  return handle(req);
+}
 
-  if (cronHeader !== '1' && apiKey !== process.env.CRON_SECRET) {
+export async function POST(req: Request) {
+  return handle(req);
+}
+
+async function handle(req: Request) {
+  if (!verifyCronAuth(req)) {
     logger.warn('[ups-tracking-poll] Unauthorized access attempt');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -122,15 +128,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, ...results });
   } catch (err: any) {
     logger.error('[ups-tracking-poll] Fatal error:', err);
+    await logClientError({
+      message: `[ups-tracking-poll] Fatal error: ${err?.message ?? String(err)}`,
+      stack: err instanceof Error ? err.stack : undefined,
+      url: '/api/cron/ups-tracking-poll',
+      severity: 'CRITICAL',
+      error_type: 'SERVER',
+    });
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
-}
-
-// GET 핸들러 — 상태 확인용
-export async function GET() {
-  return NextResponse.json({
-    status: 'ok',
-    message: 'UPS tracking poll cron endpoint is active',
-    schedule: '30 */3 * * * (3시간마다, UTC 00:30/03:30/06:30/09:30/12:30/15:30/18:30/21:30)',
-  });
 }

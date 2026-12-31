@@ -3,21 +3,26 @@ import { createAdminClient } from '@/utils/supabase/server';
 import { logger } from '@/lib/logger';
 import { getKstToday } from '@/lib/utils/date-kst';
 import { applySchedule, expireSchedule } from '@/lib/ups/pricing-schedule-apply';
+import { verifyCronAuth } from '@/lib/cron/verify-cron-auth';
+import { logClientError } from '@/app/actions/misc/monitoring';
 
 /**
  * UPS 요금 스케줄링 배치 — 매일 자정 실행
- * POST /api/cron/pricing-schedule-apply
+ * GET / POST /api/cron/pricing-schedule-apply
  *
- * Vercel Cron 인증: x-vercel-cron 헤더 검증
- * 수동 트리거: x-api-key 헤더로 CRON_SECRET 대체 가능
+ * 인증 (Issue #1765): Vercel 예약 실행(GET)·수동 실행(POST) 모두
+ * `Authorization: Bearer <CRON_SECRET>` 검증 — verifyCronAuth() 통일.
  */
-export async function POST(req: Request) {
-  // Vercel Cron 인증 검증
-  const authHeader = req.headers.get('authorization');
-  const cronHeader = req.headers.get('x-vercel-cron');
-  const apiKey = req.headers.get('x-api-key');
+export async function GET(req: Request) {
+  return handle(req);
+}
 
-  if (cronHeader !== '1' && apiKey !== process.env.CRON_SECRET) {
+export async function POST(req: Request) {
+  return handle(req);
+}
+
+async function handle(req: Request) {
+  if (!verifyCronAuth(req)) {
     logger.warn('[pricing-schedule-cron] Unauthorized access attempt');
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -75,15 +80,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, ...results });
   } catch (err: any) {
     logger.error('[pricing-schedule-cron] Fatal error:', err);
+    await logClientError({
+      message: `[pricing-schedule-cron] Fatal error: ${err?.message ?? String(err)}`,
+      stack: err instanceof Error ? err.stack : undefined,
+      url: '/api/cron/pricing-schedule-apply',
+      severity: 'CRITICAL',
+      error_type: 'SERVER',
+    });
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
-}
-
-// GET 핸들러 — 상태 확인용
-export async function GET() {
-  return NextResponse.json({
-    status: 'ok',
-    message: 'Pricing schedule cron endpoint is active',
-    schedule: '0 15 * * * (daily at KST 00:00 / UTC 15:00)',
-  });
 }
